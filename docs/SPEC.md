@@ -30,7 +30,8 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 ## Begrepp
 - **Bolaget:** spelarens flygbolag. Har namn, färg, hemmabas, kassa, lån, rykte och flotta.
 - **Konkurrent:** datorstyrt bolag. Ett **etablerat** bolag (nationellt bolag) har från start en bas, en flotta och linjer. **Nya** bolag kan dyka upp senare, särskilt efter avregleringen.
-- **Stad:** riktig stad med flygplats. Har befolkning i upptagningsområdet per år, ekonomi, turism, roll (huvudstad, finanscentrum), land, världsdel och flygplatsstorlek (max banlängd).
+- **Stad:** riktig stad eller storstadsregion. Har befolkning per år, ekonomi, turism, roll (huvudstad, finanscentrum), land och världsdel. Efterfrågan räknas mellan städer.
+- **Flygplats:** en riktig flygplats som hör till en stad. Storstäder har flera (t.ex. London: en stor huvudflygplats, flera mindre runt omkring och en innerstadsflygplats). Varje flygplats har storlek, banlängd, avgifter, avstånd till centrum och ett upptagningsområde. Linjer, baser och nav ligger alltid på en flygplats.
 - **Linje:** förbindelse mellan två städer som ett eller flera bolag trafikerar. Spelarens linje har plantyp, antal turer per vecka och pris per klass.
 - **Marknad:** alla resande mellan två städer, oavsett bolag. Har en total efterfrågan som fördelas mellan bolagen.
 - **Plantyp:** påhittad modell från en påhittad tillverkare. Har tillgänglig från–till (år), räckvidd, platser, fart, bränsleåtgång, banlängd, komfort, pris och driftkostnad.
@@ -59,7 +60,7 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 ## Nytt spel och inställningar
 Vid **Nytt spel** väljer man:
 - **Startår:** 1960, 1965 … 2010.
-- **Hemmabas:** valfri stad i världen. Städer med ett etablerat bolag ger hård konkurrens hemma, små städer ger lugnare start men litet underlag.
+- **Hemmabas:** valfri flygplats i världen, även en liten. En stor flygplats med ett etablerat bolag ger hård konkurrens hemma, en liten flygplats ger lugnare start, låga avgifter men mindre underlag.
 - **Bolagets namn och färg.**
 - **Valuta:** SEK, EUR, USD, GBP, NOK, DKK, JPY, AUD, CAD, CHF.
 - **Startkapital:** litet, normalt, stort eller eget belopp. Förslaget räknas om efter startår och valuta.
@@ -174,11 +175,18 @@ Plan blir sämre med åren, och nya typer blir bättre. Att byta i rätt tid är
 ### Konkurrenterna
 Konkurrenterna åldras och förnyar på samma sätt. Bolag som väntar för länge får höga kostnader, och det är ett av sätten de kan hamna i kris och bli möjliga att köpa.
 
-## Städer och karta
-- **Hela världen från start:** ca 200 städer i alla världsdelar (`data/cities.js`).
+## Städer och flygplatser
+- **Hela världen från start:** ca 200 städer och ca 350 flygplatser i alla världsdelar (`data/cities.js`, `data/airports.js`).
+- **Flera flygplatser per stad:** London, New York, Paris, Tokyo, Stockholm med flera har en stor huvudflygplats och mindre flygplatser runt omkring. Flygplatserna har sina riktiga, geografiska namn (Heathrow, Gatwick, Stansted, Luton, Arlanda, Bromma, Skavsta, Västerås osv.).
+- **Mindre städer** har oftast en flygplats. Vissa flygplatser ligger mellan två städer och delar upptagningsområde med båda (Västerås: Västerås och västra delen av Stockholmsregionen).
+- **Egenskaper per flygplats:**
+  - *storlek:* liten, mellan, stor, mycket stor – avgör hur många plan och bytesresenärer den klarar utan trängsel,
+  - *banlängd:* avgör vilka plantyper som kan använda den (korta banor stoppar de största planen),
+  - *avgifter:* låga på små flygplatser, höga på de stora,
+  - *avstånd till centrum och kollektivtrafik:* påverkar hur mycket resenärerna värderar den,
+  - *utbyggnad över tid:* banor förlängs och terminaler byggs ut med åren (stiliserat), och vissa flygplatser öppnar eller stänger under spelets gång.
 - Kartan ritas som SVG (förenklade kontinenter, städer som prickar, linjer som storcirkelbågar). Flytta med fingret, zooma genom att nypa. Ingen bildfil, inget kartbibliotek.
-- Städerna visas efter zoom: storstäder alltid, mindre städer när man zoomar in.
-
+- När man zoomar in på en storstad delar pricken upp sig i stadens flygplatser.
 ## Efterfrågan och realism
 Det viktigaste i spelet: att underlaget känns rätt. Oslo–Västerås och London–Paris ska skilja sig som i verkligheten, och det ska kontrolleras med tester.
 
@@ -198,9 +206,12 @@ Det är samma sorts modell som flygbolag och myndigheter använder för att upps
 - **avstånd(d):** under ca 300–500 km tar bil och tåg de flesta resenärerna. Mellan ca 500 och 1 500 km är flyget starkast. Längre bort minskar resandet långsamt. Vatten emellan (Stockholm–Helsingfors, London–Dublin) ger flyget en fördel. **Höghastighetståg** sänker flygets andel kraftigt på vissa sträckor från det år de öppnar (London–Paris 1994, Madrid–Sevilla 1992).
 - **K(år):** hur vanligt det är att flyga över huvud taget. Växer kraftigt från 1960 (flyg var lyx) till idag.
 
-### 2. Konkurrerande flygplatser
-Städer nära varandra delar på underlaget. Västerås ligger ca 100 km från Stockholm: de flesta i Västerås kör till Arlanda, där utbudet är större, och bara en liten del flyger från Västerås. Modellen ger varje stad en andel av upptagningsområdet som beror på avståndet till närmaste större flygplats och hur mycket den erbjuder.
-
+### 2. Flygplatserna delar på underlaget
+Efterfrågan räknas mellan städer, sedan väljer resenärerna flygplats:
+- Varje flygplats har ett **upptagningsområde**: befolkningen inom rimligt avstånd, viktad efter restid till flygplatsen. Västerås flygplats når hela Västerås men bara en liten del av Stockholmsregionen.
+- Resenärerna väljer bland flygplatserna och bolagen tillsammans: pris, turtäthet och restid till flygplatsen vägs ihop. En flygplats långt från centrum måste vara billigare eller ha fler turer för att vinna.
+- Affärsresenärer värderar närhet högt (innerstadsflygplats, stor huvudflygplats). Fritidsresenärer och priskänsliga åker gärna längre för ett billigare pris.
+- Därför flyger de flesta i Västerås från Arlanda, där utbudet är större, och Oslo–Västerås blir en liten linje. Men ett bolag som satsar på Västerås med låga priser kan locka resenärer från Stockholmsregionen, precis som lågprisbolag gjort i verkligheten.
 ### 3. Exempel (ungefärliga mål för modellen, ca 2019)
 | Marknad | Flyg per år, alla bolag | Varför |
 |---|---|---|
@@ -242,7 +253,20 @@ Räknas per marknad och månad i `sim.js`, med enhetstester.
 Marknadsandel visas per linje, per land, per världsdel och totalt.
 
 ## Nav och byten
-Du väljer själv vilka städer som blir nav. Ett nav kostar, men gör att du kan sälja resor mellan städer som du inte flyger direkt emellan.
+Du väljer själv vilka flygplatser som blir nav, **vilken flygplats som helst**, även små som Luton, Stansted eller Västerås. Ett nav kostar, men gör att du kan sälja resor mellan städer som du inte flyger direkt emellan.
+
+### Stor eller liten flygplats som nav
+| | Stor huvudflygplats (t.ex. Heathrow, Arlanda) | Liten flygplats (t.ex. Luton, Västerås) |
+|---|---|---|
+| Avgifter och navkostnad | höga | låga |
+| Upptagningsområde | stort, många affärsresenärer | mindre, mest fritids- och priskänsliga resenärer |
+| Konkurrens | de etablerade bolagens nav, hård konkurrens | lite eller ingen |
+| Byten | lockar bytesresenärer, kort bytestid | bytesresenärer finns, men färre väljer en okänd liten flygplats |
+| Kapacitet | stor, men trängsel ger högre avgifter | begränsad: ett litet nav kan bara ta ett visst antal plan och bytesresenärer innan det måste byggas ut |
+| Banlängd | alla plan | de största planen kan vara uteslutna |
+
+- **Bygga ut flygplatsen:** ett nav på en liten flygplats kan byggas ut i steg (mot en kostnad och några års tid) för fler plan och bytesresenärer. Banlängden går bara att öka på vissa flygplatser.
+- Ett litet nav passar ett lågprisbolag med direktflyg. Ett stort nav passar ett fullservicebolag med långlinjer och byten. Det finns mycket som talar för båda.
 
 ### Exempel: Los Angeles–New York–London
 Du har nav i New York och London och flyger Los Angeles–New York och New York–London.
@@ -276,7 +300,7 @@ Du har nav i New York och London och flyger Los Angeles–New York och New York�
 Ett nav lönar sig när många linjer går därifrån. Ett nav med två linjer kostar mer än det ger.
 
 ### Regler
-- **Före avregleringen** får du bara ha nav i ditt hemland. Linjer till och från utlandet kräver trafikrätter.
+- **Före avregleringen** får du bara ha nav på flygplatser i ditt hemland. Linjer till och från utlandet kräver trafikrätter.
 - **Efter avregleringen** får du ha nav i hela din världsdel (t.ex. inom Europa).
 - **Inrikeslinjer i andra länder** (t.ex. Los Angeles–New York för ett europeiskt bolag) är inte tillåtna i verkligheten. I spelet krävs därför ett **dotterbolag** i landet, som du får genom att köpa ett bolag där eller starta ett nytt. Dotterbolagets nav och linjer kan bytas med dina (Los Angeles–New York med dotterbolaget, New York–London med ditt bolag).
 - Inställningen **Förenklade regler** tar bort kraven på trafikrätter och dotterbolag för den som bara vill bygga.
@@ -345,7 +369,7 @@ Ett lågprisbolag ska kunna slå ut stora etablerade bolag, som skett i verkligh
 Varje bolag, spelaren och konkurrenterna, har en kostnadsnivå som beror på besluten:
 - **En plantyp i flottan:** billigare underhåll, utbildning och reservdelar. Varje extra plantyp kostar.
 - **Hög nyttjandegrad:** fler flygningar per plan och dag (kortare tid på marken) gör att varje plan tjänar mer. Kräver korta vändor och enkel service.
-- **Sekundära flygplatser:** mindre flygplatser nära storstäder (t.ex. en flygplats en timme från London) har mycket lägre avgifter. Upptagningsområdet är något mindre och resenärerna värderar dem lite lägre, men de priskänsliga bryr sig inte.
+- **Sekundära flygplatser:** mindre flygplatser nära storstäder (t.ex. Stansted, Luton eller Skavsta) har mycket lägre avgifter och ingen trängsel. Resenärerna har längre resa dit, så affärsresenärerna väljer bort dem, men de priskänsliga bryr sig inte.
 - **Tätare kabin:** fler platser per plan, lägre komfort.
 - **Ingen gratis service:** mat, bagage och platsval kostar extra. Ger extraintäkter men sämre betyg hos affärsresenärer.
 - **Direktförsäljning:** från slutet av 1990-talet kan biljetter säljas på nätet, vilket sänker försäljningskostnaden kraftigt.
@@ -592,7 +616,7 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
+1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
 2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
 3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, säsongslinjer, uppköp och dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
