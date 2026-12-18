@@ -40,7 +40,8 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Trafikrätt:** tillstånd att flyga en linje mellan två länder. Behövs i reglerade epoker (se Epoker).
 - **Kabin:** hur planets platser är fördelade på klasser (ekonomi, business, senare första klass).
 - **Inga slottider:** spelaren behöver aldrig boka start- och landningstider eller gater. Trängsel på stora flygplatser syns bara som lite högre avgifter.
-- **Rykte:** 0–100. Påverkas av service, punktlighet, plantypernas ålder och olyckor.
+- **Rykte:** 0–100. Vägs ihop av service, punktlighet, säkerhet och plantypernas ålder (se Satsningar).
+- **Kännedom:** hur välkänt bolaget är i varje land, 0–100 %. Styrs av marknadsföring och hur mycket du flyger där.
 
 ## Tid och tempo
 **En tur är en månad.**
@@ -176,7 +177,7 @@ Räknas per marknad och månad i `sim.js`, med enhetstester.
    - turtäthet (viktigast för affärsresenärer),
    - restid (jet slår propeller, direktflyg slår byten, se Nav och byten),
    - komfort och planens ålder,
-   - rykte,
+   - rykte och kännedom i städernas länder,
    - hemmafördel (bolagets bas i någon av städerna).
 3. **Andel:** varje bolags del är dess attraktion delad med summan av allas (logit-fördelning, samma metod som används inom transportekonomi). Ett bolag kan aldrig flyga fler än antalet platser. Passagerare som inte får plats går till nästa bolag eller stannar hemma.
 4. Det ska alltid synas **varför** man vinner eller förlorar: "Konkurrenten har 14 turer/vecka mot dina 4", "Ditt pris är 30 % över snittet", "Dina plan är 22 år gamla".
@@ -338,6 +339,72 @@ Det ska gå att låna för att växa, både till plan och till annat, mot ränto
 - **Bolaget → Lån:** alla lån med ränta, kvarvarande skuld, månadskostnad och kreditbetyg, och knappar för nytt lån och lösen.
 - Konkurrenterna lånar på samma villkor.
 
+## Satsningar
+Fyra områden där du väljer hur mycket du satsar: **service**, **marknadsföring**, **underhåll** och **personal**. Varje område har en nivå som du ställer under **Bolaget → Satsningar**. Kostnaden räknas om efter flottans storlek och epok, så att nivån betyder samma sak när bolaget växer.
+
+Gemensamt för alla fyra:
+- **Nivåer:** *minimal*, *låg*, *normal*, *hög*, *högsta*. Normal motsvarar vad ett vanligt bolag lägger det året.
+- **Effekten kommer med fördröjning** (1–6 månader) och har **avtagande nytta:** från låg till normal ger mycket, från hög till högsta ger lite.
+- **Att spara syns inte direkt.** Snålar man på underhåll och personal går det bra en tid, sedan kommer problemen.
+- Rapporten visar din nivå jämfört med konkurrenterna och vad den kostar per månad.
+
+### Service
+- Mat och dryck, komfort, lounger och kundtjänst. Kan ställas olika för ekonomi och business (och första klass).
+- **Ger:** högre betyg, högre attraktion, särskilt hos affärsresenärer, och möjlighet att ta bättre betalt.
+- Lågprisbolag kan köra minimal service i ekonomi med extraavgifter (se Affärsmodell och lågpris), men då väljer affärsresenärerna andra bolag.
+
+### Marknadsföring
+- En grundbudget för hela bolaget och **kampanjer** för ett land, en världsdel eller en ny linje under 1–6 månader.
+- **Ger:** högre kännedom. Ett nytt bolag eller ett bolag som just kommit till ett land är okänt, och okända bolag väljs mer sällan även om priset är bra. Kännedomen sjunker sakta om man slutar annonsera.
+- Kampanj vid öppning av en ny linje gör att den fylls snabbare.
+
+### Underhåll
+- Hur ofta och noggrant planen ses över.
+- **Ger:** bättre skick på planen, färre tekniska fel och förseningar, längre livslängd och lägre risk för olyckor (se Säkerhet och olyckor).
+- **Lågt underhåll** sänker kostnaderna direkt men gör att skicket sjunker snabbare, särskilt på gamla plan. Myndigheten gör stickprov och kan **belägga plan med flygförbud** och ge böter om underhållet är för dåligt.
+
+### Personal
+- **Löner:** under marknaden, marknadslön eller över. **Utbildning:** låg, normal eller hög. Antalet anställda räknas fram automatiskt efter flottan och linjerna. Du anställer inte person för person.
+- **Låga löner** sparar mycket men ger fler som slutar, sämre service, risk för **strejk** (inställda flygningar i dagar eller veckor) och fler misstag.
+- **Låg utbildning** ger fler misstag, förseningar och högre risk för olyckor.
+- **Höga löner och bra utbildning** ger bättre service, punktlighet och säkerhet och nästan inga strejker.
+- Etablerade bolag har ofta dyra gamla avtal. Att sänka lönerna där kan ge strejk.
+
+## Säkerhet och olyckor
+Olyckor ska kunna ske, och risken ska bero på dina beslut.
+
+### Risken
+- Varje plan har en liten risk per flygning för **tillbud** och en mycket mindre för **allvarlig olycka**.
+- Risken beror på:
+  - **epok:** flyget var många gånger farligare 1960 än idag, och risken sjunker över tid för alla,
+  - **underhåll** (din nivå),
+  - **personalens utbildning och löner** (trötthet och misstag),
+  - **planets skick och ålder**,
+  - **plantypen** (de första generationerna jetplan har högre risk),
+  - **flygplatsen och vädret** (vissa platser är svårare, vintermånader).
+- Med normal nivå på underhåll och personal ska en allvarlig olycka vara **mycket ovanlig**: kanske en gång på flera decennier för ett stort bolag i 60-talet, nästan aldrig idag. Med minimal nivå blir risken många gånger högre.
+- Risken räknas ut för hela månaden per plan med ett frö, så den är slumpad men går att testa.
+
+### Tillbud
+- Tekniskt fel, nödlandning, startavbrott eller allvarlig försening.
+- **Följder:** inställda flygningar, kostnad för reparation och ersättning till resenärer, en liten minskning av ryktet. Plan kan stå på marken en tid.
+- Många tillbud på kort tid är en varningssignal: rapporten säger till ("3 tillbud på 6 månader – underhållet är lågt").
+
+### Allvarlig olycka
+- **Följder:**
+  - planet går förlorat (försäkringen täcker en del av värdet),
+  - kraftigt sänkt rykte och sänkt efterfrågan på bolaget i flera månader, mest i landet där det hände,
+  - **haverikommission:** om orsaken var dåligt underhåll eller utbildning får bolaget böter och kan få flygförbud för plantypen tills underhållet höjts,
+  - högre försäkringspremie i några år.
+- Texten är saklig och kort. Inga detaljer om offer, inga bilder.
+- Konkurrenterna kan också råka ut för olyckor, och då påverkas efterfrågan på deras linjer.
+
+### Försäkring
+- Alla bolag betalar försäkring. Premien beror på flottans värde, epok och bolagets säkerhetshistorik.
+
+### Inställning
+- **Allvarliga olyckor:** på (förval) eller av. Av betyder att bara tillbud finns kvar. Dåligt underhåll ger fortfarande fel, förseningar och flygförbud.
+
 ## Händelser
 Visas som en ruta.
 - **Historiska** (valbara): oljekriserna, avregleringen, öst öppnas, höghastighetståg, kriser som får efterfrågan att rasa tillfälligt. Stiliserade och utan detaljer om verkliga olyckor eller attentat.
@@ -356,7 +423,7 @@ Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställni
 - **Öppna linje** (lager): välj motstad, plan och turer per vecka. Spelet visar underlaget, konkurrenterna, ett förslag på pris, beräknad beläggning och vinst innan du bekräftar.
 - **Linjer:** lista med beläggning, resultat och marknadsandel. Tryck för detalj: konkurrenter på linjen, pris, turer och förslag.
 - **Flotta:** dina plan med ålder, skick och linje, och **Skaffa plan** (nya, begagnade och leasing som finns det året).
-- **Bolaget:** kassa, lån, rapporter, marknadsandelar, konkurrenter och milstolpar.
+- **Bolaget:** kassa, lån, satsningar, säkerhet, rapporter, marknadsandelar, konkurrenter och milstolpar.
 - **Inställningar:** Allmänt (språk, valuta, tema, automatiskt läge), Spelet (nytt spel), Data (STANDARD 5), Hjälp, Alla mina appar.
 
 Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task buddy.
@@ -375,13 +442,12 @@ Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task bu
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, månadsturer och rapporter, lån till plan och banklån, sparning.
-2. **0.2:** nav och bytesresor (ett byte), alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
+1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och rapporter, lån till plan och banklån, sparning.
+2. **0.2:** nav och bytesresor (ett byte), säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
 3. **0.3:** händelser och oljekriser, första klass, rykte, uppköp och dotterbolag, bud på ditt bolag, milstolpar, lån och konkurs, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, scenarier, frakt.
 
 Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi och business finns med redan i 0.1. Balanstesterna (`tools/balance.mjs`) byggs samtidigt som konkurrenterna i 0.1.
 
 ## Öppna frågor
-1. **Detaljnivå i ekonomin:** enkel (pris och turer per linje) eller detaljerad (personal, löner och service ombord)? Förslag: enkel i 0.1, service ombord i 0.3.
-2. **Flera sparade spel** samtidigt, eller ett?
+1. **Flera sparade spel** samtidigt, eller ett?
