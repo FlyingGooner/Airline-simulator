@@ -504,6 +504,24 @@ Du kan medvetet försvaga ett bolag genom att gå in på dess linjer. Det är s�
 - **Priskrig kostar dig också.** Det lönar sig bara om du har lägre kostnader, större kassa eller tålamod.
 - Konkurrenter gör samma sak mot dig och mot varandra.
 
+### Utnötning: mota bort en konkurrent
+Med kampanjer och låga priser under lång tid kan du tvinga bort en konkurrent från en linje, en stad eller hela marknaden, på bekostnad av din egen ekonomi. Det blir en kamp om vem som orkar längst.
+
+- **Båda förlorar pengar** så länge priskriget pågår. Den som har lägst kostnad per plats, störst kassa och bäst lånemöjligheter håller ut längst.
+- **Uthållighet:** linjedetaljen och konkurrentens profil visar ungefär hur många månader varje sida klarar förlusterna i nuvarande takt ("Du: ca 18 månader. Nordstjärnan: ca 7 månader"). Siffran för konkurrenten är en uppskattning från deras kassa och resultat.
+- **Konkurrenten ger sig** när linjen kostat dem för mycket. Först minskar de turerna, sedan lämnar de linjen, och om priskrigen gäller hela deras hemmamarknad kan de hamna i kris (och bli möjliga att köpa, se Uppköp).
+- **Vad som gör det svårare:**
+  - statligt ägda bolag får stöd i kris före avregleringen och håller ut längre,
+  - etablerade bolag har hög lojalitet och tappar resenärer långsammare,
+  - ett aggressivt bolag kan slå tillbaka på dina bästa linjer i stället för att försvara sig,
+  - flera konkurrenter på samma linje kan dela på bördan.
+- **Efter segern:**
+  - du kan höja priserna, men gradvis: en plötslig höjning sänker lojaliteten,
+  - höga marginaler lockar **nya konkurrenter** efter en tid, särskilt efter avregleringen och från lågprisbolag,
+  - lojaliteten du byggt under kampanjen finns kvar och skyddar dig.
+- **Konkurrensmyndigheten** (från 0.3, efter avregleringen): om du är dominerande på en marknad och säljer under din egen kostnad länge för att slå ut andra kan den utreda **underprissättning**. Följden kan bli böter och krav på högre priser på linjen i ett år. Spelet varnar innan ("Du har sålt under kostnad i 10 månader med 70 % av marknaden").
+- Konkurrenterna kan använda samma strategi mot dig.
+
 ### Konkurrentens profil
 Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle vara känt om ett verkligt bolag (årsredovisningar och tidtabeller):
 - **Flotta:** alla plan per typ, ålder och kabin, och beställda plan med leveransår.
@@ -618,6 +636,7 @@ Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, sta
 - *passiv* går i konkurs eller stagnerar,
 - *bara låga priser* går i konkurs,
 - *snål* (minimal underhåll och personal) gör sämre än *klok* i genomsnitt,
+- *utnötning:* ett bolag med lägre kostnader och större kassa kan mota bort en konkurrent från en linje inom 1–3 år, men förlorar pengar under tiden; ett bolag med högre kostnader ska oftast förlora kampen,
 - *riktigt lågprisbolag* kan bli störst i en världsdel efter avregleringen men inte före,
 - *klok* överlever starten i minst 95 % och växer, men blir inte störst i världen före ca 25 års spel på normal svårighet,
 - *nav-byggare* (ett starkt nav) slår *punkt-till-punkt* på långlinjer, och tvärtom på korta,
@@ -807,5 +826,5 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 ## Versioner
 1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, flygplatsstatistik, utforska nya linjer med kundunderlag och kalkyl, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
 2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
-3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
+3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press och utnötning med uthållighet, underprissättning, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
