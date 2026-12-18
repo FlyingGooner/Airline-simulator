@@ -50,7 +50,8 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - Det gör att du ser utfallet av varje beslut direkt: köper du ett plan och öppnar en linje syns resultatet redan nästa rapport.
 - Under månaden rör sig planen på kartan och kassan räknas upp. Det tar ett par sekunder och går att hoppa över.
 - **Kvartal och år** sammanfattas också: kvartalsrapport med trender och årsbokslut med bolagsvärde, rykte och marknadsandelar mot konkurrenterna.
-- **Spela flera månader:** knappen kan hållas in eller ställas på 3 eller 12 månader för den som vill spela snabbare. Spelet stannar ändå när något viktigt händer.
+- **Spola fram:** bredvid **Spela månad** finns ett val för hur långt man vill spela: 1, 3 eller 6 månader, 1, 2 eller 5 år, eller **till ett valt datum**. Månaderna räknas fram i följd, med en snabb animation av kassan och datumet (kan hoppas över). Efteråt kommer en samlad rapport för hela perioden, med månadsrapporterna kvar att bläddra i.
+- **Vad som stoppar framspolningen** väljer du under Inställningar: viktiga händelser (förval: oljekris, olycka, strejk, konkurs hos konkurrent, bud på ditt bolag), plan som levereras, kassa under en gräns, linje som gått med förlust i 3 månader, eller ingenting. Automatiken (se Balans) sköter priser och förnyelse under tiden om den är påslagen.
 - **Viktiga händelser** (oljekris, konkurs hos konkurrent, bud på ditt bolag, plan som levereras) visas som en ruta i rapporten eller stoppar flermånadsspel.
 - Månader ger också säsonger: sommartrafik till Medelhavet, vintertrafik till Alperna och Karibien.
 - 1960–2030 blir 840 månader. Plantyper och efterfrågan räknas fram till 2030, sedan planar utvecklingen ut så att man kan fortsätta.
@@ -104,7 +105,7 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 - **Utseende:** varje plantyp ritas som en enkel SVG-silhuett i koden, uppifrån och från sidan, utan bildfiler. Silhuetten byggs av typens egenskaper: storlek, propeller eller jet, antal motorer (2, 3 eller 4), motorer under vingarna eller bak, smal eller bred kropp, en eller två våningar. Planen målas i bolagets färger och mönster (se Bolagets identitet), så att din flotta ser ut som ditt bolag.
 - Storleksklasser: litet propellerplan (20–50 platser), turboprop (40–80), regionaljet (50–100), kort jet (100–180), mellanjet (180–250), widebody (250–450), jumbo (400–550).
 - **Åldrande:** skicket sjunker med åren och flygtiden. Lågt skick ger högre underhåll, fler förseningar och sämre rykte. Gamla typer drar mer bränsle, så när bränslet blir dyrt lönar det sig att förnya.
-- **Skaffa plan:** köpa nytt (leveranstid 1–3 år, förskott), köpa begagnat (direkt, sämre skick) eller leasa (låg startkostnad, löpande avgift).
+- **Skaffa plan:** köpa nytt (leveranstid högst ett år för plantyper som redan tillverkas, se Byta ut ett plan), köpa begagnat (direkt, sämre skick) eller leasa (låg startkostnad, löpande avgift).
 - **Sälja:** till begagnatmarknaden. Priset beror på typ, ålder och skick.
 
 ### Klasser och kabin
@@ -162,7 +163,9 @@ Plan blir sämre med åren, och nya typer blir bättre. Att byta i rätt tid är
 - **Flottplan** under **Flotta:** en tidslinje med planens ålder, beställda plan och när de levereras, så att man ser när förnyelsen behövs.
 
 ### Byta ut ett plan
-1. **Beställ** ett nytt plan (eller köp begagnat, eller leasa). Nya plan har leveranstid, så man måste planera 1–3 år i förväg. Det finns ofta kö när en populär typ är ny.
+1. **Beställ** ett nytt plan (eller köp begagnat, eller leasa).
+   - **Plantyper som tillverkas:** leverans inom **högst ett år**, oftast 3–9 månader beroende på hur många som står i kö.
+   - **Presenterade plantyper:** nya modeller presenteras **2–4 år innan** första leveransen. De syns i Skaffa plan med *Kommer år XXXX* och värden som kan ändras lite fram till leveransen. Man kan förbeställa dem, och de första kunderna får rabatt och levereras först. Ingen leverans sker före första leveransåret.
 2. **Välj vilket plan det ersätter.** När det nya levereras tar det automatiskt över det gamlas linjer och tider.
 3. **Det gamla** säljs på begagnatmarknaden, lämnas tillbaka (om det är leasat), flyttas till en annan linje eller skrotas. Du väljer vid beställningen eller när det levereras.
 4. **Inbyte:** tillverkaren kan erbjuda att ta det gamla planet i inbyte vid en större beställning, till ett lägre men säkert pris.
@@ -304,7 +307,7 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
 2. **De räknar ut lönsamhet, som du.** Varje månad går varje bolag igenom sina alternativ och väljer de bästa:
    - *Nya linjer:* uppskattar passagerare, intäkt och kostnad för kandidatlinjer från sina baser, med samma beräkning som spelaren får i "Öppna linje".
    - *Befintliga linjer:* höjer eller sänker pris och turtäthet mot målet för beläggning och vinst, och lägger ned linjer som gått med förlust länge.
-   - *Flotta:* jämför vad planen kostar att flyga mot nyare typer, och beställer i tid med hänsyn till leveranstiden.
+   - *Flotta:* jämför vad planen kostar att flyga mot nyare typer, förbeställer nya modeller när de presenteras och beställer i tid med hänsyn till leveranstiden.
    - *Ekonomi:* tar lån för att växa när räntan är låg, sparar när det går dåligt.
 3. **De försvarar sig.** När du öppnar en linje på deras marknad räknar de ut vad de förlorar och svarar: matchar priset, ökar turtätheten, sätter in ett nyare plan eller, om linjen inte är värd det, drar sig ur. Hemmabasen och de största linjerna försvaras hårdast.
 4. **De angriper.** Har du en lönsam linje där få flyger kommer de efter några kvartal. Går ditt bolag dåligt blir de mer aggressiva, och ett starkt bolag kan till och med lägga bud på dig (se Uppköp).
@@ -376,7 +379,7 @@ Kända genvägar i spel av den här sorten, och vad som stoppar dem:
 - **Orimligt många turer:** varje plan har ett tak för timmar per dygn (ca 8–10 h på 60-talet, 11–14 h idag) och vändtid på marken. Antalet turer per vecka räknas fram av sträckans längd, så ett plan kan inte flyga fler turer än det hinner. Turtäthet ger avtagande nytta: 30 turer i veckan lockar inte dubbelt så många som 15.
 - **Monopolpriser:** priskänsligheten gör att för höga priser minskar resandet. Före avregleringen gäller prisband.
 - **Billiga begagnade plan i mängd:** begagnatmarknaden har begränsat utbud per typ (planen som andra bolag säljer), och priset stiger när många vill köpa.
-- **Jättebeställningar:** varje tillverkare bygger bara ett visst antal plan per typ och år, och alla bolag står i samma kö. Den som beställer först får planen först.
+- **Jättebeställningar:** varje tillverkare bygger bara ett visst antal plan per typ och månad, och alla bolag står i samma kö. Leveranstiden blir ändå högst ett år för typer som redan tillverkas: blir kön längre höjer tillverkaren takten. Stora beställningar levereras därför i omgångar under året.
 - **Bytesresor överallt:** väntetiden på navet beror på turtätheten på båda sträckorna. Glesa linjer ger långa väntetider och lockar få bytesresenärer. Ett navs kostnad växer med antalet bytesresenärer.
 - **Snåla på allt:** minimalt underhåll och minimal personal ska i genomsnitt ge sämre resultat över 10 år än normal nivå (testbolaget *snål*), genom fel, strejker, flygförbud, sämre rykte och olyckor.
 - **Låna till allt:** lånetaket och kreditbetyget stoppar det. Negativ realränta på 70-talet gör det lönsamt att låna, som i verkligheten, men oljekrisen samtidigt gör det farligt.
@@ -557,7 +560,7 @@ Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställni
 - **Flotta:** dina plan med silhuett, ålder, skick och linje, **Skaffa plan** (nya, begagnade och leasing som finns det året), **Flottplan** (tidslinje över ålder och leveranser) och **Plantyper** (jämför, byt namn).
 - **Bolaget:** kassa, lån, satsningar, säkerhet, rapporter, marknadsandelar, konkurrenter och milstolpar.
 - **Startsidan:** de tre sparplatserna (se Data och sparning). Visas när appen öppnas och via **Byt spel** under Inställningar.
-- **Inställningar:** Allmänt (språk, valuta, tema, automatiskt läge), Data (backup, återställning, Radera all data), Hjälp, Alla mina appar.
+- **Inställningar:** Allmänt (språk, valuta, tema, vad som stoppar framspolning), Data (backup, återställning, Radera all data), Hjälp, Alla mina appar.
 
 Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task buddy.
 
@@ -589,7 +592,7 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
-2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
+1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
+2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
 3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, säsongslinjer, uppköp och dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
