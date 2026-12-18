@@ -761,19 +761,36 @@ Spelet ska vara snyggt och kännas levande, inte bara siffror.
 - **Inga figurer:** inga personer eller rollfigurer (se Eget spel, ingen kopia). Miljön är städer, himmel, flygplatser och plan.
 - Ett realistiskt mål är en tecknad, illustrativ stil med enkla former och fina färger. Detaljerade handritade bilder går inte att få fram utan bildfiler.
 
-### Utsikten från navet
-- Bakom gränssnittet syns **utsikten från ditt kontor på navet**: ett stort fönster mot flygfältet med staden i bakgrunden.
-- **Platsen syns:** stadssiluetten ritas efter stad eller region, med kända byggnadsformer som klocktorn, kupoler, skyskrapor, berg, hav eller öken, så att det är tydligt om man är i London, New York, Tokyo eller Dubai. Städer utan egen siluett får en siluett efter region och storlek.
-- **Årstiden syns:** månaden i spelet styr utsikten. Vinter med snö och tidigt mörker, vår med ljusgrönt, sommar med lång ljus kväll, höst med orange träd och regn. Södra halvklotet har omvända årstider, och tropiska städer har regnperiod och torrperiod i stället.
-- **Tiden på dygnet** och **vädret** varierar mellan månaderna (gryning, dag, skymning, natt, moln, regn, dimma, snö). Ett askmoln eller en storm i en händelse syns i fönstret.
-- **Epoken syns:** flygplatsen och planen utanför ser ut som på 60-talet i början och moderniseras med åren. Byggs navet ut växer terminalen.
-- **Dina plan** står utanför i bolagets färger, och ett av dem lyfter eller landar då och då.
-- **Byter man nav** i navväljaren byts utsikten.
-- Utsikten ligger tonad bakom korten så att text och siffror alltid går att läsa. Inställningen **Minska rörelse** (och systemets `prefers-reduced-motion`) stoppar animationerna. Mörkt tema ger kvälls- eller nattutsikt.
+### Utsikten över flygplatsen
+Bakom gränssnittet syns utsikten över **flygplatsen du står på** (navet eller basen du valt i navväljaren), som från ett fönster högt upp i terminalen. Står du på Stansted ser du ut över Stanstedts flygfält.
+
+**Vad som syns**, bakifrån och fram:
+- **Himmel och horisont** med landskapet runt flygplatsen.
+- **Små tecken på landet och regionen**, inte stora monument: i England t.ex. gröna fält med häckar, en kyrka med spetsigt torn i fjärran, rött tegel och ett regnmoln. I Sverige barrskog och röda stugor, i Spanien torra kullar och vita hus, i Dubai öken och höga hus i diset. Varje region har en uppsättning sådana detaljer, och vissa större flygplatser har en egen (t.ex. en stadssiluett i fjärran).
+- **Rullbanan** tvärs över bilden, med taxibanor och ljus.
+- **Terminal och plan vid gaterna** i förgrunden. Dina plan i bolagets färger, konkurrenternas i deras. Antalet följer hur många plan som faktiskt finns på flygplatsen, ungefär.
+
+**Årstiden** följer månaden i spelet och flygplatsens läge: snö på marken och kala träd på vintern, ljusgrönt på våren, frodigt grönt på sommaren, gult och orange på hösten. Södra halvklotet har omvända årstider, och tropiska flygplatser har regnperiod och torrperiod.
+
+**Dag eller natt** följer telefonens ljusa eller mörka läge (`prefers-color-scheme`, eller valt tema i appen):
+- *Ljust:* dagsljus med himmel efter årstiden.
+- *Mörkt:* natt eller sen kväll, med banljus, upplysta fönster i terminalen, plan med blinkande ljus och några stjärnor.
+
+**Rörelse – lugn och enkel:**
+- Molnen glider långsamt.
+- Ett plan taxar ut till banan, ett annat lyfter, och då och då landar ett. Några få plan i rörelse samtidigt, inte mer.
+- Allt rör sig sakta och mjukt, så att det känns levande utan att störa.
+
+**Enkla medel så att det går lätt på telefonen:**
+- Hela bilden är några få lager SVG (himmel, landskap, bana, terminal, plan) som byggs en gång när flygplatsen eller månaden byts.
+- Rörelsen görs med CSS-animationer av `transform` och `opacity` på ett fåtal element (moln och plan), inte genom att rita om bilden.
+- Animationerna pausas när appen göms och när kartan eller en rapport täcker hela skärmen.
+- Inställningen **Minska rörelse** och systemets `prefers-reduced-motion` gör bilden helt stilla.
+- Bilden tonas bakom korten så att text och siffror alltid går att läsa i både ljust och mörkt läge.
 
 ### Kartan
 - Världskartan i samma tecknade stil: hav med mjuk toning, land i dämpade färger, städer som prickar, linjer som bågar och små plan i bolagets färger som rör sig längs dem.
-- Dag och natt syns som en mjuk skugga över jorden, och årstiden som snö på de nordliga delarna på vintern.
+- Ljust eller mörkt läge ger dags- eller nattkarta (nattkartan med upplysta städer). Årstiden syns som snö på de nordliga delarna på vintern.
 
 ### Gränssnittet
 - Knappar, reglage, kort och statistik som i de andra apparna, med lätt genomskinliga kort ovanpå utsikten.
@@ -782,7 +799,7 @@ Spelet ska vara snyggt och kännas levande, inte bara siffror.
 ## Skärmar (bara mobil, 390 px)
 Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställningar**. Överst alltid: datum (månad och år), kassa och knappen **Spela månad**.
 
-- **Navvyn (startvyn i spelet):** du arbetar från ett nav i taget. Överst väljer du nav (eller *Alla*). Bakom syns utsikten från navet (se Grafik och stil).
+- **Navvyn (startvyn i spelet):** du arbetar från ett nav i taget. Överst väljer du nav (eller *Alla*). Bakom syns utsikten över flygplatsen (se Grafik och stil).
 - **Karta / Lista:** en knapp växlar mellan kartan och en lista över navets linjer. Kartan visar linjerna ut från navet som en stjärna och konkurrenternas linjer tunnare. Listan visar samma linjer med beläggning, resultat och marknadsandel, sorterbar.
 - Tryck på en stad (på kartan eller i listan) för att se underlaget, vilka som flyger dit och knappen **Öppna linje**.
 - **Flygplats** (lager): statistik för flygplatsen, se Flygplatsstatistik och nya linjer.
