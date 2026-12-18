@@ -58,15 +58,31 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - 1960–2030 blir 840 månader. Plantyper och efterfrågan räknas fram till 2030, sedan planar utvecklingen ut så att man kan fortsätta.
 
 ## Nytt spel och inställningar
-Vid **Nytt spel** väljer man:
-- **Startår:** 1960, 1965 … 2010.
-- **Hemmabas:** valfri flygplats i världen, även en liten. En stor flygplats med ett etablerat bolag ger hård konkurrens hemma, en liten flygplats ger lugnare start, låga avgifter men mindre underlag.
-- **Bolagets namn och färg.**
-- **Valuta:** SEK, EUR, USD, GBP, NOK, DKK, JPY, AUD, CAD, CHF.
-- **Startkapital:** litet, normalt, stort eller eget belopp. Förslaget räknas om efter startår och valuta.
-- **Svårighet:** konkurrenternas aggressivitet, räntan på lån, hur mycket underlaget varierar.
-- **Händelser:** historiska (oljekriser osv.), slumpade, båda eller inga.
-- **Konkurs:** spelet slut, eller räddningsplan (se Ekonomi).
+Att komma igång ska gå på en minut: fyra steg, med bra förval i varje.
+
+1. **Startår:** 1960, 1965 … 2010.
+2. **Startpaket** (se nedan): tre färdiga upplägg för olika strategier, eller *Eget* för den som vill välja allt själv.
+3. **Bolaget:** namn, kod, färger och logga (se Bolagets identitet). Ett slumpat förslag finns, så man kan trycka vidare direkt.
+4. **Svårighet och regler:** lätt, normal, svår eller expert (se Konkurrenterna), och under *Fler val*: valuta, händelser, allvarliga olyckor, konkurs och förenklade regler.
+
+Spelet startar sedan i januari startåret med en kort **guide** i tre steg som visar hur man öppnar sin första linje, sätter pris och spelar en månad. Guiden kan hoppas över och visas igen under Hjälp.
+
+### Startpaket
+Varje paket ger plan, pengar, lån och en föreslagen hemmabas som passar strategin. Innehållet anpassas till startåret (propellerplan 1960, jetplan senare). Hemmabasen kan bytas till vilken flygplats som helst innan start, och paketet räknas då om.
+
+| | Regionalbolaget | Utmanaren | Det nya stora |
+|---|---|---|---|
+| Idé | Små plan på korta linjer från en liten flygplats där ingen annan flyger | Lågpris eller billigt fullservice mot de etablerade bolagen från en mellanstor flygplats | Fullservice från en storstad, med sikte på nav och långlinjer |
+| Hemmabas (förslag) | liten flygplats (t.ex. Västerås) | mellanstor flygplats (t.ex. Luton, Skavsta) | stor flygplats (t.ex. Gatwick, Arlanda) |
+| Plan | 3 små begagnade propeller- eller turbopropplan | 2 begagnade korta jetplan (1960: större propellerplan) | 1 nytt mellanstort plan + 1 begagnat kort |
+| Kassa | liten | normal | stor |
+| Lån | inget | flygplanslån på planen | stort flygplanslån |
+| Affärsmodell | blandning | lågpris (eller fullservice före avregleringen) | fullservice |
+| Kännedom | 30 % i regionen | 20 % i hemlandet | 30 % i hemlandet |
+| Svårt med | litet underlag, måste växa försiktigt | priskrig från etablerade bolag | höga kostnader och stor skuld från dag ett |
+
+- *Eget:* välj hemmabas, startkapital (litet, normalt, stort eller eget belopp) och starta utan plan.
+- Alla paket ska ge en rimlig chans att överleva med kloka beslut (se Balans). Balanstesterna kör alla tre paketen.
 
 Valutan och språket kan bytas senare under Inställningar. Startår, hemmabas och svårighet gäller hela spelet.
 
@@ -380,15 +396,62 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
    
    Testerna körs i `test-all` och visar om en ändring gör konkurrenterna för svaga eller för starka.
 
+### Sätta press på konkurrenter
+Du kan medvetet försvaga ett bolag genom att gå in på dess linjer. Det är så man gör ett bolag redo att säljas.
+
+- **Ta deras linjer:** öppna linjer där de tjänar mest. De tappar passagerare direkt, och de måste välja:
+  - *matcha priset:* behåller passagerarna men tappar marginalen,
+  - *öka turtätheten eller sätta in bättre plan:* kostar pengar,
+  - *dra sig ur linjen:* tappar intäkten helt.
+  
+  Oavsett val tappar de lönsamhet. Om de har högre kostnader än du förlorar de mer än du på ett priskrig.
+- **Hur de svarar** beror på personlighet, ekonomi och hur viktig linjen är. Hemmabasen och de största linjerna försvaras hårdast, ibland med förlust. Ett starkt bolag kan i stället slå tillbaka mot dina linjer.
+- **Det syns vad det kostar dem:** linjedetaljen visar konkurrentens uppskattade marginal före och efter ("Nordstjärnan tjänade ca 2 milj./mån på linjen, nu ca 0,3 milj.").
+- **Priskrig kostar dig också.** Det lönar sig bara om du har lägre kostnader, större kassa eller tålamod.
+- Konkurrenter gör samma sak mot dig och mot varandra.
+
+### Konkurrentens profil
+Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle vara känt om ett verkligt bolag (årsredovisningar och tidtabeller):
+- **Flotta:** alla plan per typ, ålder och kabin, och beställda plan med leveransår.
+- **Linjer och nav:** karta och lista med turer per vecka, uppskattad beläggning och marknadsandel.
+- **Ekonomi:** omsättning, resultat, marginal, kassa, skulder och kreditbetyg per kvartal, och en graf över tid.
+- **Ägare:** staten, privat eller börsnoterat, och hur stor del staten äger.
+- **Personlighet:** försiktigt, aggressivt, premium eller lågpris (syns efter en tid, när man sett hur de beter sig).
+- **Mot dig:** linjer där ni konkurrerar, vem som vinner, passagerare de tappat till dig senaste året.
+- **Säljvilja:** en mätare från *inte till salu* till *söker köpare*, med skälen ("förlust 4 kvartal i rad", "kreditbetyg CCC", "staten äger 60 %").
+
 ### Uppköp
-- Alla bolag har ett **bolagsvärde**: tillgångar (flotta, kassa) minus skulder, plus ett värde för vinsten de senaste åren och marknadspositionen.
-- **Köpa en konkurrent** (från version 0.3): välj ett bolag under **Bolaget → Konkurrenter** och se priset. Priset är bolagsvärdet plus en premie, lägre om bolaget går med förlust. Bolag i kris går ofta att köpa billigt.
-- Ett nationellt bolag kan vara skyddat av sin stat i de reglerade epokerna (före avregleringen). Det går då bara att köpa när det är nära konkurs, eller efter avregleringen.
-- **Efter köpet** väljer du:
-  - *Slå ihop:* flotta, linjer, personal och skulder blir ditt bolags. Överlappande linjer slås ihop. Ryktet blir ett vägt snitt.
-  - *Behåll som dotterbolag:* namnet och identiteten finns kvar och sköts automatiskt, men vinsten går till dig. Bra för att behålla ett starkt varumärke i ett annat land.
-- **Lån för köp:** ett större köp kan finansieras med lån.
-- **Du kan själv bli uppköpt:** om ditt bolag går dåligt länge kan en konkurrent lägga ett bud. Du får tacka nej, men på lätt svårighet kommer inga bud.
+- Alla bolag har ett **bolagsvärde**: tillgångar (flotta, kassa) minus skulder, plus ett värde för vinsten de senaste åren och marknadspositionen. Bolagets egen syn på sitt värde kan vara högre (stolthet, varumärke) eller lägre (kris).
+
+**Säljviljan** räknas fram ur:
+- **ekonomi:** förluster, låg kassa, lågt kreditbetyg och stora lån höjer den kraftigt,
+- **press från dig:** marknadsandel och vinst de tappat till dig de senaste två åren höjer den,
+- **ägare:** statligt ägda bolag är svåra att köpa före avregleringen (bara nära konkurs). Börsbolag är lättast,
+- **personlighet:** aggressiva bolag säljer motvilligt, försiktiga lättare,
+- **tidigare bud:** ett avvisat bud gör dem mer avvisande i ett år,
+- **konkurrensmyndigheten** (från 0.3) kan stoppa köpet om du blir för stor.
+
+**Lägga ett bud** – tre nivåer, sedan förhandling:
+1. Välj nivå. Spelet visar beloppen och en ungefärlig chans att de säger ja:
+   - *Lågt bud:* under deras egen värdering. Fungerar bara när säljviljan är hög.
+   - *Marknadsmässigt:* ungefär bolagsvärdet plus en normal premie.
+   - *Generöst:* klart över. Accepteras oftast, men det kostar.
+2. **De svarar** med *ja*, *nej* eller ett **motbud** (t.ex. "vi accepterar 15 % mer" eller "bara om ni tar över alla lån").
+3. **Förhandling** i högst tre omgångar: acceptera motbudet, höj, eller dra dig ur. Varje omgång tar en månad, och under tiden kan läget ändras (en annan konkurrent kan lägga bud, eller deras kris kan förvärras).
+4. Säger de nej kan du vänta, sätta mer press och försöka igen. Ett nytt bud inom 12 månader möts med större misstro.
+
+**Alternativ till hela bolaget:**
+- *Köpa delar:* ett bolag i kris kan sälja enskilda plan, linjer eller ett nav. Billigare och utan deras skulder.
+- *Bud direkt till aktieägarna* (börsbolag, efter avregleringen): kringgår ledningen men kräver en högre premie och ger ett sämre rykte i landet en tid.
+- *Vänta på konkurs:* ett bolag som går i konkurs säljer sina plan på begagnatmarknaden och lämnar sina linjer öppna, men andra kan hinna före.
+
+**Efter köpet** väljer du:
+- *Slå ihop:* flotta, linjer, personal och skulder blir ditt bolags. Överlappande linjer slås ihop. Ryktet blir ett vägt snitt. Personalavtalen följer med, och höga löner där kan ge strejk om de sänks.
+- *Behåll som dotterbolag:* namnet och identiteten finns kvar och sköts av automatiken, men vinsten går till dig. Bra för att behålla ett starkt varumärke i ett annat land eller ett lågprisbolag vid sidan av fullservice.
+
+**Övrigt:**
+- **Lån för köp:** ett större köp kan finansieras med banklån.
+- **Du kan själv bli uppköpt:** går ditt bolag dåligt länge kan en konkurrent lägga bud med samma tre nivåer. Du kan tacka nej, förhandla eller sälja (spelet slutar då med bolagets värde som poäng). På lätt svårighet kommer inga bud.
 - **Konkurrenter köper varandra** också, så att världen förändras även där du inte flyger.
 
 ## Affärsmodell och lågpris
@@ -457,6 +520,7 @@ Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, sta
 
 ### Balanstesterna
 `tools/balance.mjs` kör 50–100 spel per test med olika frön och startår och kontrollerar bland annat:
+- alla tre startpaketen överlever starten med kloka beslut i minst 95 %,
 - *passiv* går i konkurs eller stagnerar,
 - *bara låga priser* går i konkurs,
 - *snål* (minimal underhåll och personal) gör sämre än *klok* i genomsnitt,
@@ -645,7 +709,7 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
+1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
 2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
-3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, säsongslinjer, uppköp och dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
+3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, säsongslinjer, press, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
