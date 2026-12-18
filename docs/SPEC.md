@@ -424,14 +424,29 @@ Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställni
 - **Linjer:** lista med beläggning, resultat och marknadsandel. Tryck för detalj: konkurrenter på linjen, pris, turer och förslag.
 - **Flotta:** dina plan med ålder, skick och linje, och **Skaffa plan** (nya, begagnade och leasing som finns det året).
 - **Bolaget:** kassa, lån, satsningar, säkerhet, rapporter, marknadsandelar, konkurrenter och milstolpar.
-- **Inställningar:** Allmänt (språk, valuta, tema, automatiskt läge), Spelet (nytt spel), Data (STANDARD 5), Hjälp, Alla mina appar.
+- **Startsidan:** de tre sparplatserna (se Data och sparning). Visas när appen öppnas och via **Byt spel** under Inställningar.
+- **Inställningar:** Allmänt (språk, valuta, tema, automatiskt läge), Data (backup, återställning, Radera all data), Hjälp, Alla mina appar.
 
 Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task buddy.
 
 ## Data och sparning
-- `localStorage`, prefix `ab.`. Spelet sparas automatiskt efter varje månad och när appen göms.
-- Sparningen ska vara kompakt (helst under 1 MB). Historik sparas per månad det senaste året, sedan per kvartal och efter några år per år.
-- Kortet Data enligt STANDARD 5 (undantag U5): krypterad backup-fil via `backup.js`, import med Ångra, Radera all data sist.
+
+### Tre sparplatser
+- Spelet har **tre sparplatser**. Startsidan visar dem som tre kort: bolagets namn och logga, år och månad, kassa, antal plan och marknadsandel, eller *Tom plats*.
+- Tryck på ett kort för att **fortsätta** spela. På en tom plats startar **Nytt spel**.
+- **Ta bort** ett spel för att göra plats (bekräftelse, sedan **Ångra** i snackbar). Det finns inget sätt att spela samma bolag i två platser samtidigt, men **Kopiera till tom plats** gör det möjligt att prova ett annat val och gå tillbaka.
+- Spelet sparas automatiskt i sin plats efter varje månad och när appen göms. Det finns ingen separat spara-knapp.
+- `localStorage`, prefix `ab.`: `ab.slot1`, `ab.slot2`, `ab.slot3` och `ab.settings` (språk, valuta, tema – gemensamt för alla platser).
+- Varje plats ska vara kompakt (helst under 1 MB, alla tre under ca 3 MB). Historik sparas per månad det senaste året, sedan per kvartal och efter några år per år.
+
+### Backup och återställning
+Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
+- **Spara backup-fil** av **en plats** (`airline-buddy-<bolag>-ÅÅÅÅ-MM-DD.json`) eller **alla tre** (`airline-buddy-ÅÅÅÅ-MM-DD.json`).
+- **Okrypterad:** filen är vanlig text (JSON) med kuvertet `{app, format, exported, data}`. Spelet innehåller ingen personlig data, så kryptering behövs inte, och det blir enklare: inget lösenord att hålla reda på. Det är en avvikelse från STANDARD 5 och kräver ett undantag där (se Öppna frågor).
+- **Läs in backup-fil** och **Klistra in text:** välj vilken plats den ska läsas in till. Filen kontrolleras (`validate()`, högst 8 MB, strikt UTF-8, alla tal inom rimliga gränser) och en sammanfattning visas före bekräftelse. Ersätter bara den valda platsen. **Ångra** i snackbar. Fel ändrar inget.
+- Eftersom filen är okrypterad kan den ändras för hand. Det är tillåtet (det är ditt spel), men `validate()` ser till att en ändrad fil aldrig kan krascha appen.
+- **Påminnelse** om backup (vecka, månad eller av).
+- **Radera all data** sist i kortet: tar bort alla tre platserna och inställningarna, efter bekräftelse.
 - Datamodellen beskrivs i `docs/DATA.md` och valideras i `validate()`.
 
 ## Teknik
@@ -442,7 +457,7 @@ Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task bu
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och rapporter, lån till plan och banklån, sparning.
+1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och rapporter, lån till plan och banklån, tre sparplatser, backup, sparning.
 2. **0.2:** nav och bytesresor (ett byte), säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
 3. **0.3:** händelser och oljekriser, första klass, rykte, uppköp och dotterbolag, bud på ditt bolag, milstolpar, lån och konkurs, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, scenarier, frakt.
@@ -450,4 +465,4 @@ Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task bu
 Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi och business finns med redan i 0.1. Balanstesterna (`tools/balance.mjs`) byggs samtidigt som konkurrenterna i 0.1.
 
 ## Öppna frågor
-1. **Flera sparade spel** samtidigt, eller ett?
+1. **Okrypterad backup:** STANDARD 5 kräver att backup-filer alltid är krypterade. Godkänner du ett undantag för Airline buddy (spelet har ingen personlig data)? Då lägger jag in det i `STANDARD.md`.
