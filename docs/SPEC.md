@@ -213,7 +213,8 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
    - *Expert* (valfritt): lite billigare plan och bränsle för konkurrenterna. Det enda läget där de får en fördel, och det står tydligt.
 8. **Balanstester i Node.** Hela spelet kan köras utan skärm (`sim.js` är ren logik). `tools/balance.mjs` kör många spel med olika frön 1960–2030 där testbolag spelar i stället för dig:
    - *passiv* (gör ingenting) ska gå i konkurs eller stagnera,
-   - *bara lågpris* ska inte kunna slå ut alla etablerade bolag,
+   - *bara låga priser* (sänker priset utan att sänka kostnaderna) ska gå i konkurs,
+   - *riktigt lågprisbolag* (låg kostnad enligt Affärsmodell och lågpris, efter avregleringen) ska kunna växa sig störst i en världsdel och slå ut etablerade bolag som inte anpassar sig, men det ska ta många år och kräva rätt beslut,
    - *klok* (kopierar konkurrenternas logik) ska kunna växa men inte för lätt,
    - konkurrenterna ska överleva i rimlig takt och marknadsandelarna se trovärdiga ut (de stora bolagen ska fortfarande finnas 1980 om ingen angriper dem).
    
@@ -229,6 +230,33 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
 - **Lån för köp:** ett större köp kan finansieras med lån.
 - **Du kan själv bli uppköpt:** om ditt bolag går dåligt länge kan en konkurrent lägga ett bud. Du får tacka nej, men på lätt svårighet kommer inga bud.
 - **Konkurrenter köper varandra** också, så att världen förändras även där du inte flyger.
+
+## Affärsmodell och lågpris
+Ett lågprisbolag ska kunna slå ut stora etablerade bolag, som skett i verkligheten. Men det är **låga kostnader** som gör det möjligt, inte bara låga priser. Den som sänker priset utan att sänka kostnaderna går i konkurs.
+
+### Kostnadsspakar
+Varje bolag, spelaren och konkurrenterna, har en kostnadsnivå som beror på besluten:
+- **En plantyp i flottan:** billigare underhåll, utbildning och reservdelar. Varje extra plantyp kostar.
+- **Hög nyttjandegrad:** fler flygningar per plan och dag (kortare tid på marken) gör att varje plan tjänar mer. Kräver korta vändor och enkel service.
+- **Sekundära flygplatser:** mindre flygplatser nära storstäder (t.ex. en flygplats en timme från London) har mycket lägre avgifter. Upptagningsområdet är något mindre och resenärerna värderar dem lite lägre, men de priskänsliga bryr sig inte.
+- **Tätare kabin:** fler platser per plan, lägre komfort.
+- **Ingen gratis service:** mat, bagage och platsval kostar extra. Ger extraintäkter men sämre betyg hos affärsresenärer.
+- **Direktförsäljning:** från slutet av 1990-talet kan biljetter säljas på nätet, vilket sänker försäljningskostnaden kraftigt.
+- **Lägre personalkostnader:** nya bolag har lägre löner och färre gamla avtal än etablerade bolag.
+
+### Etablerade bolag har det svårare att anpassa sig
+- De har **höga fasta kostnader** från den reglerade tiden: blandad flotta, nav med byten, högre löner, pensioner och dyra avtal.
+- De **ändrar sig långsamt:** att sänka kostnaderna tar flera år och kan leda till strejker.
+- De har **fördelar** som lågpris saknar: nav som matar långlinjer, business-resenärer, lojalitet, bra tider på huvudflygplatserna och statligt stöd i kris (före avregleringen).
+- Därför kan de **svara på olika sätt:** priskrig (dyrt för dem), starta eget lågprisbolag som dotterbolag, slå sig ihop med andra etablerade bolag eller dra sig tillbaka till nav och långlinjer. Den som inte anpassar sig kan gå i konkurs.
+
+### När det fungerar
+- **Före avregleringen** sätter staten i praktiken priserna mellan länder, och lågpris fungerar bara inrikes eller som charter.
+- **Efter avregleringen** (USA 1978, Europa 1990-talet) är fältet öppet, och det är då ett lågprisbolag kan ta stora marknadsandelar.
+- Låga priser **ökar marknaden:** många som annars inte skulle ha flugit börjar flyga. Lågprisbolaget växer därför både genom att ta passagerare och genom att skapa nya.
+
+### Spelarens val
+Vid Nytt spel och senare under **Bolaget → Affärsmodell** väljer du inriktning: **fullservice**, **lågpris** eller **en blandning**. Valet ger förslag på standardinställningar (kabin, service, flygplatser) men hindrar inget. Det är besluten som avgör kostnaderna. Rapporterna visar kostnad per plats och km jämfört med konkurrenterna, så att du ser om din modell fungerar.
 
 ## Ekonomi
 - **Intäkter:** biljetter per klass, senare frakt och post.
