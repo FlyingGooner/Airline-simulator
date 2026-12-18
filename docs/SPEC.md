@@ -56,7 +56,7 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Vad som stoppar framspolningen** väljer du under Inställningar: viktiga händelser (förval: oljekris, olycka, strejk, konkurs hos konkurrent, bud på ditt bolag), plan som levereras, kassa under en gräns, linje som gått med förlust i 3 månader, eller ingenting. Automatiken (se Balans) sköter priser och förnyelse under tiden om den är påslagen.
 - **Viktiga händelser** (oljekris, konkurs hos konkurrent, bud på ditt bolag, plan som levereras) visas som en ruta i rapporten eller stoppar flermånadsspel.
 - Månader ger också säsonger: sommartrafik till Medelhavet, vintertrafik till Alperna och Karibien.
-- 1960–2030 blir 840 månader. Plantyper och efterfrågan räknas fram till 2030, sedan planar utvecklingen ut så att man kan fortsätta.
+- **Spelets längd:** högst 1960–2040, alltså 960 månader. Spelet slutar i december 2040 med ett slutbokslut och poäng (bolagets värde). Efter 2025 är plantyper, efterfrågan, bränsle och räntor egna framtidsantaganden (lugn tillväxt, några nya snålare plantyper som presenteras i förväg).
 
 ## Nytt spel och inställningar
 Att komma igång ska gå på en minut: fyra steg, med bra förval i varje.
@@ -481,7 +481,7 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
    - *Normal:* reagerar efter 1–3 månader, rimliga uppskattningar.
    - *Svår:* reagerar redan nästa månad, nästan exakta uppskattningar, samordnar flottan med sina planer, försvarar hemmaplan till varje pris.
    - *Expert* (valfritt): lite billigare plan och bränsle för konkurrenterna. Det enda läget där de får en fördel, och det står tydligt.
-8. **Balanstester i Node.** Hela spelet kan köras utan skärm (`sim.js` är ren logik). `tools/balance.mjs` kör många spel med olika frön 1960–2030 där testbolag spelar i stället för dig (fullständig lista under Balans):
+8. **Balanstester i Node.** Hela spelet kan köras utan skärm (`sim.js` är ren logik). `tools/balance.mjs` kör många spel med olika frön 1960–2040 där testbolag spelar i stället för dig (fullständig lista under Balans):
    - *passiv* (gör ingenting) ska gå i konkurs eller stagnera,
    - *bara låga priser* (sänker priset utan att sänka kostnaderna) ska gå i konkurs,
    - *riktigt lågprisbolag* (låg kostnad enligt Affärsmodell och lågpris, efter avregleringen) ska kunna växa sig störst i en världsdel och slå ut etablerade bolag som inte anpassar sig, men det ska ta många år och kräva rätt beslut,
@@ -821,10 +821,10 @@ Visas som en ruta.
 - **Slumpade:** strejk, askmoln eller storm som stänger flygplatser, tekniskt fel (oftare på gamla plan), stort evenemang som ökar efterfrågan till en stad, konkurrent i kris.
 
 ## Mål och avslut
-- **Fritt spel:** spela så länge du vill.
+- **Fritt spel:** spela så länge du vill, som längst till december 2040. Då kommer slutbokslutet.
 - **Milstolpar:** första jetplanet, första långlinjen, 10 linjer, 1 miljon passagerare om året, störst i hemlandet, störst i världsdelen, störst i världen.
 - **Scenarier** (senare): t.ex. "Starta 1985 och slå ut det nationella bolaget före 1995".
-- **Poäng** för topplista lokalt: bolagets värde vid ett valt slutår.
+- **Poäng** för topplista lokalt: bolagets värde vid ett valt slutår (senast 2040).
 
 ## Grafik och stil
 Spelet ska vara snyggt och kännas levande, inte bara siffror.
@@ -945,6 +945,6 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 
 ## Versioner
 1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, flygplatsstatistik, utforska nya linjer med kundunderlag och kalkyl, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
-2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, beslut vid störningar med tre alternativ och standardval, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
+2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, beslut vid störningar med tre alternativ och standardval, strejker och flygförbud, alla plantyper till 2040, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
 3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press och utnötning med uthållighet, relationer med andra bolag, underprissättning, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** allianser och samarbeten, två byten, nya bolag och lågpris, allianser, scenarier, frakt.
