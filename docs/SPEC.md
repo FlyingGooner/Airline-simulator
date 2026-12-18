@@ -99,6 +99,9 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 ## Plantyper
 - Ca 30 påhittade typer från 5–6 påhittade tillverkare (`data/aircraft.js`).
 - Värdena (platser, räckvidd, fart, bränsle per säte och km, pris) ligger nära verkliga plan från samma tid och storlek, men namnen är egna.
+- **Namn:** påhittade tillverkare och modeller, t.ex. *Atlas A20*, *Meridian M-300*, *Kestrel K7*, *Nordwerk NW 45*. Namnen ska inte likna verkliga plan eller tillverkare. Ingen verklig modell (Boeing, Airbus, Douglas, Fokker osv.) finns i appen.
+- **Egna namn på plantyper:** under **Flotta → Plantyper** kan du byta namn på vilken plantyp som helst i ditt eget spel, t.ex. skriva ett verkligt namn om du vill. Namnet sparas bara i din sparplats och följer med i backupen. Appen levereras aldrig med sådana namn. Knappen **Återställ namn** tar tillbaka originalet.
+- **Utseende:** varje plantyp ritas som en enkel SVG-silhuett i koden, uppifrån och från sidan, utan bildfiler. Silhuetten byggs av typens egenskaper: storlek, propeller eller jet, antal motorer (2, 3 eller 4), motorer under vingarna eller bak, smal eller bred kropp, en eller två våningar. Planen målas i bolagets färger och mönster (se Bolagets identitet), så att din flotta ser ut som ditt bolag.
 - Storleksklasser: litet propellerplan (20–50 platser), turboprop (40–80), regionaljet (50–100), kort jet (100–180), mellanjet (180–250), widebody (250–450), jumbo (400–550).
 - **Åldrande:** skicket sjunker med åren och flygtiden. Lågt skick ger högre underhåll, fler förseningar och sämre rykte. Gamla typer drar mer bränsle, så när bränslet blir dyrt lönar det sig att förnya.
 - **Skaffa plan:** köpa nytt (leveranstid 1–3 år, förskott), köpa begagnat (direkt, sämre skick) eller leasa (låg startkostnad, löpande avgift).
