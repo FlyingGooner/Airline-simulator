@@ -41,7 +41,7 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Trafikrätt:** tillstånd att flyga en linje mellan två länder. Behövs i reglerade epoker (se Epoker).
 - **Kabin:** hur planets platser är fördelade på klasser (ekonomi, första klass, business från 1979, premium ekonomi från 1992). Du väljer själv per plan, även bara ekonomi.
 - **Inga slottider:** spelaren behöver aldrig boka start- och landningstider eller gater. Trängsel på stora flygplatser syns bara som lite högre avgifter.
-- **Rykte:** 0–100. Vägs ihop av service, punktlighet, säkerhet och plantypernas ålder (se Satsningar).
+- **Rykte:** bolagets anseende, 0–100, totalt och per världsdel. Högt rykte gör att man kan ta högre priser (se Rykte och störningar).
 - **Kännedom:** hur välkänt bolaget är i varje land, 0–100 %. Styrs av marknadsföring och hur mycket du flyger där. Att känna till ett bolag är inte samma sak som att föredra det.
 - **Lojalitet:** hur mycket resenärerna i en stad föredrar ett visst bolag, 0–100, separat för affärs- och fritidsresenärer (se Lojalitet och kampanjer).
 
@@ -706,6 +706,48 @@ Gemensamt för alla fyra:
 - **Höga löner och bra utbildning** ger bättre service, punktlighet och säkerhet och nästan inga strejker.
 - Etablerade bolag har ofta dyra gamla avtal. Att sänka lönerna där kan ge strejk.
 
+## Rykte och störningar
+Ryktet är vad allmänheten tycker om ditt bolag. Det byggs långsamt och kan rasa fort.
+
+### Vad ryktet ger
+- **Högre priser:** ett bolag med högt rykte kan ta betalt mer utan att tappa resenärer, ungefär +10–20 % vid mycket högt rykte. Lågt rykte kräver lägre priser för samma beläggning.
+- Högre attraktion på alla linjer och snabbare tillväxt av lojalitet och kännedom.
+- Lättare att rekrytera (färre strejker), lite bättre kreditbetyg och högre bolagsvärde.
+- Konkurrenter med högt rykte är svårare att slå ut och dyrare att köpa.
+
+### Vad som höjer och sänker det
+Ryktet räknas varje månad från några delar som visas var för sig under **Bolaget → Rykte**, med pilar för vad som ändrats och varför:
+- **Valuta för pengarna:** pris jämfört med standard (service, komfort, planens ålder). *Höga priser och låg standard sänker ryktet*, låga priser och god standard höjer det.
+- **Punktlighet:** förseningar och inställda flygningar.
+- **Service:** nivån på service och personal (se Satsningar).
+- **Säkerhet:** tillbud, olyckor och flygförbud.
+- **Hur störningar hanteras:** besluten nedan.
+- **Händelser i omvärlden:** till exempel kraftiga prishöjningar, att man lämnar en ort, eller strejker som drabbar många.
+
+Ryktet rör sig sakta uppåt (månader och år) men kan falla snabbt vid en stor händelse. Det finns ett rykte per världsdel, så en skandal i Asien påverkar Europa mindre.
+
+### Beslut vid störningar
+När något går fel får du ett beslut med **tre alternativ** som kostar olika mycket och påverkar ryktet olika. **Orsaken** spelar roll: resenärerna förlåter väder mer än ett tekniskt fel eller en strejk, och från ca 2005 gäller strängare regler för ersättning när felet är bolagets eget (stiliserat).
+
+**Exempel: inställt flyg**
+| | Orsak: tekniskt fel eller egen personal | Orsak: storm, snö eller askmoln |
+|---|---|---|
+| **A. Köp platser hos en konkurrent** samma dag | dyrast, rykte ++ (men konkurrenten får lite lojalitet) | dyrt, rykte + |
+| **B. Hotell, mat och ombokning** nästa dag, plus ersättning | dyrt, rykte + | måttligt, rykte + |
+| **C. Bara ombokning** (det som krävs) | billigt, rykte −− (och böter efter 2005) | billigt, rykte – |
+
+**Fler exempel:**
+- **Lång försening:** A) ersätt med ett reservplan (dyrt, rykte +), B) mat och värdecheck (måttligt, ±0), C) inget (billigt, rykte −).
+- **Överbokning:** A) erbjud frivilliga en stor värdecheck (måttligt, ±0), B) placera några i högre klass om det finns plats (billigt, rykte +), C) neka ombordstigning med minsta ersättning (billigt, rykte −).
+- **Strejk:** A) ge personalen det de kräver (dyrt på sikt, rykte +, strejken slutar direkt), B) hyr in plan med besättning från ett annat bolag (dyrt nu, ±0), C) ställ in och vänta ut (billigt nu, rykte −−, längre strejk).
+- **Tekniskt fel på en plantyp:** A) belägg alla plan av typen med flygförbud för kontroll (dyrt, rykte +), B) kontrollera planen i tur och ordning (måttligt, ±0), C) flyg vidare (billigt, rykte −− om det kommer ut, och högre risk).
+- **Allvarlig olycka:** A) öppen information, stöd till anhöriga och egen utredning (dyrt, ryktet faller mindre), B) samarbete med haverikommissionen och det som krävs (måttligt), C) så lite som möjligt (billigt, ryktet faller mycket mer). Texten är saklig och utan detaljer.
+
+Spelet visar kostnad och ungefärlig effekt på ryktet för varje alternativ innan du väljer. Konkurrenterna fattar samma sorts beslut efter sin personlighet.
+
+### Standardval för små störningar
+För att framspolning och stora bolag inte ska avbrytas hela tiden väljer du under **Bolaget → Rykte → Störningar** hur små störningar hanteras automatiskt: **Generöst** (A), **Efter reglerna** (B) eller **Billigast** (C), eller **Fråga mig**. Stora händelser (olycka, strejk, flygförbud) frågar alltid. Månadsrapporten visar vad som hänt och vad det kostade.
+
 ## Säkerhet och olyckor
 Olyckor ska kunna ske, och risken ska bero på dina beslut.
 
@@ -871,6 +913,6 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 
 ## Versioner
 1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, flygplatsstatistik, utforska nya linjer med kundunderlag och kalkyl, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
-2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
+2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, beslut vid störningar med tre alternativ och standardval, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
 3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press och utnötning med uthållighet, underprissättning, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
