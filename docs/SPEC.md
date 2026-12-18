@@ -7,12 +7,19 @@ Ett eget tycoon-spel om att driva ett flygbolag i hela världen från 1960 och f
 
 Spelet är ett **eget spel i genren**. Städer, länder och verklig statistik används för realismens skull. Flygbolag, tillverkare, plantyper och händelser är påhittade. Inga varumärken, namn eller logotyper från verkliga bolag eller spel.
 
+### Eget spel, ingen kopia
+Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Aerobiz eller andra spel i genren. Det betyder:
+- **Ingen spelvärld med figurer:** inget kontor eller flygplatshus att gå runt i, inga tecknade personer eller rollfigurer, inga minispel. Spelet är en karta, siffror och beslut.
+- **Egen form:** Airline buddy ser ut som de andra apparna (STIL.md): rent, platt, mobil först, med flikar längst ned. Ingen grafik, inga ikoner, inga ljud, texter eller menyer hämtade eller återskapade från andra spel.
+- **Egna regler och siffror:** modellerna i den här specen (efterfrågan, marknadsandelar, konkurrenternas beteende) bygger på transportekonomi och offentlig statistik, inte på hur något annat spel räknar.
+- **Egna namn:** inga namn på bolag, plan, personer eller händelser från andra spel.
+
 ## Mål
 - **Konkurrens som känns:** varje linje är en marknad där flera bolag slåss om samma passagerare. Pris, turtäthet, restid, planens komfort och bolagets rykte avgör vem som får dem.
 - **Marknadsandel som mål:** att gå från 0 % till störst på en linje, i ett land, i en världsdel och i världen.
 - **Realism:** passagerarunderlag, priser och kostnader ska ligga i rätt storleksordning för varje epok. Oslo–Västerås ska vara en liten nischlinje, London–Paris en av världens största marknader (se Efterfrågan).
 - **Tid som spelar roll:** valfritt startår från 1960. Nya plantyper blir tillgängliga efter hand, gamla blir dyra att flyga, efterfrågan växer och händelser i varje epok förändrar spelplanen.
-- **Korta pass på mobilen:** fatta några beslut, spela ett kvartal, läs rapporten.
+- **Korta pass på mobilen:** fatta några beslut, spela en månad, läs rapporten.
 
 ## Icke-mål
 - Inga nätverksanrop, inget konto, ingen multiplayer, ingen synk (STANDARD 1–2). All statistik ligger i appen.
@@ -23,25 +30,28 @@ Spelet är ett **eget spel i genren**. Städer, länder och verklig statistik an
 ## Begrepp
 - **Bolaget:** spelarens flygbolag. Har namn, färg, hemmabas, kassa, lån, rykte och flotta.
 - **Konkurrent:** datorstyrt bolag. Ett **etablerat** bolag (nationellt bolag) har från start en bas, en flotta och linjer. **Nya** bolag kan dyka upp senare, särskilt efter avregleringen.
-- **Stad:** riktig stad med flygplats. Har befolkning i upptagningsområdet per år, ekonomi, turism, roll (huvudstad, finanscentrum), land, världsdel och flygplatsstorlek (max banlängd, slottider).
+- **Stad:** riktig stad med flygplats. Har befolkning i upptagningsområdet per år, ekonomi, turism, roll (huvudstad, finanscentrum), land, världsdel och flygplatsstorlek (max banlängd).
 - **Linje:** förbindelse mellan två städer som ett eller flera bolag trafikerar. Spelarens linje har plantyp, antal turer per vecka och pris per klass.
 - **Marknad:** alla resande mellan två städer, oavsett bolag. Har en total efterfrågan som fördelas mellan bolagen.
 - **Plantyp:** påhittad modell från en påhittad tillverkare. Har tillgänglig från–till (år), räckvidd, platser, fart, bränsleåtgång, banlängd, komfort, pris och driftkostnad.
 - **Plan:** ett enskilt flygplan i flottan. Har typ, byggår, ägt eller leasat, skick och linje.
 - **Bas:** stad där bolaget har underhåll och personal. Plan måste utgå från en bas.
 - **Trafikrätt:** tillstånd att flyga en linje mellan två länder. Behövs i reglerade epoker (se Epoker).
-- **Slottid:** rätt att starta och landa på en full flygplats. Begränsat antal per flygplats.
+- **Kabin:** hur planets platser är fördelade på klasser (ekonomi, business, senare första klass).
+- **Inga slottider:** spelaren behöver aldrig boka start- och landningstider eller gater. Trängsel på stora flygplatser syns bara som lite högre avgifter.
 - **Rykte:** 0–100. Påverkas av service, punktlighet, plantypernas ålder och olyckor.
 
 ## Tid och tempo
-**Beslut per kvartal, simulering per månad.**
+**En tur är en månad.**
 
-- Spelet går i **turer om ett kvartal**. Du fattar dina beslut (linjer, priser, plan, lån), trycker **Spela kvartal**, och de tre månaderna räknas fram. Sedan kommer kvartalsrapporten och spelet väntar på dig.
-- Varför inte bara kvartal? Månadssteg ger säsonger (sommartrafik till Medelhavet, vinter till Alperna och Karibien), plan som levereras mitt i ett kvartal och händelser som slår till direkt. Varför inte veckor? Från 1960 till 2030 blir det 3 600 steg, för många beslut och för lite som händer per steg.
-- Under kvartalet rör sig planen på kartan, och kassan räknas upp månad för månad. Det tar några sekunder, och det går att hoppa över.
-- **Avbrott mitt i ett kvartal:** stora händelser (oljekris, konkurs hos konkurrent, olycka) pausar spelet med en ruta. Du kan svara direkt eller låta det vänta till kvartalets slut.
-- **Automatiskt läge** (inställning): spela vidare kvartal efter kvartal tills något viktigt händer.
-- 1960–2030 blir 280 kvartal. Plantyper och efterfrågan räknas fram till 2030, sedan planar utvecklingen ut så att man kan fortsätta.
+- Du fattar dina beslut (köp plan, öppna linjer, sätt priser, ta lån) och trycker **Spela månad**. Månaden räknas fram, och du får **månadsrapporten**: passagerare, intäkter, kostnader, resultat och marknadsandel per linje, jämfört med förra månaden. Sedan väntar spelet på dig.
+- Det gör att du ser utfallet av varje beslut direkt: köper du ett plan och öppnar en linje syns resultatet redan nästa rapport.
+- Under månaden rör sig planen på kartan och kassan räknas upp. Det tar ett par sekunder och går att hoppa över.
+- **Kvartal och år** sammanfattas också: kvartalsrapport med trender och årsbokslut med bolagsvärde, rykte och marknadsandelar mot konkurrenterna.
+- **Spela flera månader:** knappen kan hållas in eller ställas på 3 eller 12 månader för den som vill spela snabbare. Spelet stannar ändå när något viktigt händer.
+- **Viktiga händelser** (oljekris, konkurs hos konkurrent, bud på ditt bolag, plan som levereras) visas som en ruta i rapporten eller stoppar flermånadsspel.
+- Månader ger också säsonger: sommartrafik till Medelhavet, vintertrafik till Alperna och Karibien.
+- 1960–2030 blir 840 månader. Plantyper och efterfrågan räknas fram till 2030, sedan planar utvecklingen ut så att man kan fortsätta.
 
 ## Nytt spel och inställningar
 Vid **Nytt spel** väljer man:
@@ -61,6 +71,18 @@ Valutan och språket kan bytas senare under Inställningar. Startår, hemmabas o
 - Valutan är bara visning, med fasta kurser (som Budget buddy, utan hämtning). Valt år kan visas i "dåtidens pengar" som en inställning senare.
 - Biljettpriser och kostnader följer verkliga utvecklingen: flyget var dyrt 1960 (en resa London–New York kostade en månadslön för många) och blev mycket billigare per kilometer fram till idag.
 
+## Bolagets identitet
+Ditt bolag ska kännas som ditt. Allt väljs vid Nytt spel och kan ändras senare (kostar en del pengar i spelet, som en riktig namnändring).
+- **Namn:** fritt, t.ex. "Nordvind Air".
+- **Kod:** två tecken som bolagets flygnummer börjar med (t.ex. NV 123). Får inte krocka med konkurrenterna.
+- **Färger:** en huvudfärg och en accentfärg från en palett som fungerar i ljust och mörkt tema.
+- **Logga:** byggs i appen av enkla former, inga bildfiler. Välj symbol (t.ex. stjärna, våg, fågel, pil, krona, sol, bokstav) och form (cirkel, sköld, romb), så används färgerna. Konkurrenterna har egna, påhittade loggor byggda på samma sätt.
+- **Bemålning:** planen ritas med bolagets färger på kartan, i flottan och i rapporterna. Välj mönster (rand, svans, hel kropp).
+- **Slogan (valfri):** visas i rapporterna.
+- **Flygnummer** syns på linjerna (NV 101 Stockholm–London), och planen kan få namn (som många bolag döper sina plan).
+- **Rykte och varumärke:** ett byte av namn eller identitet sänker ryktet lite under några kvartal. Det ska vara ett beslut, inte något man gör hela tiden.
+- **Dotterbolag** efter uppköp behåller sin identitet.
+
 ## Epoker
 Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat efter flygets historia, inte exakt:
 
@@ -79,6 +101,19 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 - **Åldrande:** skicket sjunker med åren och flygtiden. Lågt skick ger högre underhåll, fler förseningar och sämre rykte. Gamla typer drar mer bränsle, så när bränslet blir dyrt lönar det sig att förnya.
 - **Skaffa plan:** köpa nytt (leveranstid 1–3 år, förskott), köpa begagnat (direkt, sämre skick) eller leasa (låg startkostnad, löpande avgift).
 - **Sälja:** till begagnatmarknaden. Priset beror på typ, ålder och skick.
+
+### Klasser och kabin
+- Varje plantyp anger vilka kabiner den klarar: små propellerplan och regionalplan bara **ekonomi**, jetplan **ekonomi + business**, widebody och jumbo även **första klass** (från version 0.3).
+- Du väljer kabin per plan bland några färdiga upplägg, inte stol för stol. Exempel för ett mellanjetplan:
+  - *Bara ekonomi:* 220 platser.
+  - *Ekonomi + business:* 168 ekonomi + 16 business.
+  - *Mycket business:* 120 ekonomi + 32 business.
+  
+  En businessplats tar ungefär 2–2,5 ekonomiplatsers yta, första klass ungefär 4.
+- Byte av kabin kostar pengar och tar planet ur trafik en månad.
+- **På linjen** sätter du pris per klass. Om planen på linjen saknar business säljs bara ekonomi.
+- Efterfrågan per klass kommer från efterfrågemodellen (se Klasser och säsong): affärslinjer som London–New York har många businessresenärer, charterlinjer till Mallorca nästan inga.
+- Linjedetaljen visar beläggningen per klass och föreslår om kabinen passar linjen ("Business är fullbokad varje månad – överväg fler businessplatser").
 
 ## Städer och karta
 - **Hela världen från start:** ca 200 städer i alla världsdelar (`data/cities.js`).
@@ -156,8 +191,44 @@ Marknadsandel visas per linje, per land, per världsdel och totalt.
   - kan gå med förlust en tid men går i konkurs när kassan tar slut.
 - **Personlighet:** försiktigt, aggressivt, premium eller lågpris.
 - **Nya bolag** startar efter avregleringen och som lågprisbolag på 90-talet.
-- **Uppköp** (senare): köp en konkurrent i kris och ta över flotta och linjer.
 - För att orka simulera ca 40 bolag i hela världen räknas bolag som är långt från spelaren förenklat (per region i stället för per linje), tills de konkurrerar med spelaren.
+
+### Hur konkurrenterna blir bra motståndare
+Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när du angriper och ta chanser när du är svag, utan att fuska och utan att bli förutsägbara.
+
+1. **Samma regler och samma data som du.** De räknar med samma efterfrågemodell, samma plantyper, priser och kostnader. På normal svårighet fuskar de inte: inga gratis plan, ingen dold kunskap om framtiden. Det gör att de beter sig som riktiga bolag och att du kan lära dig av dem.
+2. **De räknar ut lönsamhet, som du.** Varje månad går varje bolag igenom sina alternativ och väljer de bästa:
+   - *Nya linjer:* uppskattar passagerare, intäkt och kostnad för kandidatlinjer från sina baser, med samma beräkning som spelaren får i "Öppna linje".
+   - *Befintliga linjer:* höjer eller sänker pris och turtäthet mot målet för beläggning och vinst, och lägger ned linjer som gått med förlust länge.
+   - *Flotta:* jämför vad planen kostar att flyga mot nyare typer, och beställer i tid med hänsyn till leveranstiden.
+   - *Ekonomi:* tar lån för att växa när räntan är låg, sparar när det går dåligt.
+3. **De försvarar sig.** När du öppnar en linje på deras marknad räknar de ut vad de förlorar och svarar: matchar priset, ökar turtätheten, sätter in ett nyare plan eller, om linjen inte är värd det, drar sig ur. Hemmabasen och de största linjerna försvaras hårdast.
+4. **De angriper.** Har du en lönsam linje där få flyger kommer de efter några kvartal. Går ditt bolag dåligt blir de mer aggressiva, och ett starkt bolag kan till och med lägga bud på dig (se Uppköp).
+5. **Personlighet och minne.** Försiktiga, aggressiva, premium- och lågprisbolag väljer olika. De minns vem som startat priskrig mot dem och svarar hårdare nästa gång. Lite slump i besluten gör dem mindre förutsägbara.
+6. **Långsiktig plan.** Varje bolag har ett mål per decennium (bygga nav, växa långlinjer, ta hemmamarknaden) så att de inte bara reagerar månad för månad.
+7. **Svårighetsgrad** ändrar hur väl de spelar, inte reglerna:
+   - *Lätt:* reagerar långsamt (efter 4–6 månader), gör större fel i sina uppskattningar, sällan priskrig.
+   - *Normal:* reagerar efter 1–3 månader, rimliga uppskattningar.
+   - *Svår:* reagerar redan nästa månad, nästan exakta uppskattningar, samordnar flottan med sina planer, försvarar hemmaplan till varje pris.
+   - *Expert* (valfritt): lite billigare plan och bränsle för konkurrenterna. Det enda läget där de får en fördel, och det står tydligt.
+8. **Balanstester i Node.** Hela spelet kan köras utan skärm (`sim.js` är ren logik). `tools/balance.mjs` kör många spel med olika frön 1960–2030 där testbolag spelar i stället för dig:
+   - *passiv* (gör ingenting) ska gå i konkurs eller stagnera,
+   - *bara lågpris* ska inte kunna slå ut alla etablerade bolag,
+   - *klok* (kopierar konkurrenternas logik) ska kunna växa men inte för lätt,
+   - konkurrenterna ska överleva i rimlig takt och marknadsandelarna se trovärdiga ut (de stora bolagen ska fortfarande finnas 1980 om ingen angriper dem).
+   
+   Testerna körs i `test-all` och visar om en ändring gör konkurrenterna för svaga eller för starka.
+
+### Uppköp
+- Alla bolag har ett **bolagsvärde**: tillgångar (flotta, kassa) minus skulder, plus ett värde för vinsten de senaste åren och marknadspositionen.
+- **Köpa en konkurrent** (från version 0.3): välj ett bolag under **Bolaget → Konkurrenter** och se priset. Priset är bolagsvärdet plus en premie, lägre om bolaget går med förlust. Bolag i kris går ofta att köpa billigt.
+- Ett nationellt bolag kan vara skyddat av sin stat i de reglerade epokerna (före avregleringen). Det går då bara att köpa när det är nära konkurs, eller efter avregleringen.
+- **Efter köpet** väljer du:
+  - *Slå ihop:* flotta, linjer, personal och skulder blir ditt bolags. Överlappande linjer slås ihop. Ryktet blir ett vägt snitt.
+  - *Behåll som dotterbolag:* namnet och identiteten finns kvar och sköts automatiskt, men vinsten går till dig. Bra för att behålla ett starkt varumärke i ett annat land.
+- **Lån för köp:** ett större köp kan finansieras med lån.
+- **Du kan själv bli uppköpt:** om ditt bolag går dåligt länge kan en konkurrent lägga ett bud. Du får tacka nej, men på lätt svårighet kommer inga bud.
+- **Konkurrenter köper varandra** också, så att världen förändras även där du inte flyger.
 
 ## Ekonomi
 - **Intäkter:** biljetter per klass, senare frakt och post.
@@ -169,9 +240,26 @@ Marknadsandel visas per linje, per land, per världsdel och totalt.
   - leasing, ränta och avskrivning,
   - administration och försäljning per bas och land.
 - **Kontroll:** kostnad per platskilometer och intäkt per passagerarkilometer ska ligga nära verkliga värden för epoken. Det testas också i `tools/data.mjs`.
-- **Lån:** ränta efter epok, svårighet och bolagets kreditbetyg.
-- **Konkurs:** när kassan varit negativ i två kvartal. Antingen är spelet slut, eller så erbjuds en räddningsplan (sälj plan, stäng linjer, nödlån med hög ränta), beroende på inställningen.
-- **Rapporter:** kvartalsrapport med resultat, intäkt och kostnad per linje, grafer över tid, marknadsandelar mot konkurrenterna.
+- **Lån:** se Lån och räntor nedan.
+- **Konkurs:** när kassan varit negativ i sex månader och inga fler lån beviljas. Antingen är spelet slut, eller så erbjuds en räddningsplan (sälj plan, stäng linjer, nödlån med hög ränta), beroende på inställningen.
+- **Rapporter:** månadsrapport med resultat, intäkt och kostnad per linje; kvartalsrapport och årsbokslut med grafer över tid och marknadsandelar mot konkurrenterna.
+
+### Lån och räntor
+Det ska gå att låna för att växa, både till plan och till annat, mot räntor som följer verkligheten.
+
+- **Historisk ränta:** varje år har en basränta från verklig statistik (`data/indata/rates.csv`, ungefär amerikansk styrränta och bankernas utlåningsränta). Ungefärliga nivåer: 4–6 % på 60-talet, 7–10 % på 70-talet, 15–20 % i början av 80-talet, 6–9 % på 90-talet, 1–5 % på 2000- och 2010-talen. Siffrorna kontrolleras när statistiken samlas in.
+- **Din ränta** = basränta + påslag efter ditt **kreditbetyg** (AAA till CCC). Betyget beror på skuldsättning, vinst de senaste åren, kassa och bolagets storlek. Ett välskött bolag lånar billigt, ett skuldtyngt dyrt.
+- **Inflation:** räntan visas som den var (nominell), men eftersom spelet räknar i fast penningvärde krymper skulden i takt med inflationen. Därför blir lån med 18 % ränta 1981 inte orimligt dyra när inflationen samtidigt var hög, precis som i verkligheten.
+- **Lånetyper:**
+  - *Flygplanslån:* när du köper ett plan kan du låna 70–85 % av priset med planet som säkerhet. Lägre ränta än banklån, 10–15 års löptid. Säljs planet går lånet först.
+  - *Banklån:* för linjer, baser, uppköp eller kassa. 3–10 års löptid, högre ränta.
+  - *Kredit:* en checkkredit som täcker tillfälliga underskott, hög ränta, dras automatiskt (kan stängas av).
+- **Lånetak:** hur mycket du får låna beror på kreditbetyget och hur mycket skuld du redan har (t.ex. skuld högst 4–6 gånger årets rörelseresultat före avskrivningar). Banken säger nej när det blir för mycket.
+- **Fast eller rörlig ränta:** fast ränta låses vid lånet, rörlig följer basräntan varje år. Rörlig är billigare när räntan faller och farlig före 80-talets räntechock.
+- **Amortering:** varje månad (annuitet). Du kan lösa lån i förtid mot en liten avgift.
+- **Köpa plan:** i Skaffa plan väljer du betalning: kontant, flygplanslån (visar ränta, månadskostnad och löptid innan du bekräftar) eller leasing.
+- **Bolaget → Lån:** alla lån med ränta, kvarvarande skuld, månadskostnad och kreditbetyg, och knappar för nytt lån och lösen.
+- Konkurrenterna lånar på samma villkor.
 
 ## Händelser
 Visas som en ruta.
@@ -185,20 +273,20 @@ Visas som en ruta.
 - **Poäng** för topplista lokalt: bolagets värde vid ett valt slutår.
 
 ## Skärmar (bara mobil, 390 px)
-Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställningar**. Överst alltid: datum (kvartal och år), kassa och knappen **Spela kvartal**.
+Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställningar**. Överst alltid: datum (månad och år), kassa och knappen **Spela månad**.
 
 - **Karta:** städer och linjer. Tryck på en stad för att se underlaget, vilka som flyger därifrån och knappen **Öppna linje**.
 - **Öppna linje** (lager): välj motstad, plan och turer per vecka. Spelet visar underlaget, konkurrenterna, ett förslag på pris, beräknad beläggning och vinst innan du bekräftar.
 - **Linjer:** lista med beläggning, resultat och marknadsandel. Tryck för detalj: konkurrenter på linjen, pris, turer och förslag.
 - **Flotta:** dina plan med ålder, skick och linje, och **Skaffa plan** (nya, begagnade och leasing som finns det året).
-- **Bolaget:** kassa, lån, rykte, kvartalsrapporter, marknadsandelar, konkurrenter och milstolpar.
+- **Bolaget:** kassa, lån, rapporter, marknadsandelar, konkurrenter och milstolpar.
 - **Inställningar:** Allmänt (språk, valuta, tema, automatiskt läge), Spelet (nytt spel), Data (STANDARD 5), Hjälp, Alla mina appar.
 
 Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task buddy.
 
 ## Data och sparning
-- `localStorage`, prefix `ab.`. Spelet sparas automatiskt efter varje kvartal och när appen göms.
-- Sparningen ska vara kompakt (helst under 1 MB). Historik sparas per kvartal och sammanfattas per år efter några år.
+- `localStorage`, prefix `ab.`. Spelet sparas automatiskt efter varje månad och när appen göms.
+- Sparningen ska vara kompakt (helst under 1 MB). Historik sparas per månad det senaste året, sedan per kvartal och efter några år per år.
 - Kortet Data enligt STANDARD 5 (undantag U5): krypterad backup-fil via `backup.js`, import med Ångra, Radera all data sist.
 - Datamodellen beskrivs i `docs/DATA.md` och valideras i `validate()`.
 
@@ -206,14 +294,16 @@ Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task bu
 - Struktur som Task buddy: ES-moduler (`app.js`, `ui.js`, `store.js`, `nav.js`, `views/`), inga beroenden, inget byggsteg, `CONFIG` överst i `app.js`, rendering med `textContent`/`el()`/SVG.
 - **Simuleringen** i `sim.js` (ren logik utan DOM, testbar i Node), deterministisk med ett frö så att samma spel ger samma utfall och testerna är stabila.
 - Speldata (städer, plantyper, konkurrenter, händelser) som vanliga skript i `data/`, byggda av `tools/data.mjs`.
-- **Prestanda:** 200 städer ger ca 20 000 möjliga stadspar. Bara par som någon flyger räknas varje månad, och resten bara när någon överväger en ny linje. Ett kvartal ska ta under 200 ms på en mellanklasstelefon.
+- **Prestanda:** 200 städer ger ca 20 000 möjliga stadspar. Bara par som någon flyger räknas varje månad, och resten bara när någon överväger en ny linje. En månad ska ta under 100 ms på en mellanklasstelefon.
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, kvartalsturer och rapport, sparning.
+1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, månadsturer och rapporter, lån till plan och banklån, sparning.
 2. **0.2:** alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
-3. **0.3:** händelser och oljekriser, business-klass, rykte, milstolpar, lån och konkurs, grafer.
-4. **Senare:** nav och resenärer som byter plan, slottider, nya bolag och lågpris, uppköp, scenarier, frakt.
+3. **0.3:** händelser och oljekriser, första klass, rykte, uppköp och dotterbolag, bud på ditt bolag, milstolpar, lån och konkurs, grafer.
+4. **Senare:** nav och resenärer som byter plan, nya bolag och lågpris, scenarier, frakt.
+
+Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi och business finns med redan i 0.1. Balanstesterna (`tools/balance.mjs`) byggs samtidigt som konkurrenterna i 0.1.
 
 ## Öppna frågor
 1. **Detaljnivå i ekonomin:** enkel (pris och turer per linje) eller detaljerad (personal, löner och service ombord)? Förslag: enkel i 0.1, service ombord i 0.3.
