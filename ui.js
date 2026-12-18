@@ -1,0 +1,126 @@
+// ui.js – delat tillstånd och hjälpfunktioner för app.js och views/*.js. Rendering bara via el()/svg() (Trusted Types).
+import { W, CURRENCIES, yearOf, monthOf } from './sim.js';
+import { loadSettings } from './store.js';
+
+export const S = {
+  g: null,            // spelet som spelas (null = startskärmen)
+  slot: 0,            // sparplatsen för spelet
+  set: loadSettings(),
+  view: 'map',        // flik: map, routes, fleet, company, settings
+  hub: null,          // flygplatsen som visas i Karta (bas)
+  mapMode: 'map',     // Karta eller Lista
+  sheet: null,        // öppet lager: {kind, ...} (se nav.js)
+  sheet2: null,       // lager ovanpå lagret (t.ex. bekräftelse)
+  wiz: null,          // Nytt spel: guiden (ett lager på startskärmen)
+  report: null,       // rapporten efter spelad period (ett lager)
+  busy: false,
+};
+
+/* ---------- DOM ---------- */
+export function el(tag, props = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'text') n.textContent = v;
+    else if (k === 'class') n.className = v;
+    else if (k === 'value' && (tag === 'input' || tag === 'textarea' || tag === 'select')) n.value = v;
+    else if (/^(on|style$|href$|src$|srcset$|action$|formaction$|xlink:href$)/i.test(k)) throw new Error('el: unsafe attribute ' + k);
+    else n.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) n.append(c);
+  return n;
+}
+const NS = 'http://www.w3.org/2000/svg';
+export function svg(tag, attrs = {}, ...children) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (/^(on|style$|href$|xlink:href$)/i.test(k)) throw new Error('svg: unsafe attribute ' + k);
+    if (k === 'text') n.textContent = v; else if (k === 'class') n.setAttribute('class', v); else n.setAttribute(k, String(v));
+  }
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) n.append(c);
+  return n;
+}
+export const btn = (text, act, props = {}) => el('button', { type: 'button', 'data-act': act, ...props, text });
+
+/* ---------- Tal, pengar och datum ---------- */
+const nf = new Map();
+const fmt = (o) => { const k = JSON.stringify(o); let f = nf.get(k); if (!f) nf.set(k, (f = new Intl.NumberFormat('sv-SE', o))); return f; };
+export const cur = () => (S.g ? S.g.cur : 'SEK');
+export const rate = () => CURRENCIES[cur()] || 1;
+// Belopp i USD (2020) visas i vald valuta: 1,2 mn kr, 340 tn kr, 12 mdr kr.
+export function money(usd, opt = {}) {
+  let v = usd * rate(); if (Math.abs(v) < 0.5) v = 0;
+  const a = Math.abs(v), c = cur();
+  const sym = { SEK: 'kr', NOK: 'kr', DKK: 'kr', EUR: '€', USD: '$', GBP: '£', JPY: '¥', AUD: 'A$', CAD: 'C$', CHF: 'CHF' }[c];
+  const en = !!(self.I18N && self.I18N.lang && self.I18N.lang() === 'en');
+  const U = en ? [' bn', ' m', 'k'] : [' mdr', ' mn', ' tn'];
+  let s;
+  if (a >= 1e9) s = fmt({ maximumFractionDigits: a >= 1e11 ? 0 : 1 }).format(v / 1e9) + U[0];
+  else if (a >= 1e6) s = fmt({ maximumFractionDigits: a >= 1e8 ? 0 : 1 }).format(v / 1e6) + U[1];
+  else if (a >= 1e4 && !opt.exact) s = fmt({ maximumFractionDigits: 0 }).format(v / 1e3) + U[2];
+  else s = fmt({ maximumFractionDigits: 0 }).format(v);
+  if (opt.sign && v > 0) s = '+' + s;
+  return s + ' ' + sym;
+}
+// Pris per biljett (hela kronor/euro).
+export const fare = (usd) => money(usd, { exact: true });
+export const toCur = (usd) => Math.round(usd * rate());
+export const fromCur = (v) => v / rate();
+export const int = (n) => fmt({ maximumFractionDigits: 0 }).format(n);
+export const pct = (x, d = 0) => fmt({ maximumFractionDigits: d, minimumFractionDigits: d }).format(x * 100) + ' %';
+export const MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+export const monthName = (m) => MONTHS[monthOf(m)] + ' ' + yearOf(m);
+export const shortMonth = (m) => MONTHS[monthOf(m)].slice(0, 3) + ' ' + yearOf(m);
+
+/* ---------- Spelets data ---------- */
+export const me = () => S.g.al[S.g.me];
+export const ap = (id) => W.airports[id];
+export const apName = (id) => { const a = W.airports[id]; return a ? a.name : id; };
+export const cityName = (id) => (W.cities[id] ? W.cities[id].name : id);
+export const country = (cc) => (W.countries[cc] ? W.countries[cc][self.I18N && self.I18N.lang && self.I18N.lang() === 'en' ? 'en' : 'sv'] : cc);
+export const typeName = (tid) => { const t = W.types[tid]; return (S.g && S.g.al.P.tn && S.g.al.P.tn[tid]) || (t ? t.name : tid); };
+export const routeName = (r) => apName(r.a) + ' – ' + apName(r.b);
+
+/* ---------- Meddelande överst (toast) ---------- */
+let toastTimer = 0;
+export function toast(text, action, fn) {
+  const t = document.getElementById('snackbar');
+  if (!t) return;
+  t.replaceChildren(el('span', { text }));
+  if (action) { const b = el('button', { type: 'button', text: action }); b.addEventListener('click', () => { hideToast(); fn(); }); t.append(b); }
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 8000 : 3500);
+}
+export function hideToast() { const t = document.getElementById('snackbar'); if (t) t.hidden = true; }
+
+/* ---------- Byggstenar ---------- */
+export const card = (cls, ...kids) => el('section', { class: 'card' + (cls ? ' ' + cls : '') }, ...kids);
+export const kv = (k, v, cls) => el('div', { class: 'kv' + (cls ? ' ' + cls : '') }, el('span', { text: k }), el('b', { text: v }));
+export const stat = (n, label, cls) => el('div', { class: 'stat' + (cls ? ' ' + cls : '') }, el('b', { class: 'stat-n', text: n }), el('span', { text: label }));
+export const tone = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+export function seg(name, options, value) {
+  return el('div', { class: 'segs segmented', role: 'radiogroup' }, options.map(([v, label]) => el('button', { type: 'button', class: 'seg' + (v === value ? ' on' : ''), 'data-act': 'seg', 'data-name': name, 'data-v': v, 'aria-pressed': v === value ? 'true' : 'false', text: label })));
+}
+// Bolagets märke: färgad ring eller ruta med en enkel symbol.
+export function logo(al, size = 28) {
+  const s = svg('svg', { viewBox: '0 0 24 24', width: size, height: size, class: 'logo', 'aria-hidden': 'true' });
+  s.append(al.logo && al.logo.shape === 'square' ? svg('rect', { x: 1, y: 1, width: 22, height: 22, rx: 5, fill: al.color }) : svg('circle', { cx: 12, cy: 12, r: 11, fill: al.color }));
+  const SYM = { star: 'M12 4l2.2 5 5.3.4-4 3.4 1.3 5.2L12 15.2 7.2 18l1.3-5.2-4-3.4 5.3-.4z', wave: 'M4 14c3-4 5 2 8-2s5 2 8-2v4c-3 4-5-2-8 2s-5-2-8 2z',
+    bird: 'M3 12c4-1 6-4 9-4 2 0 3 1 4 2l5-1-3 3c-1 4-5 6-9 5l2-3c-3 0-6-1-8-2z', arrow: 'M4 15l8-9 8 9h-5v4H9v-4z', sun: 'M12 7a5 5 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3',
+    leaf: 'M6 18C6 9 12 5 19 5c0 8-4 13-12 13zM6 18l6-6', crown: 'M4 17l1-9 4 4 3-6 3 6 4-4 1 9z' };
+  s.append(svg('path', { d: SYM[(al.logo && al.logo.sym) || 'star'], fill: al.accent, stroke: al.accent, 'stroke-width': 0.6, 'stroke-linejoin': 'round' }));
+  return s;
+}
+// Liten stapelserie (resultat per månad).
+export function spark(vals, w = 300, h = 56) {
+  const s = svg('svg', { viewBox: `0 0 ${w} ${h}`, class: 'spark', role: 'img', 'aria-label': 'Diagram' });
+  if (!vals.length) return s;
+  const mx = Math.max(1, ...vals.map(Math.abs)), bw = w / vals.length, mid = vals.some((v) => v < 0) ? h / 2 : h - 2;
+  vals.forEach((v, i) => {
+    const bh = Math.max(1, (Math.abs(v) / mx) * (mid - 2));
+    s.append(svg('rect', { x: (i * bw + bw * 0.15).toFixed(1), y: (v >= 0 ? mid - bh : mid).toFixed(1), width: (bw * 0.7).toFixed(1), height: bh.toFixed(1), class: v >= 0 ? 'bar-pos' : 'bar-neg', rx: 1 }));
+  });
+  return s;
+}

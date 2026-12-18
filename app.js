@@ -1,0 +1,226 @@
+// app.js – Airline buddy: start, flikar, Bakåt, lager (sheets), spela månad och spola fram, sparning.
+// Simuleringen ligger i sim.js (ren logik), sparningen i store.js, vyerna i views/. Rendering bara via el()/svg().
+import { init, stepMonth, yearOf, LAST_YEAR } from './sim.js';
+import { S, el, toast, me, monthName } from './ui.js';
+import { playbar } from './views/report.js';
+import { topLayer, layerDepth, closeTop } from './nav.js';
+import { saveSlot, loadSlot, saveSettings } from './store.js';
+import { drawScene } from './scene.js';
+import * as start from './views/start.js';
+import * as hub from './views/hub.js';
+import * as routes from './views/routes.js';
+import * as fleet from './views/fleet.js';
+import * as company from './views/company.js';
+import * as settings from './views/settings.js';
+import * as report from './views/report.js';
+
+const CONFIG = {
+  startView: 'map',
+  autosave: true,          // sparar efter varje spelad period
+  chunk: 3,                // månader per steg vid framspolning (skärmen hinner rita däremellan)
+};
+
+const app = document.getElementById('app'), tabbar = document.querySelector('.tabbar'), sceneHost = document.getElementById('scene');
+const dlg = document.getElementById('sheet'), dlg2 = document.getElementById('sheet2');
+const VIEWS = { map: hub.render, routes: routes.render, fleet: fleet.render, company: company.render, settings: settings.render };
+const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, report: report.render };
+const ACTS = { ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS };
+
+/* ---------- Ritning ---------- */
+function safe(fn, ...a) {
+  try { return fn(...a); } catch (e) {
+    return el('section', { class: 'card err' }, el('h2', { text: 'Något gick fel' }), el('p', { class: 'muted', text: String((e && e.message) || e).slice(0, 200) }),
+      el('button', { type: 'button', class: 'btn', 'data-act': 'reload', text: 'Ladda om' }));
+  }
+}
+function render() {
+  const game = !!S.g;
+  document.body.classList.toggle('in-game', game);
+  tabbar.hidden = !game;
+  if (game) {
+    app.dataset.view = S.view;
+    app.replaceChildren(...[safe(VIEWS[S.view])].flat(Infinity).filter(Boolean));
+    for (const t of tabbar.querySelectorAll('[data-view]')) {
+      const on = t.dataset.view === S.view;
+      t.classList.toggle('on', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    }
+  } else {
+    app.dataset.view = 'start';
+    app.replaceChildren(...[safe(S.wiz ? start.wizard : start.render)].flat(Infinity).filter(Boolean));
+  }
+  const pb = document.getElementById('playbar');
+  pb.hidden = !game;
+  if (game) pb.replaceChildren(...[safe(playbar)].flat());
+  drawScene(sceneHost, game ? (S.hub || me().home) : (S.wiz && S.wiz.home) || 'ARN', game ? S.g.m : new Date().getFullYear() * 12 + new Date().getMonth());
+  sheets();
+  syncHistory();
+}
+// Lagren ritas i två <dialog>: sheet (vyns lager eller rapporten) och sheet2 (bekräftelse ovanpå).
+function sheets() {
+  const one = S.report ? { kind: 'report' } : S.sheet;
+  fill(dlg, one);
+  fill(dlg2, S.sheet2);
+}
+function fill(d, sh) {
+  if (!sh) { if (d.open) d.close(); d.replaceChildren(); return; }
+  const fn = SHEETS[sh.kind];
+  d.dataset.kind = sh.kind;
+  const keep = d.open && d.dataset.k === sheetKey(sh) ? d.querySelector('.sheet-body')?.scrollTop || 0 : 0;
+  d.replaceChildren(el('div', { class: 'sheet-grab', 'aria-hidden': 'true' }), el('div', { class: 'sheet-body' }, ...[safe(fn, sh)].flat(Infinity).filter(Boolean)));
+  d.dataset.k = sheetKey(sh);
+  if (!d.open) d.showModal();
+  if (keep) d.querySelector('.sheet-body').scrollTop = keep;
+}
+const sheetKey = (sh) => sh.kind + ':' + (sh.id || '');
+for (const d of [dlg, dlg2]) {
+  d.addEventListener('cancel', (ev) => { ev.preventDefault(); back(); });
+  d.addEventListener('click', (ev) => { if (ev.target === d) back(); });   // tryck utanför
+}
+// Stäng översta lagret via historiken (samma väg som telefonens Bakåt).
+function back() { if (topLayer(S)) { closeTop(S); render(); } }
+
+/* ---------- Bakåt (som Task buddy): flikar och lager i historiken, popstate stänger det översta ---------- */
+let histDepth = 0, navTimer = 0, pendingView = null, ownNav = false;
+function syncHistory() {
+  if (ownNav) return;
+  const d = layerDepth(S);
+  if (d > histDepth) { for (let i = histDepth + 1; i <= d; i++) history.pushState({ app: 1, layer: topLayer(S), depth: i }, '', location.hash); histDepth = d; }
+  else if (d < histDepth) {
+    const k = histDepth - d; histDepth = d; ownNav = true;
+    S.navPending = true; clearTimeout(navTimer);
+    navTimer = setTimeout(() => { S.navPending = false; }, 400);
+    history.go(-k);
+  }
+}
+function closeLayers() { S.sheet = null; S.sheet2 = null; S.report = null; }
+function go(v, push = true) {
+  if (!Object.hasOwn(VIEWS, v)) v = CONFIG.startView;
+  if (push && ownNav) { pendingView = v; return; }
+  if (push) histDepth = Math.min(histDepth, layerDepth(S));
+  S.view = v;
+  if (location.hash !== '#' + v) {
+    if (push) history.pushState({ app: 1, depth: histDepth }, '', '#' + v); else history.replaceState({ app: 1, depth: histDepth }, '', '#' + v);
+  }
+  render();
+  scrollTo(0, 0);
+}
+addEventListener('popstate', (e) => {
+  S.navPending = false; clearTimeout(navTimer);
+  const target = e.state?.depth ?? 0;
+  if (ownNav) {
+    ownNav = false; histDepth = target;
+    if (pendingView) { const v = pendingView; pendingView = null; go(v); } else syncHistory();
+    return;
+  }
+  if (layerDepth(S) > target) {
+    while (layerDepth(S) > target && closeTop(S));
+    histDepth = layerDepth(S);
+    render();
+    return;
+  }
+  histDepth = target;
+  const v = location.hash.slice(1);
+  if (S.g && Object.hasOwn(VIEWS, v) && v !== S.view) { closeLayers(); go(v, false); }
+  else syncHistory();
+});
+tabbar.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-view]');
+  if (!t) return;
+  ev.preventDefault();
+  closeLayers();
+  go(t.dataset.view);
+});
+
+/* ---------- Handlingar: en klickhanterare, data-act på elementet ---------- */
+const ctx = { render, go, back, play, persist, openGame, quit, toast, CONFIG };
+function onAct(ev) {
+  const t = ev.target.closest('[data-act]');
+  if (!t || S.navPending || S.busy) return;
+  const a = t.dataset.act;
+  if (a === 'reload') { location.reload(); return; }
+  if (a === 'close') { back(); return; }
+  const fn = ACTS[a];
+  if (fn) { ev.preventDefault(); fn(t, ctx, ev); }
+}
+for (const host of [app, dlg, dlg2, document.getElementById('playbar')]) host.addEventListener('click', onAct);
+// Fält: ändringar skickas som 'input'/'change' till handlingen i data-on.
+for (const host of [app, dlg, dlg2, document.getElementById('playbar')]) {
+  host.addEventListener('change', (ev) => { const t = ev.target.closest('[data-on]'); if (t && ACTS[t.dataset.on]) ACTS[t.dataset.on](t, ctx, ev); });
+  host.addEventListener('input', (ev) => { const t = ev.target.closest('[data-live]'); if (t && ACTS[t.dataset.live]) ACTS[t.dataset.live](t, ctx, ev); });
+}
+// Tangentbord: Enter/mellanslag på kartans prickar.
+app.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); onAct(ev); } });
+
+/* ---------- Spelet ---------- */
+function persist() {
+  if (!S.g || !S.slot) return true;
+  const ok = saveSlot(S.slot, S.g);
+  if (!ok) toast('Kunde inte spara – lagringen är full. Ta bort ett annat spel eller spara en backup.');
+  return ok;
+}
+function openGame(n, g) {
+  S.g = g; S.slot = n; S.hub = me().home; S.view = 'map'; S.wiz = null; closeLayers();
+  S.set.slot = n; saveSettings(S.set);
+  go('map');
+}
+function quit() {
+  persist();
+  S.g = null; closeLayers();
+  S.set.slot = 0; saveSettings(S.set);
+  history.replaceState({ app: 1, depth: 0 }, '', '#start');
+  histDepth = 0;
+  render();
+}
+// Spela n månader. Stannar vid det som valts under Inställningar → Framspolning.
+async function play(n) {
+  if (!S.g || S.g.over || S.busy) return;
+  S.busy = true; document.body.classList.add('busy');
+  const bar = document.getElementById('playbar');
+  const reps = [], events = [];
+  const from = S.g.m;
+  try {
+    for (let i = 0; i < n; i++) {
+      if (yearOf(S.g.m) > LAST_YEAR) break;
+      const r = stepMonth(S.g);
+      reps.push(r);
+      events.push(...S.g.events.map((e) => ({ ...e, m: S.g.m - 1 })));
+      if (S.g.over) break;
+      if (n > 1 && stops(S.g.events)) break;
+      if (n > 1 && i % CONFIG.chunk === CONFIG.chunk - 1 && i < n - 1) {
+        bar.dataset.progress = monthName(S.g.m);
+        bar.querySelector('.play-date')?.replaceChildren(monthName(S.g.m));
+        await new Promise((res) => setTimeout(res, 0));
+      }
+    }
+  } finally {
+    S.busy = false; document.body.classList.remove('busy'); delete bar.dataset.progress;
+  }
+  if (CONFIG.autosave) persist();
+  S.report = { from, to: S.g.m, reps, events };
+  render();
+}
+function stops(evs) {
+  const s = S.g.stop;
+  return evs.some((e) => (e.kind === 'delivery' && s.delivery) || (e.kind === 'cashLow' && s.cashLow) || (e.kind === 'loss' && s.loss) || ((e.kind === 'bankrupt' || e.kind === 'new') && s.events));
+}
+
+/* ---------- Start ---------- */
+// Speldata från data/world.js och data/fleet.js (vanliga skript, laddade före appen).
+init(self.AB_WORLD, self.AB_FLEET);
+document.getElementById('version').textContent = self.APP_VERSION || '';
+if (S.set.slot) {
+  const g = loadSlot(S.set.slot);
+  if (g) { S.g = g; S.slot = S.set.slot; S.hub = me().home; }
+}
+const h = location.hash.slice(1);
+if (S.g && Object.hasOwn(VIEWS, h)) S.view = h;
+history.replaceState({ app: 1, depth: 0 }, '', '#' + (S.g ? S.view : 'start'));
+if (navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
+render();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register(window.trustedTypes ? trustedTypes.createPolicy('sw', { createScriptURL: (u) => (u === 'sw.js' ? u : '') }).createScriptURL('sw.js') : 'sw.js', { updateViaCache: 'none' }).catch(() => { /* appen fungerar ändå */ });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) toast('Ny version finns', 'Ladda om', () => location.reload()); });
+}

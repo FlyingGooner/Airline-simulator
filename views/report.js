@@ -1,0 +1,54 @@
+// views/report.js – rapporten efter en spelad period (en månad eller framspolning) och knappraden Spela.
+import { W } from '../sim.js';
+import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spark } from '../ui.js';
+import { newsText } from './company.js';
+import { saveSettings } from '../store.js';
+import { fleetValue } from '../sim.js';
+
+const FF = [[1, '1 mån'], [3, '3 mån'], [6, '6 mån'], [12, '1 år'], [24, '2 år'], [60, '5 år']];
+// Knappraden ovanför menyn: datum, kassa, hur långt och Spela.
+export function playbar() {
+  const g = S.g, P = me();
+  if (g.over) return [el('span', { class: 'play-date', text: g.over.why === 'end' ? 'Spelet är slut' : 'Konkurs' }), btn('Till start', 'quitbar', { class: 'btn primary play' })];
+  return [el('div', { class: 'play-info' }, el('span', { class: 'play-date', text: monthName(g.m) }), el('b', { class: 'play-cash ' + (P.cash < 0 ? 'neg' : ''), text: money(P.cash) })),
+    el('select', { class: 'ff', 'data-on': 'ff', 'aria-label': 'Hur långt' }, FF.map(([n, l]) => el('option', { value: n, selected: n === S.set.ff ? true : null, text: l }))),
+    btn('Spela', 'play', { class: 'btn primary play' })];
+}
+export function render() {
+  const r = S.report, g = S.g, P = me(), reps = r.reps.filter(Boolean);
+  const n = reps.length, sum = (k) => reps.reduce((s, x) => s + (x[k] || 0), 0);
+  const title = n === 1 ? 'Rapport ' + monthName(r.from) : 'Rapport ' + monthName(r.from) + ' – ' + monthName(r.to - 1);
+  const out = [el('h2', { class: 'sheet-title', text: title })];
+  if (g.over) out.push(el('p', { class: 'over', text: g.over.why === 'end' ? 'Spelet är slut: december 2040. Bolagets värde: ' + money(P.cash + fleetValue(g, P) - P.loans.reduce((s, l) => s + l.bal, 0)) + '.' : 'Kassan har varit negativ i sex månader. Bolaget har gått i konkurs.' }));
+  if (!n) return [...out, btn('Stäng', 'close', { class: 'btn' })];
+  const last = reps[n - 1];
+  out.push(el('div', { class: 'stats3' },
+    el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: int(sum('pax')) }), el('span', { text: 'resenärer' })),
+    el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: money(sum('rev')) }), el('span', { text: 'intäkter' })),
+    el('div', { class: 'stat' }, el('b', { class: 'stat-n ' + (sum('profit') >= 0 ? 'pos' : 'neg'), text: money(sum('profit'), { sign: true }) }), el('span', { text: 'resultat' }))));
+  if (n > 1) out.push(spark(reps.map((x) => x.profit)));
+  out.push(el('div', { class: 'est' }, kv('Bränsle', money(-sum('fuel'))), kv('Besättning', money(-sum('crew'))), kv('Underhåll', money(-sum('maint'))), kv('Avgifter', money(-sum('fees'))),
+    kv('Service och försäljning', money(-(sum('service') + sum('sales')))), kv('Marknadsföring', money(-sum('marketing'))), kv('Administration', money(-sum('admin'))), kv('Räntor', money(-sum('interest'))), kv('Avskrivningar (planens värdeminskning)', money(-sum('dep'))),
+    kv('Kassa nu', money(last.cash), last.cash < 0 ? 'neg' : '')));
+  // Linjerna förra månaden
+  const rs = P.routes.filter((x) => x.st).sort((a, b) => b.st.profit - a.st.profit);
+  if (rs.length) out.push(el('h3', { class: 'sub-h', text: n === 1 ? 'Linjerna' : 'Linjerna sista månaden' }), el('ul', { class: 'rows' }, rs.map((x) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': x.id },
+    el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) }), el('small', { text: int(x.st.pax) + ' resenärer · ' + pct(x.st.load) })),
+    el('span', { class: 'amt ' + (x.st.profit >= 0 ? 'pos' : 'neg'), text: money(x.st.profit, { sign: true }) }))))));
+  // Händelser
+  const ev = r.events.filter((e) => e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop());
+  if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
+  out.push(el('div', { class: 'dlg-actions' }, btn('Fortsätt', 'close', { class: 'btn primary' })));
+  return out;
+}
+function eventText(e) {
+  if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
+  if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';
+  if (e.kind === 'loss') return 'Linjen ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' har gått med förlust i tre månader';
+  return newsText(e);
+}
+export const ACTS = {
+  play: (t, c) => c.play(S.set.ff || 1),
+  ff: (t) => { S.set.ff = +t.value; saveSettings(S.set); },
+  quitbar: (t, c) => c.quit(),
+};

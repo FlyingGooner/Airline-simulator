@@ -1,0 +1,104 @@
+// views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
+import { W, yearOf, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign } from '../sim.js';
+import { S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
+
+const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
+const INV = [
+  ['service', 'Service', 'Mat, bemötande, komfort. Höjer rykte och lojalitet, kostar per resenär.'],
+  ['marketing', 'Marknadsföring', 'Kännedom i länderna du flyger till. Andel av intäkten.'],
+  ['maint', 'Underhåll', 'Färre inställda turer, planen åldras långsammare.'],
+  ['staff', 'Personal', 'Löner och utbildning. Bättre service och färre fel, högre kostnad.'],
+];
+const PERSONA = { c: 'försiktigt', a: 'aggressivt', p: 'premium', l: 'lågpris' };
+
+export function render() {
+  const g = S.g, P = me(), L = P.last, y = yearOf(g.m);
+  const debt = P.loans.reduce((s, l) => s + l.bal, 0);
+  const homeCC = W.airports[P.home].cc;
+  const out = [el('h1', { class: 'title', text: 'Bolaget' }),
+    card('id-card', el('div', { class: 'id-preview' }, logo(P, 48), el('div', {}, el('b', { 'data-no-tr': '', text: P.name }), el('small', { 'data-no-tr': '', text: P.code + ' · ' + W.airports[P.home].name }))),
+      el('div', { class: 'stats3' },
+        el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: int(P.rep) }), el('span', { text: 'rykte (0–100)' })),
+        el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(P.aware[homeCC] || 0) }), el('span', { text: 'kännedom hemma' })),
+        el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(totalShare(g, 'P'), 2) }), el('span', { text: 'av världens resenärer' }))))];
+  // Resultat
+  const res = card('', el('h2', { text: L ? 'Förra månaden' : 'Resultat' }));
+  if (L) {
+    res.append(el('div', { class: 'est' }, kv('Intäkter', money(L.rev)), kv('Bränsle', money(-L.fuel)), kv('Besättning', money(-L.crew)), kv('Underhåll', money(-L.maint)), kv('Avgifter', money(-L.fees)),
+      kv('Service', money(-L.service)), kv('Försäljning', money(-(L.sales || 0))), kv('Marknadsföring', money(-L.marketing)), kv('Administration', money(-L.admin)), kv('Räntor', money(-L.interest)),
+      kv('Avskrivningar', money(-L.dep)), kv('Resultat', money(L.profit, { sign: true }), L.profit >= 0 ? 'pos' : 'neg')),
+      el('p', { class: 'muted', text: 'Resultat per månad, senaste två åren' }), spark(P.hist.slice(-24).map((h) => h.profit)));
+  } else res.append(el('p', { class: 'muted', text: 'Spela en månad så kommer första rapporten.' }));
+  out.push(res);
+  // Ekonomi och lån
+  out.push(card('', el('h2', { text: 'Kassa och lån' }),
+    el('div', { class: 'est' }, kv('Kassa', money(P.cash), P.cash < 0 ? 'neg' : ''), kv('Lån', money(debt)), kv('Flottans värde', money(fleetValue(g, P))), kv('Kreditbetyg', rating(g, P)),
+      kv('Ränta för nya lån', pct(loanRate(g, P, 'bank') / 100, 1)), kv('Banken lånar ut', money(bankLimit(g, P)))),
+    P.loans.length ? el('ul', { class: 'rows' }, P.loans.map((l) => el('li', {}, el('div', { class: 'row static' },
+      el('span', { class: 'row-main' }, el('b', { text: (l.kind === 'plane' ? 'Flygplanslån ' : 'Banklån ') + money(l.bal) }), el('small', { text: pct(l.rate / 100, 1) + ' · ' + Math.ceil(l.left / 12) + ' år kvar' })),
+      btn('Lös', 'repay', { class: 'link', 'data-id': l.id }))))) : null,
+    el('div', { class: 'btn-row' }, btn('Ta banklån', 'loan', { class: 'btn' })),
+    el('p', { class: 'muted', text: 'Räntan följer årets ränteläge och ditt kreditbetyg. Inflationen gör gamla lån billigare med tiden. Kassan negativ i sex månader = konkurs.' })));
+  // Satsningar
+  out.push(card('', el('h2', { text: 'Satsningar' }), ...INV.map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
+    seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])))),
+    el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })));
+  // Reklam
+  const ccs = [...new Set(P.routes.flatMap((r) => [W.airports[r.a].cc, W.airports[r.b].cc]).concat(homeCC))];
+  out.push(card('', el('h2', { text: 'Reklamkampanj' }), el('p', { class: 'muted', text: 'Tre månader i ett land höjer kännedomen snabbt. Okända bolag väljs mer sällan även med bra pris.' }),
+    el('ul', { class: 'rows' }, ccs.map((cc) => {
+      const on = P.camp && P.camp[cc] > g.m;
+      return el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: country(cc) }), el('small', { text: 'kännedom ' + pct(P.aware[cc] || 0) + (on ? ' · kampanj pågår' : '') })),
+        on ? null : btn(money(campaignCost(g, cc, 3)), 'ad', { class: 'link', 'data-cc': cc })));
+    }))));
+  // Konkurrenterna
+  const rivals = Object.values(g.al).filter((a) => a.id !== 'P' && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 25);
+  out.push(card('', el('h2', { text: 'Största bolagen' }), el('p', { class: 'muted', text: 'Resenärer förra månaden' }), el('ul', { class: 'rows' }, rivals.map((a) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'rival', 'data-id': a.id },
+    logo(a, 26), el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', {}, el('span', { 'data-no-tr': '', text: cityName(W.airports[a.home].city) }), el('span', { text: ' · ' + a.fleet.length + ' plan · ' + a.routes.length + ' linjer' }))),
+    el('span', { class: 'amt', text: int(a.last.pax) })))))));
+  // Nyheter
+  const news = (g.news || []).slice(-10).reverse();
+  if (news.length) out.push(card('', el('h2', { text: 'Nyheter' }), el('ul', { class: 'news' }, news.map((n) => el('li', {}, el('small', { text: monthName(n.m) }), el('span', { text: newsText(n) }))))));
+  return out;
+}
+export function newsText(n) {
+  return { bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name }[n.kind] || n.name;
+}
+function rivalSheet(sh) {
+  const g = S.g, a = g.al[sh.id];
+  if (!a) return [el('p', { text: 'Bolaget finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
+  const byType = {};
+  for (const p of a.fleet) byType[p.t] = (byType[p.t] || 0) + 1;
+  const shared = a.routes.filter((r) => me().routes.some((m) => (m.a === r.a && m.b === r.b) || (m.a === r.b && m.b === r.a)));
+  return [el('div', { class: 'id-preview' }, logo(a, 48), el('div', {}, el('h2', { class: 'sheet-title', 'data-no-tr': '', text: a.name }), el('small', { 'data-no-tr': '', text: W.airports[a.home].name }))),
+    el('div', { class: 'est' }, kv('Grundat', String(a.founded)), kv('Spelar', PERSONA[a.persona]), kv('Rykte', int(a.rep)), kv('Kreditbetyg', rating(g, a)), kv('Kassa', money(a.cash)),
+      kv('Resenärer/mån', a.last ? int(a.last.pax) : '–'), kv('Resultat/mån', a.last ? money(a.last.profit, { sign: true }) : '–', a.last && a.last.profit < 0 ? 'neg' : 'pos'),
+      kv('Service', LEVEL[a.inv.service])),
+    el('h3', { class: 'sub-h', text: 'Flotta' }), el('ul', { class: 'rows' }, Object.entries(byType).map(([t, n]) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main', 'data-no-tr': '', text: typeName(t) }), el('b', { text: n + ' st' }))))),
+    el('h3', { class: 'sub-h', text: 'Linjer' }), el('p', { class: 'muted', 'data-no-tr': '', text: a.routes.slice(0, 30).map((r) => cityName(W.airports[r.b].city)).join(', ') || '–' }),
+    shared.length ? el('p', { text: 'Ni möts på ' + shared.length + ' linjer.' }) : null,
+    el('p', { class: 'muted', text: 'Resultat per månad' }), spark(a.hist.map((h) => h.profit)),
+    el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+}
+function loanSheet(sh) {
+  const g = S.g, P = me(), lim = bankLimit(g, P);
+  sh.share = sh.share || 0.5; sh.years = sh.years || 8;
+  const amt = Math.round(lim * sh.share);
+  return [el('h2', { class: 'sheet-title', text: 'Ta banklån' }),
+    el('p', { class: 'muted', text: 'Banken lånar ut ' + money(lim) + ' efter resultat och flottans värde.' }),
+    seg('lshare', [['0.25', '25 %'], ['0.5', '50 %'], ['1', 'Allt']], String(sh.share)),
+    seg('lyears', [['3', '3 år'], ['8', '8 år'], ['15', '15 år']], String(sh.years)),
+    el('div', { class: 'est' }, kv('Belopp', money(amt)), kv('Ränta', pct(loanRate(g, P, 'bank') / 100, 1)), kv('Amortering per månad', money(amt / (sh.years * 12)))),
+    el('div', { class: 'dlg-actions' }, btn('Låna', 'loanok', { class: 'btn primary', disabled: amt < 1000 ? true : null }), btn('Avbryt', 'close', { class: 'btn' }))];
+}
+export const SHEETS = { rival: rivalSheet, loan: loanSheet };
+export const ACTS = {
+  rival: (t, c) => { S.sheet = { kind: 'rival', id: t.dataset.id }; c.render(); },
+  loan: (t, c) => { S.sheet = { kind: 'loan' }; c.render(); },
+  seg_lshare: (t, c) => { S.sheet.share = +t.dataset.v; c.render(); },
+  seg_lyears: (t, c) => { S.sheet.years = +t.dataset.v; c.render(); },
+  loanok: (t, c) => { const P = me(), amt = Math.round(bankLimit(S.g, P) * S.sheet.share); if (takeLoan(S.g, P, amt, 'bank', S.sheet.years)) { S.sheet = null; c.persist(); c.render(); c.toast('Lånet är utbetalt'); } },
+  repay: (t, c) => { if (repayLoan(S.g, me(), t.dataset.id)) { c.persist(); c.render(); c.toast('Lånet är löst'); } else c.toast('Kassan räcker inte'); },
+  ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
+  ...Object.fromEntries(INV.map(([k]) => ['seg_inv_' + k, (t, c) => { me().inv[k] = +t.dataset.v; c.render(); }])),
+};

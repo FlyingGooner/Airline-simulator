@@ -1,0 +1,94 @@
+// views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf } from '../sim.js';
+import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg } from '../ui.js';
+import { rivalTable } from './hub.js';
+
+export function render() {
+  const P = me(), rs = P.routes.slice().sort((a, b) => (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));
+  const tot = rs.reduce((s, r) => s + (r.st ? r.st.profit : 0), 0), pax = rs.reduce((s, r) => s + (r.st ? r.st.pax : 0), 0);
+  const out = [el('h1', { class: 'title', text: 'Linjer' })];
+  if (!rs.length) return [...out, card('g-empty', el('p', { text: 'Du har inga linjer än.' }), el('p', { class: 'muted', text: 'Välj ett mål under Karta och öppna en linje med ett ledigt plan.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
+  out.push(card('', el('div', { class: 'stats3' },
+    el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: String(rs.length) }), el('span', { text: 'linjer' })),
+    el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: int(pax) }), el('span', { text: 'resenärer/mån' })),
+    el('div', { class: 'stat' }, el('b', { class: 'stat-n ' + (tot >= 0 ? 'pos' : 'neg'), text: money(tot) }), el('span', { text: 'linjernas resultat' })))));
+  out.push(card('', el('ul', { class: 'rows' }, rs.map((r) => {
+    const st = r.st, promo = r.promo && r.promo.until > S.g.m;
+    return el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': r.id },
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }),
+        el('small', { text: (st ? int(st.pax) + ' resenärer · ' + pct(st.load) + ' · ' : '') + r.freq + ' turer/v · ' + fare(r.p.E) + (promo ? ' · kampanj' : '') })),
+      st ? el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }) : el('span', { class: 'muted', text: 'ny' })));
+  }))));
+  return out;
+}
+
+function routeSheet(sh) {
+  const g = S.g, P = me(), r = P.routes.find((x) => x.id === sh.id);
+  if (!r) return [el('p', { text: 'Linjen finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
+  const A = W.airports[r.a], B = W.airports[r.b], d = distKm(A, B), y = yearOf(g.m), ref = refFare(d, y), st = r.st;
+  const planes = P.fleet.filter((p) => p.r === r.id), mx = routeMaxFreq(g, P, r);
+  const cls = { E: planes.some((p) => p.cab.E), B: planes.some((p) => p.cab.B), F: planes.some((p) => p.cab.F) };
+  const info = marketInfo(g, r.a, r.b);
+  const idle = P.fleet.filter((p) => !p.r && !(p.del > g.m) && canFly(W.types[p.t], A, B, y));
+  const promo = r.promo && r.promo.until > g.m ? r.promo : null;
+  const out = [
+    el('h2', { class: 'sheet-title', 'data-no-tr': '', text: A.name + ' – ' + B.name }),
+    el('p', { class: 'muted', text: int(d) + ' km · ' + (g.m > r.since ? 'öppnad för ' + (g.m - r.since) + ' mån sedan' : 'ny linje') }),
+  ];
+  if (st) out.push(el('div', { class: 'est' }, kv('Resenärer förra månaden', int(st.pax) + (st.paxC.B || st.paxC.F ? ' (' + int(st.paxC.B + st.paxC.F) + ' i premium)' : '')), kv('Beläggning', pct(st.load)),
+    kv('Andel av sträckan', pct(st.share)), kv('Intäkter', money(st.rev)), kv('Kostnader', money(st.cost)), kv('Resultat', money(st.profit, { sign: true }), st.profit >= 0 ? 'pos' : 'neg')));
+  else out.push(el('p', { class: 'muted', text: 'Resultatet kommer efter första månaden.' }));
+  // Priser
+  out.push(el('h3', { class: 'sub-h', text: 'Priser (enkel resa)' }));
+  for (const c of ['E', 'B', 'F']) {
+    if (!cls[c]) continue;
+    const refC = ref * classMult(c, d), name = { E: 'Ekonomi', B: 'Business', F: 'Första klass' }[c];
+    out.push(el('div', { class: 'stepper' }, el('span', { class: 'st-label', text: name + ' · referens ' + fare(refC) }),
+      el('div', { class: 'st-row' }, btn('−', 'rprice', { class: 'icon-btn', 'data-c': c, 'data-d': -1, 'aria-label': 'Sänk' }), el('b', { text: fare(r.p[c]) + ' (' + pct(r.p[c] / refC) + ')' }), btn('+', 'rprice', { class: 'icon-btn', 'data-c': c, 'data-d': 1, 'aria-label': 'Höj' }))));
+  }
+  out.push(el('div', { class: 'stepper' }, el('span', { class: 'st-label', text: 'Turer per vecka (högst ' + mx + ' med planen)' }),
+    el('div', { class: 'st-row' }, btn('−', 'rfreq', { class: 'icon-btn', 'data-d': -1, 'aria-label': 'Färre' }), el('b', { text: String(r.freq) }), btn('+', 'rfreq', { class: 'icon-btn', 'data-d': 1, 'aria-label': 'Fler' }))));
+  // Plan
+  out.push(el('h3', { class: 'sub-h', text: 'Plan på linjen' }), el('ul', { class: 'rows' }, planes.map((p) => el('li', {}, el('div', { class: 'row static' },
+    el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(p.t) }), el('small', { text: seatsOf(p.cab) + ' platser · ' + Math.round((g.m - p.built) / 12) + ' år' })),
+    planes.length > 1 ? btn('Ta bort', 'rdetach', { class: 'link', 'data-id': p.id }) : null)))));
+  if (idle.length) out.push(el('label', { class: 'field' }, el('span', { text: 'Lägg till ett ledigt plan' }),
+    el('select', { 'data-on': 'rattach' }, el('option', { value: '', text: 'Välj plan' }), idle.map((p) => el('option', { value: p.id, 'data-no-tr': '', text: typeName(p.t) + ' · ' + seatsOf(p.cab) + ' platser' })))));
+  // Konkurrenter
+  out.push(el('h3', { class: 'sub-h', text: 'Bolag på sträckan' }), rivalTable(info.rivals, d),
+    el('p', { class: 'muted', text: 'Har en konkurrent samma klass behöver du lägre pris, bättre standard, fler turer eller mer reklam.' }));
+  // Kampanj
+  out.push(el('h3', { class: 'sub-h', text: 'Introduktionspris' }));
+  if (promo) out.push(el('p', { text: '−' + promo.pct + ' % till ' + monthLabel(promo.until) }), btn('Avsluta kampanjen', 'rpromostop', { class: 'btn' }));
+  else {
+    sh.pct = sh.pct || 50; sh.mo = sh.mo || 12;
+    out.push(el('p', { class: 'muted', text: 'Rabatt på alla klasser. Fler provar dig och lojaliteten växer, men intäkten per resenär sjunker under tiden.' }),
+      seg('ppct', [[20, '−20 %'], [35, '−35 %'], [50, '−50 %']].map(([v, l]) => [String(v), l]), String(sh.pct)),
+      seg('pmo', [[3, '3 mån'], [6, '6 mån'], [12, '1 år']].map(([v, l]) => [String(v), l]), String(sh.mo)),
+      btn('Starta kampanjen', 'rpromo', { class: 'btn' }));
+  }
+  out.push(el('div', { class: 'dlg-actions' }, btn('Lägg ned linjen', 'rclose', { class: 'btn danger' }), btn('Stäng', 'close', { class: 'btn' })));
+  return out;
+}
+const monthLabel = (m) => ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'][m % 12] + ' ' + Math.floor(m / 12);
+const cur = () => me().routes.find((x) => x.id === S.sheet.id);
+
+export const SHEETS = {
+  route: routeSheet,
+  rcloseq: (sh) => [el('h2', { text: 'Lägga ned linjen?' }), el('p', { text: 'Planen blir lediga och resenärerna går till konkurrenterna. Lojaliteten sjunker med tiden.' }),
+    el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'rcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))],
+};
+export const ACTS = {
+  gomap: (t, c) => c.go('map'),
+  route: (t, c) => { S.sheet = { kind: 'route', id: t.dataset.id }; S.sheet2 = null; c.render(); },
+  rprice: (t, c) => { const r = cur(), k = t.dataset.c; r.p[k] = Math.max(5, Math.round(r.p[k] * (+t.dataset.d > 0 ? 1.05 : 1 / 1.05))); c.render(); },
+  rfreq: (t, c) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), r.freq + +t.dataset.d)); c.render(); },
+  rdetach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.dataset.id); if (!p || r.planes.length < 2) return; p.r = null; r.planes = r.planes.filter((x) => x !== p.id); r.freq = Math.min(r.freq, routeMaxFreq(S.g, me(), r)); c.render(); },
+  rattach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.value); if (!p) return; p.r = r.id; r.planes.push(p.id); c.render(); },
+  seg_ppct: (t, c) => { S.sheet.pct = +t.dataset.v; c.render(); },
+  seg_pmo: (t, c) => { S.sheet.mo = +t.dataset.v; c.render(); },
+  rpromo: (t, c) => { campaign(S.g, me(), 'promo', S.sheet.id, S.sheet.pct, S.sheet.mo); c.render(); },
+  rpromostop: (t, c) => { cur().promo = null; c.render(); },
+  rclose: (t, c) => { S.sheet2 = { kind: 'rcloseq', id: S.sheet.id }; c.render(); },
+  rcloseok: (t, c) => { closeRoute(S.g, me(), t.dataset.id); S.sheet2 = null; S.sheet = null; c.persist(); c.render(); },
+};

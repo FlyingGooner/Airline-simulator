@@ -12,7 +12,7 @@ const lerpSeries = (s, y) => {
 // Hur vanligt det är att flyga (1 = 2010).
 const PROPENSITY = [[1960, 0.07], [1970, 0.2], [1980, 0.38], [1990, 0.6], [2000, 0.82], [2010, 1], [2019, 1.2], [2020, 0.5], [2021, 0.7], [2023, 1.15], [2030, 1.35], [2040, 1.55]];
 // Biljettpris jämfört med 2010 (flyget var mycket dyrare förr).
-const YIELD = [[1960, 2.5], [1970, 2.15], [1980, 1.8], [1990, 1.5], [2000, 1.2], [2010, 1.0], [2020, 0.9], [2030, 0.85], [2040, 0.8]];
+const YIELD = [[1960, 2.25], [1970, 1.95], [1980, 1.75], [1990, 1.5], [2000, 1.26], [2010, 1.06], [2020, 0.96], [2030, 0.9], [2040, 0.85]];
 // Bränsle USD per kg.
 const FUEL = [[1960, 0.32], [1972, 0.25], [1974, 0.6], [1979, 0.7], [1981, 0.95], [1986, 0.42], [1999, 0.3], [2005, 0.6], [2008, 1.0], [2009, 0.6], [2012, 0.95], [2015, 0.5], [2020, 0.35], [2022, 0.9], [2024, 0.7], [2030, 0.7], [2040, 0.75]];
 // Basränta (nominell, %) och inflation (%).
@@ -25,7 +25,7 @@ export const DEREG = { NA: 1978, EU: 1993, LA: 1991, OC: 1990, AS: 1996, ME: 200
 // Höghastighetståg: [stad, stad, år, kvar av flyget]
 const RAIL = [['tyo', 'osa', 1964, 0.35], ['par', 'lys', 1981, 0.35], ['mad', 'svq', 1992, 0.5], ['lon', 'par', 1994, 0.4], ['lon', 'bru', 1994, 0.4],
   ['par', 'bru', 1997, 0.3], ['par', 'ams', 1997, 0.6], ['sto', 'got', 1990, 0.75], ['mad', 'bcn', 2008, 0.55], ['bjs', 'sha', 2011, 0.55], ['sel', 'pus', 2004, 0.5],
-  ['rom', 'mil', 2009, 0.5], ['fra', 'cgn', 2002, 0.3], ['mun', 'ber2', 2017, 0.6], ['par', 'mrs', 2001, 0.55]];
+  ['rom', 'mil', 2009, 0.5], ['fra', 'cgn', 2002, 0.3], ['mun', 'ber', 2017, 0.6], ['par', 'mrs', 2001, 0.55]];
 // Länder där bil och tåg är långsamma (fjäll, fjordar, öar): mer inrikesflyg.
 const RUGGED = new Set(['NO', 'JP', 'ID', 'PH', 'GR', 'CL', 'IS', 'NZ', 'CO', 'PE']);
 const ISLANDS = new Set(['GB', 'IE', 'IS', 'JP', 'TW', 'PH', 'ID', 'NZ', 'AU', 'LK', 'SG', 'CU', 'DO', 'JM']);
@@ -69,7 +69,8 @@ export function init(world, fleet) {
   W.apList = world.AIRPORTS.map((a) => ({ id: a[0], name: a[1], city: a[2], lat: a[3], lon: a[4], size: a[5], runway: a[6], open: a[7], close: a[8] || 9999 }));
   for (const c of W.cityList) if (!explicit.has(c.id)) {
     const size = c.p20 > 8 ? 4 : c.p20 > 2.5 ? 3 : c.p20 > 0.6 ? 2 : 1;
-    W.apList.push({ id: c.id.slice(0, 3).toUpperCase(), name: c.name, city: c.id, lat: c.lat, lon: c.lon, size, runway: [0, 2300, 2800, 3300, 3800][size], open: 1900, close: 9999 });
+    let code = c.id.slice(0, 3).toUpperCase(); while (W.apList.some((a) => a.id === code)) code = code.slice(0, 2) + String.fromCharCode(65 + (code.charCodeAt(2) - 64) % 26);
+    W.apList.push({ id: code, name: c.name, city: c.id, lat: c.lat, lon: c.lon, size, runway: [0, 2300, 2800, 3300, 3800][size], open: 1900, close: 9999 });
   }
   for (const a of W.apList) { a.cc = W.cities[a.city].cc; W.airports[a.id] = a; }
   // Vilka flygplatser når varje stad (inom ACCESS_KM), med avstånd.
@@ -89,8 +90,8 @@ export const regionOf = (cc) => W.countries[cc].reg;
 export const deregulated = (cc, y) => y >= DEREG[regionOf(cc)];
 
 /* ---------- Efterfrågan (gravitationsmodell) ---------- */
-const CAL = 1.1;   // kalibrering mot riktmärkena (tools/tests/unit.test.js)
-const weight = (c) => 1 + (c.cap ? 0.5 : 0) + (c.fin ? 0.7 : 0) + c.tour * 0.5;
+const CAL = 1.8;   // kalibrering mot riktmärkena (tools/tests/unit.test.js)
+const weight = (c) => 1 + (c.cap ? 0.3 : 0) + (c.fin ? 0.4 : 0) + c.tour * 0.3;
 const afford = (g) => g / (g + 15);
 function distFactor(d) {
   const ground = 1 / (1 + Math.pow(320 / Math.max(d, 50), 3));   // bil och tåg tar korta resor
@@ -99,7 +100,7 @@ function distFactor(d) {
 }
 function pairFactor(a, b, y) {
   const ka = W.countries[a.cc], kb = W.countries[b.cc];
-  let f = a.cc === b.cc ? (RUGGED.has(a.cc) ? 9 : 4) : ka.grp === kb.grp ? 1.35 : 1;
+  let f = a.cc === b.cc ? (RUGGED.has(a.cc) ? 9 : 4) : ka.grp === kb.grp ? 2.2 : 1;
   const east = (k) => k.grp === 'ru';
   if (y < 1990 && east(ka) !== east(kb)) f *= 0.12;
   if (y < 1979 && (a.cc === 'CN') !== (b.cc === 'CN')) f *= 0.08;
@@ -140,7 +141,8 @@ export function seasonCity(c, mo) {
 }
 const bizSeason = (mo) => (mo === 6 ? 0.82 : mo === 7 ? 0.9 : mo === 11 ? 0.85 : 1.03);
 // Referenspris för ekonomiklass (enkel resa) och faktorer för business och första klass.
-export function refFare(d, y) { return yieldIdx(y) * (30 + 0.085 * Math.min(d, 2000) + 0.045 * Math.max(0, d - 2000)); }
+// Dyrt bränsle slår igenom på biljettpriserna (bränsletillägg), billigt bränsle sänker dem lite.
+export function refFare(d, y) { return yieldIdx(y) * (0.85 + 0.3 * fuelPrice(y)) / 1 * (30 + 0.085 * Math.min(d, 2000) + 0.045 * Math.max(0, d - 2000)); }
 export const CLASS_MULT = { E: 1, B: 3, F: 5.5 };
 export const classMult = (c, d) => (c === 'B' && d < 1500 ? 2.1 : CLASS_MULT[c]);
 
@@ -534,6 +536,8 @@ export function stepMonth(g) {
   // 5. Konkurrenterna fattar beslut, nya bolag startar, svaga går under
   for (const al of live) if (al.ai && !al.dead) aiMonth(g, al, y);
   entrants(g, y);
+  // nedlagda bolag glöms efter två år (nyheten finns kvar)
+  for (const al of Object.values(g.al)) if (al.dead && g.m - al.dead > 24 && al.id !== g.me) delete g.al[al.id];
   // 6. Händelser och nästa månad
   const me = g.al[g.me];
   const report = me.last;
@@ -623,14 +627,15 @@ function closeMonth(g, al, a, y) {
   al.loans = al.loans.filter((l) => l.bal > 1 && l.left > 0);
   const opex = a.fuel + a.crew + a.maint + a.fees + a.service + marketing + sales + admin;
   const ebitda = a.rev - opex;
-  const dep = al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + W.types[p.t].price * 0.06 / 12 * (p.built > g.m - 300 ? 1 : 0), 0);
+  // avskrivning: planens värde minskar ca 7 % om året (samma kurva som planeValue)
+  const dep = al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + planeValue(p, W.types[p.t], g.m) * 0.006, 0);
   const profit = ebitda - interest - dep;
   al.cash += a.rev - opex - interest - amort;
   al.last = { m: g.m, rev: Math.round(a.rev), fuel: Math.round(a.fuel), crew: Math.round(a.crew), maint: Math.round(a.maint), fees: Math.round(a.fees), service: Math.round(a.service),
     marketing: Math.round(marketing), sales: Math.round(sales), admin: Math.round(admin), interest: Math.round(interest), dep: Math.round(dep), amort: Math.round(amort), ebitda: Math.round(ebitda), profit: Math.round(profit),
     pax: Math.round(a.pax), cash: Math.round(al.cash) };
   al.hist.push({ m: g.m, rev: al.last.rev, profit: al.last.profit, ebitda: al.last.ebitda, pax: al.last.pax, cash: al.last.cash });
-  if (al.hist.length > (al.ai ? 24 : 900)) al.hist.shift();
+  if (al.hist.length > (al.ai ? 12 : 960)) al.hist.shift();
   // plan åldras; levererade plan
   for (const p of al.fleet) if (!(p.del > g.m)) p.cond = Math.max(0.2, p.cond - (0.0025 + Math.max(0, (g.m - p.built) / 12 - 15) * 0.0002) * MAINT_MULT_DECAY[al.inv.maint]);
   // rykte mot ett mål
@@ -675,7 +680,7 @@ const MAINT_MULT_DECAY = [1.8, 1.35, 1, 0.85, 0.72];
 function bankrupt(g, al) {
   al.dead = g.m;
   for (const p of al.fleet) if (!(p.del > g.m)) (g.usedPool = g.usedPool || []).push({ id: 'x' + p.id, t: p.t, built: p.built, cond: p.cond, since: g.m });
-  al.fleet = []; al.routes = [];
+  al.fleet = []; al.routes = []; al.loyal = {}; al.aware = {}; al.hist = []; al.loans = []; al.last = null;
   (g.news = g.news || []).push({ m: g.m, kind: 'bankrupt', id: al.id, name: al.name });
 }
 
@@ -764,9 +769,12 @@ export function routeCandidates(g, al, fromAp, limit = 8) {
 export function supplyIndex(g) {
   if (g._sup && g._sup.m === g.m) return g._sup.map;
   const map = new Map();
-  for (const al of Object.values(g.al)) for (const r of al.routes) if (r.st) {
+  for (const al of Object.values(g.al)) for (const r of al.routes) {
     const a = W.airports[r.a].city, b = W.airports[r.b].city, k = a < b ? a + '|' + b : b + '|' + a;
-    map.set(k, (map.get(k) || 0) + r.st.seats);
+    // förra månadens platser, eller kapaciteten för en ny linje
+    let seats = r.st ? r.st.seats : 0;
+    if (!r.st) { const ps = al.fleet.filter((p) => p.r === r.id); if (ps.length) seats = r.freq * ps.reduce((s, p) => s + seatsOf(p.cab), 0) / ps.length * 4.345 * 2; }
+    map.set(k, (map.get(k) || 0) + seats);
   }
   Object.defineProperty(g, '_sup', { value: { m: g.m, map }, enumerable: false, configurable: true, writable: true });
   return map;
@@ -796,11 +804,15 @@ const NAME_B = ['Air', 'Jet', 'Wings', 'Express', 'Aero', 'Fly', 'Skies', 'Conne
 const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#d68910', '#7d3c98', '#117a65', '#a04000', '#2e4053', '#b03a2e', '#5b2c6f', '#0e6655', '#9a7d0a'];
 function entrants(g, y) {
   if (monthOf(g.m) !== 3) return;
+  // Nya bolag startar oftare när branschen tjänar pengar och sällan när den går med förlust.
+  let rev = 0, prof = 0;
+  for (const al of Object.values(g.al)) if (al.last && !al.dead) { rev += al.last.rev; prof += al.last.profit; }
+  const margin = rev ? prof / rev : 0, mood = margin > 0.04 ? 1 : margin > 0 ? 0.5 : 0.15;
   const regions = {};
   for (const c of W.cityList) (regions[regionOf(c.cc)] = regions[regionOf(c.cc)] || []).push(c);
   for (const [reg, cities] of Object.entries(regions)) {
     const free = y >= DEREG[reg];
-    const p = (free ? 0.55 : 0.12) * (y >= 1995 && free ? 1.4 : 1);
+    const p = (free ? 0.55 : 0.12) * (y >= 1995 && free ? 1.4 : 1) * mood;
     if (rng(g) > p) continue;
     // stad med mest outnyttjat underlag
     const sup = supplyIndex(g);
@@ -866,7 +878,8 @@ export function marketInfo(g, a, b) {
     if (!((ra === ca.id && rb === cb.id) || (ra === cb.id && rb === ca.id))) continue;
     rivals.push({ al, r });
   }
-  const seats = rivals.reduce((s, x) => s + (x.r.st ? x.r.st.seats : 0), 0), pax = rivals.reduce((s, x) => s + (x.r.st ? x.r.st.pax : 0), 0);
+  const key = ca.id < cb.id ? ca.id + '|' + cb.id : cb.id + '|' + ca.id;
+  const seats = supplyIndex(g).get(key) || 0, pax = rivals.reduce((s, x) => s + (x.r.st ? x.r.st.pax : 0), 0);
   const grow = demandYear(ca.id, cb.id, y + 5) / Math.max(1, yearly);
   return { d, yearly, monthly: yearly / 12 * season[mo], biz: bs, season, rivals, seats, pax, unserved: Math.max(0, yearly / 12 - pax), grow, ref: refFare(d, y) };
 }

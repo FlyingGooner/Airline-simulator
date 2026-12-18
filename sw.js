@@ -1,0 +1,29 @@
+// Service worker: cache-first för appens egna filer (offline + installation). Andra adresser går rakt igenom.
+// Tar bara bort sina egna 'ab-'-cachar: apparna delar origin på GitHub Pages.
+importScripts('version.js');
+const CACHE_VERSION = 'ab-' + self.APP_VERSION;
+const ASSETS = ['./', 'index.html', 'styles.css', 'motion.css', 'glass.css', 'boot-guard.js', 'i18n.js', 'install.js', 'i18n-en.js', 'version.js', 'motion.js', 'glass.js', 'apps.js', 'backup.js',
+  'data/world.js', 'data/fleet.js', 'app.js', 'sim.js', 'store.js', 'ui.js', 'nav.js', 'scene.js', 'map.js',
+  'views/start.js', 'views/hub.js', 'views/routes.js', 'views/fleet.js', 'views/company.js', 'views/settings.js', 'views/report.js',
+  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+
+self.addEventListener('install', (e) => {
+  // Varje fil hämtas med versionen i adressen (?v=…), så att en ny index.html aldrig sparas ihop med gamla skript (GitHub Pages cachar i ~10 min).
+  e.waitUntil(caches.open(CACHE_VERSION).then((c) => Promise.all(ASSETS.map(async (a) => {
+    const r = await fetch(new Request(a + (a.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(self.APP_VERSION), { cache: 'reload' }));
+    if (!r.ok) throw new Error('Kunde inte hämta ' + a);
+    await c.put(a, r);
+  }))));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ab-') && k !== CACHE_VERSION).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
+function fromCache(req) {
+  return caches.open(CACHE_VERSION).then((c) => c.match(req)).then((r) => r || caches.match(req, { ignoreSearch: true }));
+}
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(fromCache(e.request).then((r) => r || fetch(e.request)));
+});

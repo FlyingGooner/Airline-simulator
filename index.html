@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#cfe6ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1430" media="(prefers-color-scheme: dark)">
+  <title>Airline buddy</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="glass.css">
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="sim.js">
+  <link rel="modulepreload" href="store.js">
+  <link rel="modulepreload" href="ui.js">
+  <link rel="modulepreload" href="nav.js">
+  <link rel="modulepreload" href="scene.js">
+  <link rel="modulepreload" href="map.js">
+  <link rel="modulepreload" href="views/start.js">
+  <link rel="modulepreload" href="views/hub.js">
+  <link rel="modulepreload" href="views/routes.js">
+  <link rel="modulepreload" href="views/fleet.js">
+  <link rel="modulepreload" href="views/company.js">
+  <link rel="modulepreload" href="views/settings.js">
+  <link rel="modulepreload" href="views/report.js">
+  <script defer blocking="render" src="boot-guard.js" data-prefix="ab"></script>
+  <script defer blocking="render" src="i18n.js"></script>
+  <script defer blocking="render" src="install.js" data-prefix="ab"></script>
+  <script defer blocking="render" src="i18n-en.js"></script>
+  <script defer blocking="render" src="version.js"></script>
+  <script defer blocking="render" src="motion.js"></script>
+  <script defer blocking="render" src="glass.js"></script>
+  <script defer blocking="render" src="apps.js"></script>
+  <script defer blocking="render" src="backup.js"></script>
+  <script defer blocking="render" src="data/world.js"></script>
+  <script defer blocking="render" src="data/fleet.js"></script>
+  <script type="module" blocking="render" src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <header class="topbar">
+    <span class="brand-col"><span class="brand">Airline buddy</span><span id="version" class="version" aria-label="Appversion"></span></span>
+  </header>
+  <div id="snackbar" role="status" aria-live="polite" hidden></div>
+  <main id="app"></main>
+  <div id="playbar" class="playbar" hidden></div>
+  <nav class="tabbar" aria-label="Vyer" hidden>
+    <a class="tab" href="#map" data-view="map" data-icon="map"><span aria-hidden="true">🗺️</span>Karta</a>
+    <a class="tab" href="#routes" data-view="routes" data-icon="list"><span aria-hidden="true">🛫</span>Linjer</a>
+    <a class="tab" href="#fleet" data-view="fleet" data-icon="archive"><span aria-hidden="true">✈️</span>Flotta</a>
+    <a class="tab" href="#company" data-view="company" data-icon="bars"><span aria-hidden="true">🏢</span>Bolaget</a>
+    <a class="tab" href="#settings" data-view="settings"><span aria-hidden="true">⚙️</span>Inst.</a>
+  </nav>
+  <dialog id="sheet" class="sheet" aria-label="Detaljer"></dialog>
+  <dialog id="sheet2" class="sheet" aria-label="Bekräfta"></dialog>
+</body>
+</html>
