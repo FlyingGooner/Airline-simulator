@@ -38,7 +38,7 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Bas:** stad där bolaget har plan stationerade, underhåll och personal. Alla plan utgår från en bas. Billig att öppna.
 - **Nav (hubb):** en bas som byggts ut för byten: terminal, lounge, bagagehantering och fler anställda. Resenärer kan byta plan här. Kostar mycket men ger stora fördelar (se Nav och byten).
 - **Trafikrätt:** tillstånd att flyga en linje mellan två länder. Behövs i reglerade epoker (se Epoker).
-- **Kabin:** hur planets platser är fördelade på klasser (ekonomi, business, senare första klass).
+- **Kabin:** hur planets platser är fördelade på klasser (ekonomi, första klass, business från 1979, premium ekonomi från 1992). Du väljer själv per plan, även bara ekonomi.
 - **Inga slottider:** spelaren behöver aldrig boka start- och landningstider eller gater. Trängsel på stora flygplatser syns bara som lite högre avgifter.
 - **Rykte:** 0–100. Vägs ihop av service, punktlighet, säkerhet och plantypernas ålder (se Satsningar).
 - **Kännedom:** hur välkänt bolaget är i varje land, 0–100 %. Styrs av marknadsföring och hur mycket du flyger där.
@@ -108,17 +108,40 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 - **Sälja:** till begagnatmarknaden. Priset beror på typ, ålder och skick.
 
 ### Klasser och kabin
-- Varje plantyp anger vilka kabiner den klarar: små propellerplan och regionalplan bara **ekonomi**, jetplan **ekonomi + business**, widebody och jumbo även **första klass** (från version 0.3).
-- Du väljer kabin per plan bland några färdiga upplägg, inte stol för stol. Exempel för ett mellanjetplan:
-  - *Bara ekonomi:* 220 platser.
-  - *Ekonomi + business:* 168 ekonomi + 16 business.
-  - *Mycket business:* 120 ekonomi + 32 business.
-  
-  En businessplats tar ungefär 2–2,5 ekonomiplatsers yta, första klass ungefär 4.
-- Byte av kabin kostar pengar och tar planet ur trafik en månad.
-- **På linjen** sätter du pris per klass. Om planen på linjen saknar business säljs bara ekonomi.
-- Efterfrågan per klass kommer från efterfrågemodellen (se Klasser och säsong): affärslinjer som London–New York har många businessresenärer, charterlinjer till Mallorca nästan inga.
-- Linjedetaljen visar beläggningen per klass och föreslår om kabinen passar linjen ("Business är fullbokad varje månad – överväg fler businessplatser").
+Du bestämmer själv vilka klasser varje plan har, även att ta bort dem helt för fler platser.
+
+**Klasser och när de finns** (stiliserat efter verkligheten):
+| Klass | Finns från | Yta per plats (ekonomi = 1) | Typisk efterfrågan |
+|---|---|---|---|
+| Ekonomi | alltid | 1 (tät kabin 0,85) | de flesta, priskänsliga |
+| Första klass | alltid | 3,5 på 60–80-talet, 5 med sviter från 2000 | mycket få, betalar 4–8 gånger ekonomi, nästan bara långa affärs- och lyxlinjer, minskar efter 2000 |
+| Business | ca 1979 | 1,5 på korta linjer, 2,2 på långa, 3 med flatbäddar från 2000 | affärsresenärer, betalar 2,5–5 gånger ekonomi |
+| Premium ekonomi | ca 1992 (version 0.3) | 1,4 | lite bättre betalt, både affärs- och fritidsresenärer |
+
+Före 1979 har planen alltså första klass och ekonomi, som i verkligheten, och business ersätter sedan första klass på de flesta linjer.
+
+**Vilka plan klarar vilka klasser:**
+- Små propellerplan och regionalplan: bara ekonomi (business på korta linjer går från 1979 som enklare stolar).
+- Kortare jetplan: ekonomi och business (och första klass före 1979).
+- Widebody och jumbo: alla klasser, men **ingen klass är tvingande**. En jumbo kan köras med bara ekonomi för maximalt antal platser, t.ex. på charter eller tätt trafikerade linjer.
+
+**Så väljer du kabin:**
+- Kryssa i vilka klasser planet ska ha (de som finns det året och för typen) och dra ett reglage för hur stor del av ytan som ska vara premium. Antalet platser räknas fram av ytan.
+- Exempel för en jumbo-typ (ytan räcker till ca 540 ekonomiplatser):
+  - *Bara ekonomi, tät:* ca 600 platser.
+  - *Bara ekonomi:* 540 platser.
+  - *Ekonomi + business:* ca 430 + 50.
+  - *Ekonomi + business + första:* ca 360 + 60 + 12.
+- Färdiga upplägg finns som snabbval: *Max platser*, *Charter*, *Standard*, *Premium*.
+- Byte av kabin kostar pengar och tar planet ur trafik en månad (en vecka om man bara tar bort klasser).
+- **Tät kabin** ger fler platser men lägre komfort, som sänker attraktionen och betyget något.
+
+**På linjen:**
+- Du sätter pris per klass. Saknar planen en klass säljs den inte på linjen.
+- Efterfrågan per klass kommer från efterfrågemodellen (se Klasser och säsong).
+- Linjedetaljen visar beläggning och **intäkt per ytenhet** för varje klass, så att man ser om kabinen passar linjen: "Första klass ger 30 % mindre per yta än business på den här linjen – byt till två klasser" eller "Business är fullbokad varje månad – öka andelen business".
+
+**Balans:** ingen klass ska alltid vara bäst. Första klass lönar sig bara på de största affärslinjerna, business på de flesta långa linjer och affärslinjer, och bara ekonomi på charter, turistlinjer och lågpris. Balanstesterna kontrollerar att varje upplägg är bäst på någon typ av linje.
 
 ## Flottförnyelse
 Plan blir sämre med åren, och nya typer blir bättre. Att byta i rätt tid är ett av de viktigaste besluten.
@@ -228,7 +251,7 @@ Du har nav i New York och London och flyger Los Angeles–New York och New York�
 ### Hur bytesresor räknas
 - **Bara via dina nav** och **högst ett byte**. Det håller beräkningen snabb och är lätt att förstå. (Två byten kanske senare.)
 - En bytesresa finns om du flyger båda sträckorna och omvägen är rimlig (högst ca 30–40 % längre än direkt). Los Angeles–New York–London är ca 15 % längre än direkt och fungerar. Stockholm–London–Helsingfors gör det inte.
-- **Restid** för bytesresan = båda flygningarna plus bytestid (ca 1–2 timmar beroende på navets storlek). Resenärerna drar av för bytet, och affärsresenärer drar av mer.
+- **Restid** för bytesresan = båda flygningarna plus bytestid (ca 1–2 timmar beroende på navets storlek) plus väntetid som beror på turtätheten på båda sträckorna (glesa linjer ger lång väntan). Resenärerna drar av för bytet, och affärsresenärer drar av mer.
 - Bytesresorna tävlar om resenärerna på samma sätt som direktflygen (se Marknadsandelar).
 - **Platser:** bytesresenärer och lokala resenärer delar på planets platser. Spelet prioriterar de som betalar mest per km. Rapporten visar hur många på varje linje som byter.
 - **Intäkt:** biljettpriset delas mellan sträckorna efter längd, så varje linjes resultat blir rättvist.
@@ -292,7 +315,7 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
    - *Normal:* reagerar efter 1–3 månader, rimliga uppskattningar.
    - *Svår:* reagerar redan nästa månad, nästan exakta uppskattningar, samordnar flottan med sina planer, försvarar hemmaplan till varje pris.
    - *Expert* (valfritt): lite billigare plan och bränsle för konkurrenterna. Det enda läget där de får en fördel, och det står tydligt.
-8. **Balanstester i Node.** Hela spelet kan köras utan skärm (`sim.js` är ren logik). `tools/balance.mjs` kör många spel med olika frön 1960–2030 där testbolag spelar i stället för dig:
+8. **Balanstester i Node.** Hela spelet kan köras utan skärm (`sim.js` är ren logik). `tools/balance.mjs` kör många spel med olika frön 1960–2030 där testbolag spelar i stället för dig (fullständig lista under Balans):
    - *passiv* (gör ingenting) ska gå i konkurs eller stagnera,
    - *bara låga priser* (sänker priset utan att sänka kostnaderna) ska gå i konkurs,
    - *riktigt lågprisbolag* (låg kostnad enligt Affärsmodell och lågpris, efter avregleringen) ska kunna växa sig störst i en världsdel och slå ut etablerade bolag som inte anpassar sig, men det ska ta många år och kräva rätt beslut,
@@ -332,12 +355,61 @@ Varje bolag, spelaren och konkurrenterna, har en kostnadsnivå som beror på bes
 - Därför kan de **svara på olika sätt:** priskrig (dyrt för dem), starta eget lågprisbolag som dotterbolag, slå sig ihop med andra etablerade bolag eller dra sig tillbaka till nav och långlinjer. Den som inte anpassar sig kan gå i konkurs.
 
 ### När det fungerar
-- **Före avregleringen** sätter staten i praktiken priserna mellan länder, och lågpris fungerar bara inrikes eller som charter.
+- **Före avregleringen** sätter staten i praktiken priserna mellan länder: varje linje har ett **prisband** (lägsta och högsta pris per klass) som bolagen måste hålla sig inom. Konkurrensen sker då med turtäthet, plan och service. Lågpris fungerar bara inrikes eller som charter (charter har eget, lägre band men får inte sälja enkla biljetter).
 - **Efter avregleringen** (USA 1978, Europa 1990-talet) är fältet öppet, och det är då ett lågprisbolag kan ta stora marknadsandelar.
 - Låga priser **ökar marknaden:** många som annars inte skulle ha flugit börjar flyga. Lågprisbolaget växer därför både genom att ta passagerare och genom att skapa nya.
 
 ### Spelarens val
 Vid Nytt spel och senare under **Bolaget → Affärsmodell** väljer du inriktning: **fullservice**, **lågpris** eller **en blandning**. Valet ger förslag på standardinställningar (kabin, service, flygplatser) men hindrar inget. Det är besluten som avgör kostnaderna. Rapporterna visar kostnad per plats och km jämfört med konkurrenterna, så att du ser om din modell fungerar.
+
+## Balans
+Genomgång av var spelet kan bli för lätt, för svårt eller enformigt, och hur det motverkas. Allt här kontrolleras av balanstesterna (`tools/balance.mjs`).
+
+### Början: överleva första åren
+- **Startkapital** räknas från epokens priser: *normalt* = ungefär två begagnade plan av minsta jettypen (propellerplan före jetåldern) plus sex månaders kostnader. *Litet* = hälften, *stort* = dubbelt.
+- **Nystartslån:** banken lånar ut mot planen som säkerhet även innan bolaget har vinst, men lånetaket baseras på planens värde, inte på vinsten.
+- **Kännedom** börjar på ca 20 % i hemlandet och 0 % utomlands, så de första linjerna bör gå från hemmabasen.
+- **Krav:** med normalt startkapital, normal svårighet och rimliga beslut (testbolaget *klok*) ska bolaget överleva de första två åren i minst 95 % av fröna. Med dåliga beslut ska det märkas inom ett år.
+
+### Mitten: inga genvägar
+Kända genvägar i spel av den här sorten, och vad som stoppar dem:
+- **Orimligt många turer:** varje plan har ett tak för timmar per dygn (ca 8–10 h på 60-talet, 11–14 h idag) och vändtid på marken. Antalet turer per vecka räknas fram av sträckans längd, så ett plan kan inte flyga fler turer än det hinner. Turtäthet ger avtagande nytta: 30 turer i veckan lockar inte dubbelt så många som 15.
+- **Monopolpriser:** priskänsligheten gör att för höga priser minskar resandet. Före avregleringen gäller prisband.
+- **Billiga begagnade plan i mängd:** begagnatmarknaden har begränsat utbud per typ (planen som andra bolag säljer), och priset stiger när många vill köpa.
+- **Jättebeställningar:** varje tillverkare bygger bara ett visst antal plan per typ och år, och alla bolag står i samma kö. Den som beställer först får planen först.
+- **Bytesresor överallt:** väntetiden på navet beror på turtätheten på båda sträckorna. Glesa linjer ger långa väntetider och lockar få bytesresenärer. Ett navs kostnad växer med antalet bytesresenärer.
+- **Snåla på allt:** minimalt underhåll och minimal personal ska i genomsnitt ge sämre resultat över 10 år än normal nivå (testbolaget *snål*), genom fel, strejker, flygförbud, sämre rykte och olyckor.
+- **Låna till allt:** lånetaket och kreditbetyget stoppar det. Negativ realränta på 70-talet gör det lönsamt att låna, som i verkligheten, men oljekrisen samtidigt gör det farligt.
+- **Bränslerisk** (från 0.3): bränslesäkring låser priset för 6–12 månader mot en avgift. Skyddar vid oljekris men kostar när priset faller.
+
+### Slutet: hålla det spännande när bolaget är stort
+I tycoonspel blir den som är stor ofta bara större. Det motverkas av:
+- **Ökande administration:** varje bas, nav, land och plantyp kostar, och stora bolag får lite högre kostnad per plats om de inte förenklar.
+- **Konkurrensmyndighet** (från 0.3, efter avregleringen): har du över ca 40 % av marknaden i ett land eller en världsdel kan uppköp stoppas eller kräva att du säljer linjer.
+- **Konkurrenterna samarbetar** när du blir dominerande: de undviker priskrig med varandra och riktar in sig på dina linjer. Senare kan de bilda allianser.
+- **Världen förändras:** nya plantyper, avreglering, lågprisbolag, kriser och tillväxt i Asien och Mellanöstern gör att en stark position 1975 inte är säker 1995.
+- **Automatik** (från 0.2) så att ett stort bolag inte blir ett klickjobb:
+  - *automatiskt pris* per linje eller nav med mål för beläggning (t.ex. 80 %),
+  - *automatisk förnyelse:* regler som "ersätt plan äldre än 20 år med samma storleksklass",
+  - *automatisk turtäthet* efter efterfrågan.
+  
+  Automatiken använder samma logik som konkurrenterna och kan alltid stängas av eller köras över per linje.
+- **Säsongslinjer** (från 0.3): en linje kan bara gå vissa månader (t.ex. Mallorca maj–september), och planen flyttas till andra linjer resten av året.
+
+### Svårighet utan fusk
+Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, startkapitalets förslag och variationen i efterfrågan. Spelet använder aldrig dold hjälp åt spelaren eller konkurrenterna (ingen "gummiband"), utom i läget Expert som står tydligt.
+
+### Balanstesterna
+`tools/balance.mjs` kör 50–100 spel per test med olika frön och startår och kontrollerar bland annat:
+- *passiv* går i konkurs eller stagnerar,
+- *bara låga priser* går i konkurs,
+- *snål* (minimal underhåll och personal) gör sämre än *klok* i genomsnitt,
+- *riktigt lågprisbolag* kan bli störst i en världsdel efter avregleringen men inte före,
+- *klok* överlever starten i minst 95 % och växer, men blir inte störst i världen före ca 25 års spel på normal svårighet,
+- *nav-byggare* (ett starkt nav) slår *punkt-till-punkt* på långlinjer, och tvärtom på korta,
+- varje kabinupplägg är bäst på någon typ av linje,
+- konkurrenterna överlever i rimlig takt, och marknadsandelarna ser trovärdiga ut,
+- ingen konkurrent får plötsliga hopp när den går från förenklad till detaljerad simulering.
 
 ## Ekonomi
 - **Intäkter:** biljetter per klass, senare frakt och post.
@@ -517,9 +589,7 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och rapporter, lån till plan och banklån, tre sparplatser, backup, sparning.
-2. **0.2:** nav och bytesresor (ett byte), säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
-3. **0.3:** händelser och oljekriser, första klass, rykte, uppköp och dotterbolag, bud på ditt bolag, milstolpar, lån och konkurs, grafer.
-4. **Senare:** två byten, nya bolag och lågpris, scenarier, frakt.
-
-Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi och business finns med redan i 0.1. Balanstesterna (`tools/balance.mjs`) byggs samtidigt som konkurrenterna i 0.1.
+1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
+2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
+3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, säsongslinjer, uppköp och dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
+4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
