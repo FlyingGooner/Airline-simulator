@@ -797,43 +797,33 @@ Bakom gränssnittet syns utsikten över **flygplatsen du står på** (navet elle
 - Grafer och siffror i bolagets färg.
 
 ### Animationer i hela appen
-Utsikten över flygplatsen ligger kvar bakom **alla flikar, menyer och lager** och fortsätter röra sig utan att starta om när man byter vy. Bara kartan täcker den (och då pausas den). Ovanpå finns korta, enkla animationer som gör att appen känns levande och visar vad som händer.
+Hela appen ska kännas mjuk: allt som byts animeras kort, och allt man trycker på svarar direkt.
 
-**Grundregler:**
-- Korta: 150–300 ms för det mesta, upp till ca 1 s för större ögonblick (månadsrapport, leverans).
-- Bara `transform` och `opacity` (glidning, skalning, tonande), så att det går lätt på telefonen.
-- De får aldrig fördröja ett tryck: man kan alltid trycka vidare medan en animation pågår.
-- **Minska rörelse** och `prefers-reduced-motion` byter allt mot korta toningar utan rörelse.
+**Mellan vyer och rutor:**
+- *Flikbyte:* den gamla vyn tonar ut och glider lite åt sidan, den nya glider in från det håll fliken ligger.
+- *Öppna något* (en linje, ett plan, en flygplats, ett bolag): kortet man tryckte på växer ut till hela vyn, så att man ser var detaljen kommer ifrån. Bakåt krymper det tillbaka till kortet.
+- *Lager och dialoger:* glider upp underifrån som ett ark, med bakgrunden tonad. Bakåt eller svep nedåt låter det glida ned igen.
+- *Steg i ett flöde* (Nytt spel, Öppna linje, Skaffa plan): nästa steg glider in från höger, Tillbaka glider åt vänster.
+- *Innehåll som byts inom en vy* (Karta / Lista, filter, sortering): toning, och rader som flyttar sig glider till sina nya platser.
+- *Kort och rader* tonar in i följd när en vy öppnas.
 
-**Navigering:**
-- *Flikbyte:* innehållet glider kort åt det håll fliken ligger, och flikmarkören glider till den nya fliken.
-- *Lager* (Öppna linje, Flygplats, konkurrentprofil, dialoger): glider upp underifrån som ett ark, med utsikten tonad bakom. Bakåt låter det glida ned igen.
-- *Listor:* nya rader tonar in i följd, borttagna glider ut. Sortering låter raderna glida till sina nya platser.
-- *Karta / Lista:* kartan och listan tonar över i varandra, och linjerna ritas ut från navet som en stjärna.
+**När man trycker:**
+- *Knappar och kort* trycks in lite (krymper till ca 97 %) och får en kort ljus markering där fingret var, och fjädrar tillbaka när man släpper.
+- *Reglage och brytare:* knoppen glider och färgen tonar över. Förhandsberäkningen räknas mjukt till det nya värdet medan man drar.
+- *Kryssrutor och val:* bocken ritas, valet glider till det nya alternativet.
+- *Siffror som ändras* av ett tryck (pris, turer, kassa) räknas till det nya värdet.
+- *Fel eller nej* (t.ex. för lite pengar): knappen skakar kort i sidled.
+- *Långt tryck* visar en ring som fylls innan åtgärden sker (t.ex. Spela flera månader).
+- Telefonen vibrerar kort vid viktiga tryck där det stöds (Android), aldrig annars.
 
-**Siffror och statistik:**
-- *Siffror som ändras* (kassa, resenärer, marknadsandel) räknas upp eller ned till det nya värdet, grönt vid ökning och rött vid minskning en kort stund.
-- *Grafer* ritas från vänster till höger första gången de visas, och nya punkter glider in.
-- *Mätare* (säljvilja, lojalitet, uthållighet, kännedom) fylls till sitt värde.
-- *Reglage* (satsningar, kabin, pris) visar effekten direkt: förhandsberäkningen räknas mjukt till det nya värdet medan man drar.
+**Regler:**
+- Korta: 150–250 ms för tryck och flikbyten, 250–350 ms för att öppna och stänga vyer.
+- Bara `transform` och `opacity`, så att det går lätt på telefonen.
+- En animation får aldrig blockera: man kan trycka vidare direkt, och nästa vy tar över.
+- **Minska rörelse** och `prefers-reduced-motion` byter allt mot snabba toningar utan rörelse.
+- Utsikten över flygplatsen ligger kvar bakom alla vyer och fortsätter röra sig när man byter vy.
 
-**Spela månad och spola fram:**
-- Knappen visar ett litet plan som lyfter medan månaden räknas.
-- Datumet bläddras fram månad för månad, och kassan räknas upp eller ned.
-- På kartan rör sig dina plan längs linjerna under tiden.
-- **Månadsrapporten** glider upp med resultatet först, sedan raderna i följd. Ett rekord (bästa månaden, ny milstolpe) får en kort glimt i bolagets färg.
-
-**Händelser:**
-- *Plan levereras:* en ruta med planets silhuett i dina färger som glider in, och i utsikten taxar ett nytt plan in till gaten.
-- *Ny linje öppnas:* linjen ritas ut på kartan, och ett plan lyfter i utsikten.
-- *Viktiga händelser* (oljekris, strejk, bud): rutan tonar in med en ikon som rör sig en gång. Allvarliga händelser (olycka) visas stilla och sakligt, utan rörelse.
-- *Milstolpe:* en kort, diskret konfettiregn i bolagets färger (stängs av med Minska rörelse).
-
-**Bolagets identitet:**
-- När man skapar loggan och bemålningen visas ett plan som vänds och målas om direkt när man byter färg eller mönster.
-
-**Startsidan:**
-- De tre sparplatserna glider in i följd, och tryck på ett kort zoomar in mot spelet.
+**Några större ögonblick** (lite längre, upp till ca 1 s): månadsrapporten glider upp med resultatet först, ett levererat plan glider in i dina färger, en ny linje ritas ut på kartan, och en milstolpe får en kort glimt i bolagets färg. Allvarliga händelser visas stilla.
 
 ## Skärmar (bara mobil, 390 px)
 Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställningar**. Överst alltid: datum (månad och år), kassa och knappen **Spela månad**.
