@@ -796,6 +796,45 @@ Bakom gränssnittet syns utsikten över **flygplatsen du står på** (navet elle
 - Knappar, reglage, kort och statistik som i de andra apparna, med lätt genomskinliga kort ovanpå utsikten.
 - Grafer och siffror i bolagets färg.
 
+### Animationer i hela appen
+Utsikten över flygplatsen ligger kvar bakom **alla flikar, menyer och lager** och fortsätter röra sig utan att starta om när man byter vy. Bara kartan täcker den (och då pausas den). Ovanpå finns korta, enkla animationer som gör att appen känns levande och visar vad som händer.
+
+**Grundregler:**
+- Korta: 150–300 ms för det mesta, upp till ca 1 s för större ögonblick (månadsrapport, leverans).
+- Bara `transform` och `opacity` (glidning, skalning, tonande), så att det går lätt på telefonen.
+- De får aldrig fördröja ett tryck: man kan alltid trycka vidare medan en animation pågår.
+- **Minska rörelse** och `prefers-reduced-motion` byter allt mot korta toningar utan rörelse.
+
+**Navigering:**
+- *Flikbyte:* innehållet glider kort åt det håll fliken ligger, och flikmarkören glider till den nya fliken.
+- *Lager* (Öppna linje, Flygplats, konkurrentprofil, dialoger): glider upp underifrån som ett ark, med utsikten tonad bakom. Bakåt låter det glida ned igen.
+- *Listor:* nya rader tonar in i följd, borttagna glider ut. Sortering låter raderna glida till sina nya platser.
+- *Karta / Lista:* kartan och listan tonar över i varandra, och linjerna ritas ut från navet som en stjärna.
+
+**Siffror och statistik:**
+- *Siffror som ändras* (kassa, resenärer, marknadsandel) räknas upp eller ned till det nya värdet, grönt vid ökning och rött vid minskning en kort stund.
+- *Grafer* ritas från vänster till höger första gången de visas, och nya punkter glider in.
+- *Mätare* (säljvilja, lojalitet, uthållighet, kännedom) fylls till sitt värde.
+- *Reglage* (satsningar, kabin, pris) visar effekten direkt: förhandsberäkningen räknas mjukt till det nya värdet medan man drar.
+
+**Spela månad och spola fram:**
+- Knappen visar ett litet plan som lyfter medan månaden räknas.
+- Datumet bläddras fram månad för månad, och kassan räknas upp eller ned.
+- På kartan rör sig dina plan längs linjerna under tiden.
+- **Månadsrapporten** glider upp med resultatet först, sedan raderna i följd. Ett rekord (bästa månaden, ny milstolpe) får en kort glimt i bolagets färg.
+
+**Händelser:**
+- *Plan levereras:* en ruta med planets silhuett i dina färger som glider in, och i utsikten taxar ett nytt plan in till gaten.
+- *Ny linje öppnas:* linjen ritas ut på kartan, och ett plan lyfter i utsikten.
+- *Viktiga händelser* (oljekris, strejk, bud): rutan tonar in med en ikon som rör sig en gång. Allvarliga händelser (olycka) visas stilla och sakligt, utan rörelse.
+- *Milstolpe:* en kort, diskret konfettiregn i bolagets färger (stängs av med Minska rörelse).
+
+**Bolagets identitet:**
+- När man skapar loggan och bemålningen visas ett plan som vänds och målas om direkt när man byter färg eller mönster.
+
+**Startsidan:**
+- De tre sparplatserna glider in i följd, och tryck på ett kort zoomar in mot spelet.
+
 ## Skärmar (bara mobil, 390 px)
 Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställningar**. Överst alltid: datum (månad och år), kassa och knappen **Spela månad**.
 
