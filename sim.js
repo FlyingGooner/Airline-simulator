@@ -674,6 +674,8 @@ const PERSONA = { c: { target: 0.76, cut: 0.97, raise: 1.03, risk: 0.6 }, a: { t
 const DIFF_SKILL = { easy: 0.5, normal: 0.8, hard: 1, expert: 1 };
 function aiMonth(g, al, y) {
   const P = PERSONA[al.persona] || PERSONA.c, skill = DIFF_SKILL[g.diff] || 0.8;
+  // bolag utan linjer i ett år läggs ned (pengarna går till ägarna)
+  if (!al.routes.length) { al.idleM = (al.idleM || 0) + 1; if (al.idleM >= 12) { bankrupt(g, al); g.news[g.news.length - 1].kind = 'closed'; return; } } else al.idleM = 0;
   const band = (cc, d) => deregulated(cc, y) ? [al.persona === 'l' ? 0.45 : 0.6, 1.8] : [0.85, 1.25];
   // priser och turtäthet
   for (const r of al.routes.slice()) {

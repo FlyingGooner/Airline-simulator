@@ -50,6 +50,19 @@
     ['kw', 'Aotea Air', 'AO', '#17202a', '#ffffff', 'akl', 2, 'c', 1940], ['ot', 'Ottoman Air', 'OT', '#c0392b', '#ffffff', 'ISL', 3, 'a', 1933],
     ['ae', 'Kyklades Air', 'KY', '#1f618d', '#ffffff', 'ath', 2, 'c', 1957], ['ir', 'Emerald Isle', 'EI', '#1e8449', '#ffffff', 'dub', 2, 'c', 1936],
     ['pl', 'Wisła Air', 'WA', '#2e4053', '#e74c3c', 'waw', 2, 'c', 1929], ['lu', 'Lusitania', 'LU', '#1e8449', '#c0392b', 'lis', 2, 'c', 1945],
+    // fler etablerade bolag (2026-12-18): världsdelar och länder som saknade eget bolag
+    ['aa', 'Andes Austral', 'AN', '#7b1fa2', '#ffd54f', 'scl', 2, 'c', 1929], ['ea', 'Esmeralda Aérea', 'EZ', '#00796b', '#ffeb3b', 'bog', 2, 'c', 1919],
+    ['in', 'Inti Air', 'IN', '#e65100', '#fff3e0', 'lim', 1, 'a', 1946], ['nd', 'Niger Delta Airways', 'ND', '#2e7d32', '#ffffff', 'los', 2, 'c', 1958],
+    ['ki', 'Kilima Air', 'KI', '#c62828', '#212121', 'nbo', 2, 'c', 1977], ['ab', 'Abay Air', 'AB', '#1b5e20', '#fbc02d', 'add', 2, 'c', 1945],
+    ['mg', 'Maghreb Sky', 'MG', '#b71c1c', '#1b5e20', 'cas', 2, 'c', 1953], ['nf', 'Nafud Air', 'NF', '#0d47a1', '#c5e1a5', 'jed', 3, 'c', 1945],
+    ['sx', 'Simorgh Air', 'SG', '#00695c', '#e53935', 'thr', 2, 'c', 1961], ['kg', 'Kaghan Air', 'KG', '#1b5e20', '#ffffff', 'khi', 2, 'c', 1955],
+    ['fw', 'Formosa Wings', 'FW', '#283593', '#ef9a9a', 'tpe', 3, 'p', 1959], ['rm', 'Rimba Air', 'RB', '#1565c0', '#d32f2f', 'kul', 2, 'c', 1947],
+    ['mx', 'Merapi Air', 'MP', '#006064', '#ffb300', 'jkt', 3, 'c', 1949], ['sp', 'Sampaguita Air', 'SP', '#0277bd', '#fdd835', 'mnl', 2, 'c', 1941],
+    ['mk', 'Mekong Air', 'MK', '#00838f', '#ffca28', 'han', 2, 'c', 1956], ['gx', 'Galil Air', 'GI', '#1a237e', '#ffffff', 'tlv', 2, 'c', 1948],
+    ['br', 'Brabant Air', 'BR', '#37474f', '#4fc3f7', 'bru', 3, 'c', 1923], ['do', 'Donau Air', 'DN', '#c62828', '#ffffff', 'vie', 2, 'p', 1957],
+    ['hh', 'Huanghe Air', 'HH', '#d84315', '#ffd600', 'bjs', 3, 'c', 1955], ['ra', 'Rainier Air', 'RN', '#2e7d32', '#90caf9', 'sea', 3, 'c', 1946],
+    ['sa', 'Saguaro Air', 'SQ', '#ef6c00', '#4e342e', 'phx', 2, 'l', 1981], ['pz', 'Puszta Air', 'PZ', '#33691e', '#e53935', 'bud', 2, 'c', 1946],
+    ['vl', 'Vltava Air', 'VL', '#1565c0', '#e53935', 'prg', 2, 'c', 1923],
   ].map((r) => ({ id: r[0], name: r[1], code: r[2], color: r[3], accent: r[4], home: r[5], size: r[6], persona: r[7], founded: r[8] }));
 
   self.AB_FLEET = { TYPES, AIRLINES };
