@@ -10,7 +10,7 @@ Spelet är ett **eget spel i genren**. Riktiga städer och länder används, med
 ### Eget spel, ingen kopia
 Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Aerobiz eller andra spel i genren. Det betyder:
 - **Ingen spelvärld med figurer:** inget kontor eller flygplatshus att gå runt i, inga tecknade personer eller rollfigurer, inga minispel. Spelet är en karta, siffror och beslut.
-- **Egen form:** Airline buddy ser ut som de andra apparna (STIL.md): rent, platt, mobil först, med flikar längst ned. Ingen grafik, inga ikoner, inga ljud, texter eller menyer hämtade eller återskapade från andra spel.
+- **Egen form:** gränssnittet följer de andra apparna (STIL.md): mobil först, flikar längst ned, knappar, reglage och statistik. Bakom gränssnittet finns en egen tecknad miljö (se Grafik och stil). Ingen grafik, inga ikoner, inga ljud, texter eller menyer hämtade eller återskapade från andra spel, filmer eller serier.
 - **Egna regler och siffror:** modellerna i den här specen (efterfrågan, marknadsandelar, konkurrenternas beteende) bygger på allmänt kända samband inom transportekonomi, inte på hur något annat spel räknar.
 - **Egna namn:** inga namn på bolag, plan, personer eller händelser från andra spel.
 
@@ -119,6 +119,34 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 - **På linjen** sätter du pris per klass. Om planen på linjen saknar business säljs bara ekonomi.
 - Efterfrågan per klass kommer från efterfrågemodellen (se Klasser och säsong): affärslinjer som London–New York har många businessresenärer, charterlinjer till Mallorca nästan inga.
 - Linjedetaljen visar beläggningen per klass och föreslår om kabinen passar linjen ("Business är fullbokad varje månad – överväg fler businessplatser").
+
+## Flottförnyelse
+Plan blir sämre med åren, och nya typer blir bättre. Att byta i rätt tid är ett av de viktigaste besluten.
+
+### Vad som händer när ett plan åldras
+- **Skick** sjunker med ålder och flygtimmar, snabbare med lågt underhåll (se Satsningar).
+- **Underhållskostnaden** stiger med åldern: ungefär oförändrad de första 10 åren, sedan allt brantare. Stora översyner (var 6:e–8:e år) kostar mycket och tar planet ur trafik 1–2 månader.
+- **Bränsle:** varje ny generation drar ungefär 15–25 % mindre per säte än den förra, och tekniken förbättras med ca 1 % om året. Ett 25 år gammalt plan kan alltså dra 30–40 % mer per säte än ett nytt. När bränslepriset stiger (oljekriserna) blir skillnaden avgörande.
+- **Resenärerna** föredrar nyare plan: gamla plan sänker komforten och attraktionen något.
+- **Andrahandsvärdet** sjunker varje år. Säljer man i tid får man mer tillbaka.
+- **Reservdelar:** när tillverkaren slutar bygga en typ blir delarna dyrare efter några år.
+- **Bullerregler:** i vissa epoker förbjuds de äldsta och mest bullriga jetplanen på många flygplatser (stiliserat efter verkligheten, t.ex. kring 1990-talet och 2000-talet). Spelet varnar flera år i förväg.
+- Ett plan får flyga hur länge som helst, men blir till slut så dyrt att det inte lönar sig.
+
+### Hjälp att välja
+- **Jämför typer:** i **Skaffa plan** och i planets detalj kan du jämföra ditt gamla plan med en ny typ på samma linje: bränsle, underhåll, platser, komfort och månadskostnad, och hur många år det tar innan bytet har betalat sig.
+- **Råd i rapporten:** "6 plan är över 20 år och kostar 35 % mer per säte än nya – byte betalar sig på ca 4 år" eller "Bullerregler från 1995 stoppar 3 av dina plan i London".
+- **Flottplan** under **Flotta:** en tidslinje med planens ålder, beställda plan och när de levereras, så att man ser när förnyelsen behövs.
+
+### Byta ut ett plan
+1. **Beställ** ett nytt plan (eller köp begagnat, eller leasa). Nya plan har leveranstid, så man måste planera 1–3 år i förväg. Det finns ofta kö när en populär typ är ny.
+2. **Välj vilket plan det ersätter.** När det nya levereras tar det automatiskt över det gamlas linjer och tider.
+3. **Det gamla** säljs på begagnatmarknaden, lämnas tillbaka (om det är leasat), flyttas till en annan linje eller skrotas. Du väljer vid beställningen eller när det levereras.
+4. **Inbyte:** tillverkaren kan erbjuda att ta det gamla planet i inbyte vid en större beställning, till ett lägre men säkert pris.
+5. **Flottrabatt:** stora beställningar av samma typ ger rabatt, och en enda typ sänker kostnaderna (se Affärsmodell och lågpris).
+
+### Konkurrenterna
+Konkurrenterna åldras och förnyar på samma sätt. Bolag som väntar för länge får höga kostnader, och det är ett av sätten de kan hamna i kris och bli möjliga att köpa.
 
 ## Städer och karta
 - **Hela världen från start:** ca 200 städer i alla världsdelar (`data/cities.js`).
@@ -419,13 +447,42 @@ Visas som en ruta.
 - **Scenarier** (senare): t.ex. "Starta 1985 och slå ut det nationella bolaget före 1995".
 - **Poäng** för topplista lokalt: bolagets värde vid ett valt slutår.
 
+## Grafik och stil
+Spelet ska vara snyggt och kännas levande, inte bara siffror.
+
+### Stil
+- **Tecknad stil inspirerad av anime i allmänhet:** klara färger, mjuka toningar i himlen, tydliga konturer och cel-skuggning (plana skuggytor). Egen stil, ingen kopia av en viss ateljé, film, serie eller person.
+- **Allt ritas i koden** som SVG (och canvas där det behövs för prestanda). Inga bildfiler, inga bibliotek, inget hämtat. Det gör att allt fungerar offline och anpassar sig till skärmen.
+- **Inga figurer:** inga personer eller rollfigurer (se Eget spel, ingen kopia). Miljön är städer, himmel, flygplatser och plan.
+- Ett realistiskt mål är en tecknad, illustrativ stil med enkla former och fina färger. Detaljerade handritade bilder går inte att få fram utan bildfiler.
+
+### Utsikten från navet
+- Bakom gränssnittet syns **utsikten från ditt kontor på navet**: ett stort fönster mot flygfältet med staden i bakgrunden.
+- **Platsen syns:** stadssiluetten ritas efter stad eller region, med kända byggnadsformer som klocktorn, kupoler, skyskrapor, berg, hav eller öken, så att det är tydligt om man är i London, New York, Tokyo eller Dubai. Städer utan egen siluett får en siluett efter region och storlek.
+- **Årstiden syns:** månaden i spelet styr utsikten. Vinter med snö och tidigt mörker, vår med ljusgrönt, sommar med lång ljus kväll, höst med orange träd och regn. Södra halvklotet har omvända årstider, och tropiska städer har regnperiod och torrperiod i stället.
+- **Tiden på dygnet** och **vädret** varierar mellan månaderna (gryning, dag, skymning, natt, moln, regn, dimma, snö). Ett askmoln eller en storm i en händelse syns i fönstret.
+- **Epoken syns:** flygplatsen och planen utanför ser ut som på 60-talet i början och moderniseras med åren. Byggs navet ut växer terminalen.
+- **Dina plan** står utanför i bolagets färger, och ett av dem lyfter eller landar då och då.
+- **Byter man nav** i navväljaren byts utsikten.
+- Utsikten ligger tonad bakom korten så att text och siffror alltid går att läsa. Inställningen **Minska rörelse** (och systemets `prefers-reduced-motion`) stoppar animationerna. Mörkt tema ger kvälls- eller nattutsikt.
+
+### Kartan
+- Världskartan i samma tecknade stil: hav med mjuk toning, land i dämpade färger, städer som prickar, linjer som bågar och små plan i bolagets färger som rör sig längs dem.
+- Dag och natt syns som en mjuk skugga över jorden, och årstiden som snö på de nordliga delarna på vintern.
+
+### Gränssnittet
+- Knappar, reglage, kort och statistik som i de andra apparna, med lätt genomskinliga kort ovanpå utsikten.
+- Grafer och siffror i bolagets färg.
+
 ## Skärmar (bara mobil, 390 px)
 Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställningar**. Överst alltid: datum (månad och år), kassa och knappen **Spela månad**.
 
-- **Karta:** städer och linjer. Tryck på en stad för att se underlaget, vilka som flyger därifrån och knappen **Öppna linje**.
+- **Navvyn (startvyn i spelet):** du arbetar från ett nav i taget. Överst väljer du nav (eller *Alla*). Bakom syns utsikten från navet (se Grafik och stil).
+- **Karta / Lista:** en knapp växlar mellan kartan och en lista över navets linjer. Kartan visar linjerna ut från navet som en stjärna och konkurrenternas linjer tunnare. Listan visar samma linjer med beläggning, resultat och marknadsandel, sorterbar.
+- Tryck på en stad (på kartan eller i listan) för att se underlaget, vilka som flyger dit och knappen **Öppna linje**.
 - **Öppna linje** (lager): välj motstad, plan och turer per vecka. Spelet visar underlaget, konkurrenterna, ett förslag på pris, beräknad beläggning och vinst innan du bekräftar.
 - **Linjer:** lista med beläggning, resultat och marknadsandel. Tryck för detalj: konkurrenter på linjen, pris, turer och förslag.
-- **Flotta:** dina plan med ålder, skick och linje, och **Skaffa plan** (nya, begagnade och leasing som finns det året).
+- **Flotta:** dina plan med silhuett, ålder, skick och linje, **Skaffa plan** (nya, begagnade och leasing som finns det året), **Flottplan** (tidslinje över ålder och leveranser) och **Plantyper** (jämför, byt namn).
 - **Bolaget:** kassa, lån, satsningar, säkerhet, rapporter, marknadsandelar, konkurrenter och milstolpar.
 - **Startsidan:** de tre sparplatserna (se Data och sparning). Visas när appen öppnas och via **Byt spel** under Inställningar.
 - **Inställningar:** Allmänt (språk, valuta, tema, automatiskt läge), Data (backup, återställning, Radera all data), Hjälp, Alla mina appar.
@@ -445,7 +502,7 @@ Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task bu
 ### Backup och återställning
 Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - **Spara backup-fil** av **en plats** (`airline-buddy-<bolag>-ÅÅÅÅ-MM-DD.json`) eller **alla tre** (`airline-buddy-ÅÅÅÅ-MM-DD.json`).
-- **Okrypterad:** filen är vanlig text (JSON) med kuvertet `{app, format, exported, data}`. Spelet innehåller ingen personlig data, så kryptering behövs inte, och det blir enklare: inget lösenord att hålla reda på. Det är en avvikelse från STANDARD 5 och kräver ett undantag där (se Öppna frågor).
+- **Okrypterad:** filen är vanlig text (JSON) med kuvertet `{app, format, exported, data}`. Spelet innehåller ingen personlig data, så kryptering behövs inte, och det blir enklare: inget lösenord att hålla reda på. Undantag U7 i STANDARD.md (godkänt 2026-12-18, bara den här appen).
 - **Läs in backup-fil** och **Klistra in text:** välj vilken plats den ska läsas in till. Filen kontrolleras (`validate()`, högst 8 MB, strikt UTF-8, alla tal inom rimliga gränser) och en sammanfattning visas före bekräftelse. Ersätter bara den valda platsen. **Ångra** i snackbar. Fel ändrar inget.
 - Eftersom filen är okrypterad kan den ändras för hand. Det är tillåtet (det är ditt spel), men `validate()` ser till att en ändrad fil aldrig kan krascha appen.
 - **Påminnelse** om backup (vecka, månad eller av).
@@ -466,6 +523,3 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 4. **Senare:** två byten, nya bolag och lågpris, scenarier, frakt.
 
 Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi och business finns med redan i 0.1. Balanstesterna (`tools/balance.mjs`) byggs samtidigt som konkurrenterna i 0.1.
-
-## Öppna frågor
-1. **Okrypterad backup:** STANDARD 5 kräver att backup-filer alltid är krypterade. Godkänner du ett undantag för Airline buddy (spelet har ingen personlig data)? Då lägger jag in det i `STANDARD.md`.
