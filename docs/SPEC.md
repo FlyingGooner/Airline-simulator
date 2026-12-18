@@ -42,7 +42,8 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Kabin:** hur planets platser är fördelade på klasser (ekonomi, första klass, business från 1979, premium ekonomi från 1992). Du väljer själv per plan, även bara ekonomi.
 - **Inga slottider:** spelaren behöver aldrig boka start- och landningstider eller gater. Trängsel på stora flygplatser syns bara som lite högre avgifter.
 - **Rykte:** 0–100. Vägs ihop av service, punktlighet, säkerhet och plantypernas ålder (se Satsningar).
-- **Kännedom:** hur välkänt bolaget är i varje land, 0–100 %. Styrs av marknadsföring och hur mycket du flyger där.
+- **Kännedom:** hur välkänt bolaget är i varje land, 0–100 %. Styrs av marknadsföring och hur mycket du flyger där. Att känna till ett bolag är inte samma sak som att föredra det.
+- **Lojalitet:** hur mycket resenärerna i en stad föredrar ett visst bolag, 0–100, separat för affärs- och fritidsresenärer (se Lojalitet och kampanjer).
 
 ## Tid och tempo
 **En tur är en månad.**
@@ -262,11 +263,67 @@ Räknas per marknad och månad i `sim.js`, med enhetstester.
    - restid (jet slår propeller, direktflyg slår byten, se Nav och byten),
    - komfort och planens ålder,
    - rykte och kännedom i städernas länder,
+   - lojalitet i städerna (se Lojalitet och kampanjer),
    - hemmafördel (bolagets bas i någon av städerna).
 3. **Andel:** varje bolags del är dess attraktion delad med summan av allas (logit-fördelning, samma metod som används inom transportekonomi). Ett bolag kan aldrig flyga fler än antalet platser. Passagerare som inte får plats går till nästa bolag eller stannar hemma.
 4. Det ska alltid synas **varför** man vinner eller förlorar: "Konkurrenten har 14 turer/vecka mot dina 4", "Ditt pris är 30 % över snittet", "Dina plan är 22 år gamla".
 
 Marknadsandel visas per linje, per land, per världsdel och totalt.
+
+## Konkurrenterna på din linje
+Innan och efter att du öppnar en linje ska du kunna se exakt vad du konkurrerar mot.
+
+**Linjedetaljen** (och förhandsvisningen i **Öppna linje**) visar för varje bolag på samma stadspar, även bytesresor via deras nav:
+- **per klass:** pris, uppskattad beläggning och om klassen finns,
+- turer per vecka och avgångsflygplats (Heathrow eller Luton gör skillnad),
+- plantyp, planets ålder och kabin (tät eller rymlig),
+- **standard:** servicenivå och komfort som en stjärnskala per klass,
+- rykte och lojalitet i städerna,
+- uppskattad marknadsandel och hur den ändrats senaste månaderna.
+
+**Jämförelsen** ställer dig mot varje konkurrent i samma klass och visar var du vinner eller förlorar, t.ex.:
+- "Ekonomi: ditt pris 1 290 kr, Nordstjärnan 1 150 kr. Du har bättre standard (4 mot 3 stjärnor) men lägre lojalitet i Stockholm (12 mot 55)."
+- "Business: bara du säljer business på linjen."
+
+**Tre sätt att vinna resenärer** från ett bolag med samma klass på samma linje, och de går att kombinera:
+1. **Lägre pris.**
+2. **Högre standard:** bättre service, nyare plan, rymligare kabin, fler turer eller bättre flygplats.
+3. **Marknadsföring och kampanjer:** högre kännedom och lojalitet (se nedan).
+
+Spelet räknar ut vad som ger mest för pengarna och visar ett förslag ("Sänk ekonomipriset 8 % eller höj servicen ett steg för att nå samma beläggning som Nordstjärnan").
+
+**På kartan** kan man slå på konkurrenternas linjer, för ett bolag i taget eller alla, och trycka på en linje för att se vem som flyger den.
+
+## Lojalitet och kampanjer
+Resenärer väljer inte bara efter pris. Den som flugit med ett bolag och varit nöjd väljer det gärna igen.
+
+### Hur lojaliteten fungerar
+- **Lojalitet** räknas per stad och bolag, 0–100, med ett värde för affärsresenärer och ett för fritidsresenärer.
+- **Den växer** när resenärer från staden flyger med dig och är nöjda. Nöjdheten beror på service, punktlighet, komfort, planets ålder och om priset kändes rimligt. Ju fler från staden som flyger med dig, desto snabbare växer den.
+- **Den sjunker** sakta av sig själv (resenärer glömmer) och snabbt vid dåliga upplevelser: förseningar, inställda flygningar, strejker, olyckor, sänkt service eller kraftiga prishöjningar.
+- **Effekt:** lojala resenärer stannar kvar även om en konkurrent är lite billigare. Affärsresenärer kan betala upp till ca 15–25 % mer för sitt bolag, fritidsresenärer bara några procent. I beräkningen är lojaliteten en del av attraktionen (se Marknadsandelar).
+- **Nav och många destinationer** ger högre lojalitet, eftersom ett bolag som flyger överallt från staden är mer användbart.
+- **Etablerade bolag** börjar med hög lojalitet i sina hemstäder. Att bryta den tar tid, och det är därför ett nytt bolag ofta måste vara billigare eller bättre i början.
+
+### Kampanjer
+Under **Bolaget → Satsningar → Kampanjer**, eller direkt från en linje:
+- **Introduktionspris:** rabatt på en linje eller klass under en period, t.ex. **50 % första året**. Ger många nya resenärer som provar dig. De som blir nöjda bygger lojalitet som finns kvar när rabatten tar slut.
+  - Kostar intäkter under perioden. Spelet visar uppskattad kostnad och hur mycket lojalitet den kan ge.
+  - När rabatten tar slut sjunker beläggningen en del: resenärer som bara kom för priset försvinner. En gradvis höjning ("rabatten minskar varje kvartal") ger mindre tapp än en plötslig.
+  - Före avregleringen begränsar prisbandet hur stor rabatten får vara, så då är reklam och standard viktigare.
+- **Reklamkampanj** för en stad, ett land eller en linje: höjer kännedomen snabbt.
+- **Öppningskampanj:** reklam och introduktionspris samtidigt när en linje öppnas, så att den fylls snabbare.
+- **Konkurrenterna svarar:** ett stort introduktionspris på deras bästa linje kan få dem att sänka priset eller starta en egen kampanj (se Sätta press på konkurrenter).
+
+### Bonusprogram (från ca 1981)
+- Du kan starta ett **bonusprogram**: resenärer samlar poäng och får resor och förmåner.
+- **Kostar** några procent av intäkterna (resorna som delas ut och administrationen).
+- **Ger:** högre lojalitet, särskilt hos affärsresenärer, och starkare ju fler destinationer du har. Nivåer (t.ex. silver och guld) ger mest lojalitet hos dem som flyger ofta.
+- Konkurrenterna startar egna program, och efter en tid har nästan alla stora bolag ett. Den som saknar program tappar affärsresenärer.
+
+### Det här visas
+- **Bolaget → Lojalitet:** din lojalitet per stad jämfört med konkurrenterna, och vad som höjt eller sänkt den.
+- Linjedetaljen och rapporterna visar lojaliteten i linjens städer.
 
 ## Nav och byten
 Du väljer själv vilka flygplatser som blir nav, **vilken flygplats som helst**, även små som Luton, Stansted eller Västerås. Ett nav kostar, men gör att du kan sälja resor mellan städer som du inte flyger direkt emellan.
@@ -579,7 +636,7 @@ Gemensamt för alla fyra:
 ### Marknadsföring
 - En grundbudget för hela bolaget och **kampanjer** för ett land, en världsdel eller en ny linje under 1–6 månader.
 - **Ger:** högre kännedom. Ett nytt bolag eller ett bolag som just kommit till ett land är okänt, och okända bolag väljs mer sällan även om priset är bra. Kännedomen sjunker sakta om man slutar annonsera.
-- Kampanj vid öppning av en ny linje gör att den fylls snabbare.
+- Kampanjer (introduktionspris, reklam och öppningskampanjer) beskrivs i Lojalitet och kampanjer.
 
 ### Underhåll
 - Hur ofta och noggrant planen ses över.
@@ -709,7 +766,7 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte och kännedom, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
+1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
 2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
-3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, säsongslinjer, press, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
+3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
