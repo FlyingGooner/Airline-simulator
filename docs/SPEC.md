@@ -294,6 +294,43 @@ Spelet räknar ut vad som ger mest för pengarna och visar ett förslag ("Sänk 
 
 **På kartan** kan man slå på konkurrenternas linjer, för ett bolag i taget eller alla, och trycka på en linje för att se vem som flyger den.
 
+## Flygplatsstatistik och nya linjer
+Underlaget ska gå att utforska innan man satsar: vilka som reser från en flygplats, vart, med vem, och var det finns resenärer som ingen tar hand om.
+
+### Flygplatsens statistik
+Tryck på en flygplats (på kartan, i listan eller i en linje) för att öppna dess sida:
+- **Resenärer** per månad och år, alla bolag, med graf över tid och tillväxt.
+- **Största resmål:** de 20 städer flest reser till, med antal resenärer, vilka bolag som flyger dit och om det finns direktflyg.
+- **Bolagen på flygplatsen:** marknadsandel per bolag (din andel markerad), antal avgångar och plan baserade där.
+- **Resenärerna:** andel affärs- och fritidsresenärer, säsongskurva per månad, upptagningsområde och vilka andra flygplatser som konkurrerar om samma resenärer.
+- **Flygplatsen:** storlek, banlängd (största plantyp som kan landa), avgifter, trängsel och planerad utbyggnad.
+- **Din närvaro:** dina linjer, bas eller nav, lojalitet och kännedom i staden.
+
+### Utforska nya linjer
+Läget **Utforska** på kartan och i listan, från valfri flygplats (förval: navet du står på):
+- **Kartan** färgar möjliga resmål efter underlag: starkare färg = fler resenärer. Resmål utom räckvidd för dina plantyper eller med för kort bana visas gråa.
+- **Listan** visar möjliga linjer sorterade på uppskattad vinst, underlag, konkurrens eller avstånd, och kan filtreras på:
+  - världsdel och avstånd,
+  - *ingen konkurrens* eller *bara en konkurrent*,
+  - *mycket affärsresor* eller *mycket fritidsresor*,
+  - *säsong* (sommar- och vinterresmål),
+  - *passar planet* (välj en av dina plantyper eller ett plan du funderar på att köpa).
+
+**Kundunderlaget för en möjlig linje** (tryck på ett resmål):
+- **Total efterfrågan** mellan städerna per månad, uppdelad på ekonomi, business och första klass och på affärs- och fritidsresenärer.
+- **Utbud idag:** platser per vecka från alla bolag, och hur många resenärer som **inte får plats eller saknar direktflyg** (outnyttjat underlag).
+- **Prisnivå** per klass hos konkurrenterna.
+- **Säsongskurva** över året.
+- **Prognos** fem år framåt (befolkning, välstånd och epokens tillväxt), som ett intervall.
+- **Bytespotential:** hur många bytesresenärer linjen skulle ge via dina nav.
+- **Kalkyl:** välj plantyp, kabin och turer per vecka, så visas uppskattad beläggning, intäkt, kostnad och resultat per månad. Knappen **Öppna linje** tar med valen.
+
+### Hur säkra siffrorna är
+- Siffror för linjer och flygplatser där du redan flyger är **exakta**.
+- För andra visas **uppskattningar med ett intervall** (t.ex. "8 000–12 000 resenärer per månad"). Intervallet blir smalare för städer där du har kännedom och lojalitet.
+- **Marknadsundersökning** (från 0.2): för en kostnad får du exakta siffror för ett stadspar eller en flygplats i ett år framåt.
+- Konkurrenternas siffror är alltid uppskattningar utom det som syns utåt (linjer, turer, plan, priser).
+
 ## Lojalitet och kampanjer
 Resenärer väljer inte bara efter pris. Den som flugit med ett bolag och varit nöjd väljer det gärna igen.
 
@@ -729,6 +766,8 @@ Flikar längst ned: **Karta**, **Linjer**, **Flotta**, **Bolaget**, **Inställni
 - **Navvyn (startvyn i spelet):** du arbetar från ett nav i taget. Överst väljer du nav (eller *Alla*). Bakom syns utsikten från navet (se Grafik och stil).
 - **Karta / Lista:** en knapp växlar mellan kartan och en lista över navets linjer. Kartan visar linjerna ut från navet som en stjärna och konkurrenternas linjer tunnare. Listan visar samma linjer med beläggning, resultat och marknadsandel, sorterbar.
 - Tryck på en stad (på kartan eller i listan) för att se underlaget, vilka som flyger dit och knappen **Öppna linje**.
+- **Flygplats** (lager): statistik för flygplatsen, se Flygplatsstatistik och nya linjer.
+- **Utforska:** läge på kartan och i listan som visar möjliga resmål och kundunderlag.
 - **Öppna linje** (lager): välj motstad, plan och turer per vecka. Spelet visar underlaget, konkurrenterna, ett förslag på pris, beräknad beläggning och vinst innan du bekräftar.
 - **Linjer:** lista med beläggning, resultat och marknadsandel. Tryck för detalj: konkurrenter på linjen, pris, turer och förslag.
 - **Flotta:** dina plan med silhuett, ålder, skick och linje, **Skaffa plan** (nya, begagnade och leasing som finns det året), **Flottplan** (tidslinje över ålder och leveranser) och **Plantyper** (jämför, byt namn).
@@ -766,7 +805,7 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 - Svenska och engelska via `i18n.js`/`i18n-en.js`, single-HTML (`airline-buddy.html`), gemensamma filer från `template/`.
 
 ## Versioner
-1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
-2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
+1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, flygplatsstatistik, utforska nya linjer med kundunderlag och kalkyl, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
+2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
 3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
 4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
