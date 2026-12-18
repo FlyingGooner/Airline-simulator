@@ -285,19 +285,48 @@ Du har nav i New York och London och flyger Los Angeles–New York och New York�
 - **Pris:** spelet sätter priset på bytesresor automatiskt utifrån priserna på sträckorna och konkurrensen, men du kan ändra rabatten för bytesresor per nav.
 
 ### Vad ett nav kostar och ger
-**Kostar:**
-- engångskostnad att bygga ut (större i stora städer),
-- fast månadskostnad (terminal, lounge, personal),
-- högre flygplatsavgifter i stora städer,
-- mer komplicerad drift: förseningar sprider sig, och ett stort nav har lite högre kostnad per passagerare.
+Ett nav på Heathrow kostar mångdubbelt mer än ett på Skavsta, men ger fler och mer betalande resenärer. Det ska vara ett verkligt val.
 
-**Ger:**
-- bytesresor enligt ovan,
+**Kostnaderna består av:**
+- **Engångskostnad** för att bygga navet: terminalyta, lounge, bagagesystem, underhållshangar.
+- **Fast månadskostnad:** hyra, personal på marken, lounge, IT.
+- **Avgift per passagerare** som reser från flygplatsen (alla bolag betalar den, nav eller inte).
+- **Landningsavgift per start** efter planets vikt.
+- **Bytesavgift** per bytesresenär (bagage och personal för byten).
+- **Trängselpåslag** på de största flygplatserna när de är nära fulla, 0–30 %.
+
+**Ungefärliga nivåer** i fast penningvärde (USD 2020, visas i vald valuta). Egna uppskattningar som justeras i balanstesterna och per epok:
+
+| Flygplatsklass | Exempel | Nav, engångs | Nav, per månad | Avgift per resenär | Bas (utan byten) |
+|---|---|---|---|---|---|
+| Liten | Västerås, Skavsta | 1–2 milj. | 0,1 milj. | 5–8 | ca 15 % av navets kostnad |
+| Mellan | Luton, Stansted, Bromma | 4–6 milj. | 0,3 milj. | 10–15 | ca 15 % |
+| Stor | Gatwick, Arlanda, Köpenhamn | 12–20 milj. | 0,8 milj. | 18–25 | ca 15 % |
+| Mycket stor | Heathrow, JFK, Paris huvudflygplats | 35–50 milj. | 2 milj. | 35–45 + trängsel | ca 15 % |
+
+**Exempel: samma plan (180 platser) på samma linje till Barcelona, en tur om dagen:**
+
+| | Från Heathrow | Från Skavsta |
+|---|---|---|
+| Snittpris | ca 160 (många affärsresenärer, business säljs) | ca 85 (bara fritid, priskänsliga) |
+| Beläggning | ca 85 % | ca 80 % |
+| Resenärer per tur | ca 153 | ca 144 |
+| Flygplatsavgift per resenär | ca 40 | ca 6 |
+| Kvar per resenär efter avgift | ca 120 | ca 79 |
+| Konkurrens | stor: etablerade bolag med många turer | liten eller ingen |
+| Underlag för fler turer | stort: många turer per dag går att fylla | litet: 1–2 turer per dag |
+
+Heathrow ger alltså mer per resenär och kan fyllas med många fler turer, men kostar mer, kräver ett stort nav för att löna sig och har hård konkurrens. Skavsta är billigt och lugnt men har ett tak för hur mycket som går att fylla.
+
+**Vad navet ger:**
+- bytesresor (se ovan),
 - **hemmafördel** i navets stad: fler lokala resenärer väljer dig, särskilt affärsresenärer (lojalitet),
 - lägre kostnad för underhåll och besättning för planen som står där,
 - möjlighet att ha många plan stationerade.
 
-Ett nav lönar sig när många linjer går därifrån. Ett nav med två linjer kostar mer än det ger.
+**Navkalkyl:** innan du bygger ett nav visar spelet engångskostnad, månadskostnad, uppskattat antal lokala resenärer och bytesresenärer med dina nuvarande linjer, och hur många linjer navet behöver för att gå jämnt ut.
+
+Ett nav lönar sig när många linjer går därifrån. Ett nav med två linjer kostar mer än det ger, och ett nav på Heathrow behöver många fler linjer än ett på Skavsta för att bära sig.
 
 ### Regler
 - **Före avregleringen** får du bara ha nav på flygplatser i ditt hemland. Linjer till och från utlandet kräver trafikrätter.
