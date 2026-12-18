@@ -35,7 +35,8 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Marknad:** alla resande mellan två städer, oavsett bolag. Har en total efterfrågan som fördelas mellan bolagen.
 - **Plantyp:** påhittad modell från en påhittad tillverkare. Har tillgänglig från–till (år), räckvidd, platser, fart, bränsleåtgång, banlängd, komfort, pris och driftkostnad.
 - **Plan:** ett enskilt flygplan i flottan. Har typ, byggår, ägt eller leasat, skick och linje.
-- **Bas:** stad där bolaget har underhåll och personal. Plan måste utgå från en bas.
+- **Bas:** stad där bolaget har plan stationerade, underhåll och personal. Alla plan utgår från en bas. Billig att öppna.
+- **Nav (hubb):** en bas som byggts ut för byten: terminal, lounge, bagagehantering och fler anställda. Resenärer kan byta plan här. Kostar mycket men ger stora fördelar (se Nav och byten).
 - **Trafikrätt:** tillstånd att flyga en linje mellan två länder. Behövs i reglerade epoker (se Epoker).
 - **Kabin:** hur planets platser är fördelade på klasser (ekonomi, business, senare första klass).
 - **Inga slottider:** spelaren behöver aldrig boka start- och landningstider eller gater. Trängsel på stora flygplatser syns bara som lite högre avgifter.
@@ -173,7 +174,7 @@ Räknas per marknad och månad i `sim.js`, med enhetstester.
 2. **Attraktion** för varje bolag på marknaden räknas fram ur:
    - pris (viktigast för ekonomiklass),
    - turtäthet (viktigast för affärsresenärer),
-   - restid (jet slår propeller, direktflyg slår byten),
+   - restid (jet slår propeller, direktflyg slår byten, se Nav och byten),
    - komfort och planens ålder,
    - rykte,
    - hemmafördel (bolagets bas i någon av städerna).
@@ -181,6 +182,54 @@ Räknas per marknad och månad i `sim.js`, med enhetstester.
 4. Det ska alltid synas **varför** man vinner eller förlorar: "Konkurrenten har 14 turer/vecka mot dina 4", "Ditt pris är 30 % över snittet", "Dina plan är 22 år gamla".
 
 Marknadsandel visas per linje, per land, per världsdel och totalt.
+
+## Nav och byten
+Du väljer själv vilka städer som blir nav. Ett nav kostar, men gör att du kan sälja resor mellan städer som du inte flyger direkt emellan.
+
+### Exempel: Los Angeles–New York–London
+Du har nav i New York och London och flyger Los Angeles–New York och New York–London.
+- Du säljer då inte bara Los Angeles–New York och New York–London, utan även **Los Angeles–London med byte i New York**.
+- Resenärer från Los Angeles till London jämför din bytesresa med konkurrenternas direktflyg och andra bytesresor. Din resa tar längre tid, så den måste vara billigare eller ha bättre tider för att vinna.
+- Flyger du dessutom London–Stockholm, London–Paris och London–Rom blir det bytesresor från Los Angeles och New York till alla de städerna via London. Varje ny linje från ett nav ger många nya resor: med 10 linjer från ett nav finns 45 bytesresor.
+- Bytesresenärerna fyller platser som annars hade stått tomma. Det gör att även linjer med litet eget underlag kan löna sig om de matar ett nav.
+
+### Hur bytesresor räknas
+- **Bara via dina nav** och **högst ett byte**. Det håller beräkningen snabb och är lätt att förstå. (Två byten kanske senare.)
+- En bytesresa finns om du flyger båda sträckorna och omvägen är rimlig (högst ca 30–40 % längre än direkt). Los Angeles–New York–London är ca 15 % längre än direkt och fungerar. Stockholm–London–Helsingfors gör det inte.
+- **Restid** för bytesresan = båda flygningarna plus bytestid (ca 1–2 timmar beroende på navets storlek). Resenärerna drar av för bytet, och affärsresenärer drar av mer.
+- Bytesresorna tävlar om resenärerna på samma sätt som direktflygen (se Marknadsandelar).
+- **Platser:** bytesresenärer och lokala resenärer delar på planets platser. Spelet prioriterar de som betalar mest per km. Rapporten visar hur många på varje linje som byter.
+- **Intäkt:** biljettpriset delas mellan sträckorna efter längd, så varje linjes resultat blir rättvist.
+- **Pris:** spelet sätter priset på bytesresor automatiskt utifrån priserna på sträckorna och konkurrensen, men du kan ändra rabatten för bytesresor per nav.
+
+### Vad ett nav kostar och ger
+**Kostar:**
+- engångskostnad att bygga ut (större i stora städer),
+- fast månadskostnad (terminal, lounge, personal),
+- högre flygplatsavgifter i stora städer,
+- mer komplicerad drift: förseningar sprider sig, och ett stort nav har lite högre kostnad per passagerare.
+
+**Ger:**
+- bytesresor enligt ovan,
+- **hemmafördel** i navets stad: fler lokala resenärer väljer dig, särskilt affärsresenärer (lojalitet),
+- lägre kostnad för underhåll och besättning för planen som står där,
+- möjlighet att ha många plan stationerade.
+
+Ett nav lönar sig när många linjer går därifrån. Ett nav med två linjer kostar mer än det ger.
+
+### Regler
+- **Före avregleringen** får du bara ha nav i ditt hemland. Linjer till och från utlandet kräver trafikrätter.
+- **Efter avregleringen** får du ha nav i hela din världsdel (t.ex. inom Europa).
+- **Inrikeslinjer i andra länder** (t.ex. Los Angeles–New York för ett europeiskt bolag) är inte tillåtna i verkligheten. I spelet krävs därför ett **dotterbolag** i landet, som du får genom att köpa ett bolag där eller starta ett nytt. Dotterbolagets nav och linjer kan bytas med dina (Los Angeles–New York med dotterbolaget, New York–London med ditt bolag).
+- Inställningen **Förenklade regler** tar bort kraven på trafikrätter och dotterbolag för den som bara vill bygga.
+
+### Konkurrenternas nav
+De etablerade bolagen har nav i sina huvudstäder från start, och de stora bolagen bygger fler med tiden. De räknar med bytesresor på samma sätt som du. Lågprisbolagen flyger oftast direkt utan nav, och det är en del av varför deras kostnader är låga.
+
+### Skärmar
+- På **kartan** visas dina nav som större prickar, och linjerna från dem som en stjärna.
+- **Bolaget → Nav och baser:** öppna bas eller nav, se kostnad, antal linjer, bytesresenärer per månad och vad navet tjänar.
+- **Linjedetaljen** visar hur många resenärer som byter och vart de ska vidare.
 
 ## Konkurrenterna
 - **Etablerade bolag:** ett nationellt bolag per större land (ca 40), påhittade namn och färger. Startar med flotta, nav i huvudstaden och linjer som motsvarar ungefär hur stora bolagen i landet var det året.
@@ -327,13 +376,12 @@ Bakåt: flikbyte = `pushState`, varje lager ett steg via `nav.js`, som i Task bu
 
 ## Versioner
 1. **0.1:** nytt spel med inställningar (startår 1960, hemmabas, valuta, startkapital), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris och turtäthet, marknadsandelar, köpa och sälja plan, månadsturer och rapporter, lån till plan och banklån, sparning.
-2. **0.2:** alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
+2. **0.2:** nav och bytesresor (ett byte), alla plantyper till 2030, begagnat och leasing, åldrande och underhåll, alla startår, trafikrätter och avreglering, ca 40 konkurrenter med personligheter.
 3. **0.3:** händelser och oljekriser, första klass, rykte, uppköp och dotterbolag, bud på ditt bolag, milstolpar, lån och konkurs, grafer.
-4. **Senare:** nav och resenärer som byter plan, nya bolag och lågpris, scenarier, frakt.
+4. **Senare:** två byten, nya bolag och lågpris, scenarier, frakt.
 
 Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi och business finns med redan i 0.1. Balanstesterna (`tools/balance.mjs`) byggs samtidigt som konkurrenterna i 0.1.
 
 ## Öppna frågor
 1. **Detaljnivå i ekonomin:** enkel (pris och turer per linje) eller detaljerad (personal, löner och service ombord)? Förslag: enkel i 0.1, service ombord i 0.3.
-2. **Byten och nav:** ska resenärer kunna byta plan på ditt nav (t.ex. Göteborg–Stockholm–New York)? Roligt men tyngre att räkna. Förslag: version 0.4.
-3. **Flera sparade spel** samtidigt, eller ett?
+2. **Flera sparade spel** samtidigt, eller ett?
