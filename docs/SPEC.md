@@ -5,13 +5,13 @@
 ## Idé
 Ett eget tycoon-spel om att driva ett flygbolag i hela världen från 1960 och framåt. Du börjar litet, med ett par begagnade propellerplan och en hemmabas. Etablerade bolag dominerar redan marknaden. Du öppnar linjer, sätter priser, konkurrerar om passagerarna och tar marknadsandelar. Över tid åldras flottan, ny teknik kommer, och du måste förnya flottan för att hänga med.
 
-Spelet är ett **eget spel i genren**. Städer, länder och verklig statistik används för realismens skull. Flygbolag, tillverkare, plantyper och händelser är påhittade. Inga varumärken, namn eller logotyper från verkliga bolag eller spel.
+Spelet är ett **eget spel i genren**. Riktiga städer och länder används, med ungefärliga siffror för realismens skull. Flygbolag, tillverkare, plantyper och händelser är påhittade. Inga varumärken, namn eller logotyper från verkliga bolag eller spel.
 
 ### Eget spel, ingen kopia
 Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Aerobiz eller andra spel i genren. Det betyder:
 - **Ingen spelvärld med figurer:** inget kontor eller flygplatshus att gå runt i, inga tecknade personer eller rollfigurer, inga minispel. Spelet är en karta, siffror och beslut.
 - **Egen form:** Airline buddy ser ut som de andra apparna (STIL.md): rent, platt, mobil först, med flikar längst ned. Ingen grafik, inga ikoner, inga ljud, texter eller menyer hämtade eller återskapade från andra spel.
-- **Egna regler och siffror:** modellerna i den här specen (efterfrågan, marknadsandelar, konkurrenternas beteende) bygger på transportekonomi och offentlig statistik, inte på hur något annat spel räknar.
+- **Egna regler och siffror:** modellerna i den här specen (efterfrågan, marknadsandelar, konkurrenternas beteende) bygger på allmänt kända samband inom transportekonomi, inte på hur något annat spel räknar.
 - **Egna namn:** inga namn på bolag, plan, personer eller händelser från andra spel.
 
 ## Mål
@@ -22,7 +22,7 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 - **Korta pass på mobilen:** fatta några beslut, spela en månad, läs rapporten.
 
 ## Icke-mål
-- Inga nätverksanrop, inget konto, ingen multiplayer, ingen synk (STANDARD 1–2). All statistik ligger i appen.
+- Inga nätverksanrop, inget konto, ingen multiplayer, ingen synk (STANDARD 1–2). Ingen extern data: inga källor hämtas eller importeras, varken av appen eller när speldatan byggs. Alla siffror är egna, avrundade uppskattningar skrivna direkt i repot.
 - Ingen flygsimulering, ingen exakt tidtabell per minut, inga enskilda passagerare som figurer.
 - Inga verkliga flygbolag, tillverkare eller plantypsnamn.
 - Inga köp eller annonser i appen.
@@ -121,7 +121,7 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 - Städerna visas efter zoom: storstäder alltid, mindre städer när man zoomar in.
 
 ## Efterfrågan och realism
-Det viktigaste i spelet: att underlaget känns rätt. Oslo–Västerås och London–Paris ska skilja sig som i verkligheten, och det ska kontrolleras med tester mot verklig statistik.
+Det viktigaste i spelet: att underlaget känns rätt. Oslo–Västerås och London–Paris ska skilja sig som i verkligheten, och det ska kontrolleras med tester.
 
 ### 1. Gravitationsmodell
 Total efterfrågan mellan två städer räknas ungefär som
@@ -151,15 +151,15 @@ Städer nära varandra delar på underlaget. Västerås ligger ca 100 km från S
 | Oslo–Stockholm | ca 1,5 miljoner | Huvudstäder, nära band |
 | Oslo–Västerås | några tusen | Liten stad, Arlanda nära, ingen naturlig efterfrågan |
 
-Siffrorna kontrolleras och förfinas när statistiken samlas in.
+Siffrorna är ungefärliga storleksordningar, inte exakta värden.
 
-### 4. Kalibrering mot verklig statistik
+### 4. Kalibrering
 Som livsmedelsdatan i Fitness buddy:
 - **Indata** i `data/indata/` (CSV): befolkning per stad och decennium, BNP per invånare per land och år, flygplatser, höghastighetståg och historiska händelser.
-- **Referenser** i `tools/data/`: verkliga passagerarsiffror för 50–100 kända stadspar under olika år (offentlig statistik från bl.a. Eurostat, amerikanska transportdepartementet och nationella luftfartsmyndigheter).
+- **Riktmärken** i `tools/data/`: ungefärlig storleksordning på resandet för 50–100 kända stadspar under olika år (som tabellen ovan), skrivna för hand som intervall.
 - **`node tools/data.mjs`** bygger `data/cities.js` och kör **kalibreringstesterna**: modellen ska hamna inom ett intervall (t.ex. faktor 1,5) från referensen för varje par, och ordningen ska stämma (London–Paris > Stockholm–Göteborg > Oslo–Västerås). Testerna körs också i `test-all`.
-- Parametrarna (α, β, avståndskurvan, K(år)) justeras tills testerna går igenom. Det gör modellen trovärdig även för par där vi saknar statistik.
-- Källorna samlas in en gång och sparas i repot. Appen hämtar aldrig något. Att hämta dem kräver att sessionens nätverk tillåter källornas webbplatser, eller att du laddar ner filerna själv.
+- Parametrarna (α, β, avståndskurvan, K(år)) justeras tills testerna går igenom. Det gör modellen trovärdig även för par som inte har något riktmärke.
+- **Ingen extern data:** inga filer laddas ner eller importeras från statistikkällor. Befolkning, välstånd, räntor och riktmärken är egna avrundade uppskattningar (t.ex. befolkning i hela 100 000-tal, välstånd i ett fåtal nivåer), skrivna direkt i `data/indata/` och `tools/data/`. Appen gör inga anrop.
 
 ### 5. Klasser och säsong
 - **Ekonomi och business** har var sin efterfrågan. Andelen affärsresenärer är högre mellan finanscentrum och lägre till turistmål.
@@ -247,7 +247,7 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
 ### Lån och räntor
 Det ska gå att låna för att växa, både till plan och till annat, mot räntor som följer verkligheten.
 
-- **Historisk ränta:** varje år har en basränta från verklig statistik (`data/indata/rates.csv`, ungefär amerikansk styrränta och bankernas utlåningsränta). Ungefärliga nivåer: 4–6 % på 60-talet, 7–10 % på 70-talet, 15–20 % i början av 80-talet, 6–9 % på 90-talet, 1–5 % på 2000- och 2010-talen. Siffrorna kontrolleras när statistiken samlas in.
+- **Historisk ränta:** varje år har en basränta (`data/indata/rates.csv`, egna avrundade värden som följer den ungefärliga historiska utvecklingen). Ungefärliga nivåer: 4–6 % på 60-talet, 7–10 % på 70-talet, 15–20 % i början av 80-talet, 6–9 % på 90-talet, 1–5 % på 2000- och 2010-talen.
 - **Din ränta** = basränta + påslag efter ditt **kreditbetyg** (AAA till CCC). Betyget beror på skuldsättning, vinst de senaste åren, kassa och bolagets storlek. Ett välskött bolag lånar billigt, ett skuldtyngt dyrt.
 - **Inflation:** räntan visas som den var (nominell), men eftersom spelet räknar i fast penningvärde krymper skulden i takt med inflationen. Därför blir lån med 18 % ränta 1981 inte orimligt dyra när inflationen samtidigt var hög, precis som i verkligheten.
 - **Lånetyper:**
@@ -309,4 +309,3 @@ Bolagets identitet (namn, kod, färger, logga, bemålning) och kabin med ekonomi
 1. **Detaljnivå i ekonomin:** enkel (pris och turer per linje) eller detaljerad (personal, löner och service ombord)? Förslag: enkel i 0.1, service ombord i 0.3.
 2. **Byten och nav:** ska resenärer kunna byta plan på ditt nav (t.ex. Göteborg–Stockholm–New York)? Roligt men tyngre att räkna. Förslag: version 0.4.
 3. **Flera sparade spel** samtidigt, eller ett?
-4. **Statistiken:** ska jag samla in den härifrån (kräver att nätverket tillåter källornas webbplatser), eller laddar du ner filerna?
