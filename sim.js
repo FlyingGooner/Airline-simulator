@@ -788,7 +788,7 @@ function entrants(g, y) {
     }
     if (!best || bestGap < 15000) continue;
     const live = Object.values(g.al).filter((a) => !a.dead).length;
-    if (live > 60) continue;
+    if (live > 90) continue;
     const name = NAME_A[Math.floor(rng(g) * NAME_A.length)] + ' ' + NAME_B[Math.floor(rng(g) * NAME_B.length)];
     if (Object.values(g.al).some((a) => a.name === name)) continue;
     const id = nid(g, 'n'), code = (name[0] + name.split(' ')[1][0] + 'XYZ'[Math.floor(rng(g) * 3)]).slice(0, 2);
