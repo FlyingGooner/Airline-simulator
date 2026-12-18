@@ -61,10 +61,10 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 ## Nytt spel och inställningar
 Att komma igång ska gå på en minut: fyra steg, med bra förval i varje.
 
-1. **Startår:** 1960, 1965 … 2010.
+1. **Startår och valuta:** startår 1960, 1965 … 2010, och valuta (förval efter språk, t.ex. SEK på svenska, GBP eller USD på engelska). Valutan kan bytas när som helst under Inställningar.
 2. **Startpaket** (se nedan): tre färdiga upplägg för olika strategier, eller *Eget* för den som vill välja allt själv.
 3. **Bolaget:** namn, kod, färger och logga (se Bolagets identitet). Ett slumpat förslag finns, så man kan trycka vidare direkt.
-4. **Svårighet och regler:** lätt, normal, svår eller expert (se Konkurrenterna), och under *Fler val*: valuta, händelser, allvarliga olyckor, konkurs och förenklade regler.
+4. **Svårighet och regler:** lätt, normal, svår eller expert (se Konkurrenterna), och under *Fler val*: händelser, allvarliga olyckor, konkurs och förenklade regler.
 
 Spelet startar sedan i januari startåret med en kort **guide** i tre steg som visar hur man öppnar sin första linje, sätter pris och spelar en månad. Guiden kan hoppas över och visas igen under Hjälp.
 
@@ -522,6 +522,36 @@ Med kampanjer och låga priser under lång tid kan du tvinga bort en konkurrent 
 - **Konkurrensmyndigheten** (från 0.3, efter avregleringen): om du är dominerande på en marknad och säljer under din egen kostnad länge för att slå ut andra kan den utreda **underprissättning**. Följden kan bli böter och krav på högre priser på linjen i ett år. Spelet varnar innan ("Du har sålt under kostnad i 10 månader med 70 % av marknaden").
 - Konkurrenterna kan använda samma strategi mot dig.
 
+### Relationer med andra bolag
+Du har en **relation** till varje bolag, från −100 (fiender) till +100 (nära partner). Den byggs av hur ni behandlar varandra, och varje val har en ekonomisk följd.
+
+**Hjälpa ett annat bolag:**
+- **Låna ut plan** när de saknar kapacitet (t.ex. efter ett tekniskt fel eller en strejk) och du har plan över. Du får hyra, men planet tjänar inte pengar åt dig under tiden och konkurrenten blir starkare. Relation ++.
+- **Ta hand om deras resenärer** vid en störning, om du flyger samma linje:
+  - *gratis platser:* kostar platser du kunnat sälja, relation +++, ditt rykte +,
+  - *till självkostnad:* nästan ingen kostnad, relation ++,
+  - *till fullt pris:* intäkt, relation +.
+- **Dela på resurser:** hyr ut plats i din terminal, underhåll av deras plan eller marktjänst på ditt nav. Ger intäkter och relation +.
+
+**Neka eller utnyttja:**
+- **Neka hjälp** när de ber om det: ingen kostnad nu, relation −.
+- **Vinna deras kunder** vid en störning: erbjud deras strandade resenärer resor med dig till rabatt och gör reklam för det. Kostar rabatten och reklamen, ger dig lojalitet och rykte, sänker deras rykte. Relation −−.
+- **Värva personal** från ett bolag i kris: billigare utbildning för dig, sämre service för dem. Relation −−.
+- **Ta deras linjer och priskrig** (se Sätta press och Utnötning): relation − för varje månad det pågår.
+
+**De ber dig om hjälp:** när ett bolag får problem kan det fråga dig, med tre alternativ som vid störningar (t.ex. A: gratis hjälp, B: hjälp mot betalning, C: nej). Kostnad, intäkt och effekt på relation och rykte visas innan du väljer.
+
+**Vad relationen påverkar:**
+- **Uppköp:** god relation höjer säljviljan och gör ett vänligt uppköp billigare. Dålig relation gör dem avvisande.
+- **Hjälp tillbaka:** bolag med god relation hjälper dig vid dina störningar och lånar ut plan. Bolag med dålig relation nekar eller passar på att vinna dina kunder.
+- **Konkurrens:** bolag med god relation undviker att starta priskrig mot dig. Fiender riktar in sig på dina linjer.
+- **Samarbeten** (från 0.3): med god relation kan ni **sälja varandras resor** (en resa med byte där ena sträckan flygs av dem), dela på intäkten och ge resenärerna fler resmål. Senare kan det bli allianser.
+- **Inga prisavtal:** spelet tillåter inte att bolag kommer överens om priser. Det är olagligt, och konkurrensmyndigheten bötfäller den som försöker (det finns inget sådant val).
+
+**Relationen ändras långsamt:** den sjunker sakta mot noll av sig själv, och bolag minns stora svek längre än små tjänster. Personligheten spelar in: aggressiva bolag glömmer svek sent, försiktiga uppskattar hjälp mer.
+
+Konkurrenterna har relationer till varandra också, och det påverkar vilka som köper och hjälper varandra.
+
 ### Konkurrentens profil
 Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle vara känt om ett verkligt bolag (årsredovisningar och tidtabeller):
 - **Flotta:** alla plan per typ, ålder och kabin, och beställda plan med leveransår.
@@ -529,7 +559,7 @@ Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle 
 - **Ekonomi:** omsättning, resultat, marginal, kassa, skulder och kreditbetyg per kvartal, och en graf över tid.
 - **Ägare:** staten, privat eller börsnoterat, och hur stor del staten äger.
 - **Personlighet:** försiktigt, aggressivt, premium eller lågpris (syns efter en tid, när man sett hur de beter sig).
-- **Mot dig:** linjer där ni konkurrerar, vem som vinner, passagerare de tappat till dig senaste året.
+- **Mot dig:** linjer där ni konkurrerar, vem som vinner, passagerare de tappat till dig senaste året, och er **relation** (se Relationer med andra bolag).
 - **Säljvilja:** en mätare från *inte till salu* till *söker köpare*, med skälen ("förlust 4 kvartal i rad", "kreditbetyg CCC", "staten äger 60 %").
 
 ### Uppköp
@@ -541,6 +571,7 @@ Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle 
 - **ägare:** statligt ägda bolag är svåra att köpa före avregleringen (bara nära konkurs). Börsbolag är lättast,
 - **personlighet:** aggressiva bolag säljer motvilligt, försiktiga lättare,
 - **tidigare bud:** ett avvisat bud gör dem mer avvisande i ett år,
+- **relation:** en god relation höjer säljviljan, sänker premien och gör att de hellre förhandlar. En dålig relation kan göra dem omöjliga att köpa utom i konkurs,
 - **konkurrensmyndigheten** (från 0.3) kan stoppa köpet om du blir för stor.
 
 **Lägga ett bud** – tre nivåer, sedan förhandling:
@@ -645,6 +676,7 @@ Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, sta
 - ingen konkurrent får plötsliga hopp när den går från förenklad till detaljerad simulering.
 
 ## Ekonomi
+- **Alla val har ekonomiska följder:** varje beslut i spelet (linjer, plan, kampanjer, satsningar, störningar, hjälp till andra bolag, uppköp) visar vad det kostar eller ger i vald valuta, och ungefärlig effekt på rykte, lojalitet och relationer, innan du bekräftar. Valutan väljs vid Nytt spel och kan bytas under Inställningar.
 - **Intäkter:** biljetter per klass, senare frakt och post.
 - **Kostnader** (verkliga nivåer per epok, i fast penningvärde):
   - bränsle, med verkligt prisförlopp (oljekriserna 1973 och 1979, låga priser på 90-talet, toppen 2008),
@@ -914,5 +946,5 @@ Kortet Data under Inställningar, enligt STANDARD 5 utom krypteringen:
 ## Versioner
 1. **0.1:** nytt spel i fyra steg med tre startpaket och guide (startår 1960), hela världen (ca 200 städer) med kalibrerad efterfrågan, 10 plantyper, flera flygplatser per stad, 10 etablerade konkurrenter med enkelt beteende, öppna och stänga linjer, pris (prisband före avregleringen) och turtäthet, nyttjandegrad, marknadsandelar, rykte, kännedom och lojalitet, konkurrenterna på din linje per klass, flygplatsstatistik, utforska nya linjer med kundunderlag och kalkyl, kampanjer med introduktionspris, kabin med första klass och ekonomi (business från 1979), köpa och sälja plan, satsningar på service, marknadsföring, underhåll och personal, månadsturer och framspolning (till 5 år eller datum), rapporter, lån till plan, banklån och konkurs, tre sparplatser, backup, sparning, bolagets identitet. Balanstesterna byggs samtidigt.
 2. **0.2:** nav och bytesresor (ett byte), åldrande och flottförnyelse, säkerhet med tillbud och olyckor, beslut vid störningar med tre alternativ och standardval, strejker och flygförbud, alla plantyper till 2030, begagnat (begränsat utbud) och leasing, tillverkarnas leveranskö och presenterade plantyper, alla startår, marknadsundersökningar, trafikrätter och avreglering, ca 40 konkurrenter med personligheter, automatik.
-3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press och utnötning med uthållighet, underprissättning, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
-4. **Senare:** två byten, nya bolag och lågpris, allianser, scenarier, frakt.
+3. **0.3:** händelser och oljekriser, bränslesäkring, premium ekonomi, bonusprogram, säsongslinjer, press och utnötning med uthållighet, relationer med andra bolag, underprissättning, konkurrentprofiler, uppköp med tre budnivåer och förhandling, köpa delar, dotterbolag, bud på ditt bolag, konkurrensmyndighet, milstolpar, grafer.
+4. **Senare:** allianser och samarbeten, två byten, nya bolag och lågpris, allianser, scenarier, frakt.
