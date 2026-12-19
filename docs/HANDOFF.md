@@ -120,3 +120,10 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
 - Linjechefens belastning är arbete, inte antal linjer (`routeWork`/`lineWork`/`lineReach` i `sim.js`): linje utan konkurrens 0,3, med konkurrens 1–1,5. Över 2 hinner hen bara en del av linjerna varje månad (`lineReach`), humöret sjunker och sjukskrivning blir möjlig. Kvaliteten sänks inte längre per extra linje. Hubbchefens fördelning och nedskärning går efter belastning.
 - Pension sprids över året (`retireMonth`), så att gamla sparfiler med äldre chefer inte tappar alla samma december. Kortet visar pensionsmånad.
 - Kvarvarande texter om beröm/varning/bekväm borttagna.
+
+## 0.2.31 (2026-12-19)
+- **Flotta:** en rad per plantyp (antal, ålder och skick som intervall, slitna/lediga/på väg); tryck för att se planen (`S.fleetOpen`).
+- **Köp nytt plan:** "Kan ersätta N äldre plan" per typ (`replaceable()`: plan på linje, ≥15 år, skick < 70 % eller typen tillverkas inte, och typen är deras ersättare). I formuläret: Ersätt och sälj (förval) / Ersätt, behåll / Bara köpa (`orderReplacements()`, flaggan `rs` = planRow[16]).
+- **Dotterbolag:** vd (`al.ceo`, `subCandidates`/`hireSubCeo`, `subSkill` styr AI-skickligheten med startsträcka) och driftsätt `al.sm` Växa/Balans/Ta ut vinst (`SUB_MODES`: utdelning, utbyggnad, nedläggning). Kortet öppnas direkt efter köp som dotterbolag. Vd:n går i pension (nyhet `subceo`).
+- **Balans:** underhåll stiger snabbt efter 25 år (`ageF` + 0,012·(ålder−25)²) och bränslet 0,4 %/år efter 10 år. AI-marginalen 1980–2000 hamnar på 3–8 % (förut 8–13 %). Nya bolag startar mer sällan när branschens marginal är under 3 %, men antalet når ändå ~90 runt 2010 och marginalen ~2 % (rimligt för flygbranschen).
+- **Balansboten** (`tools/balance.mjs`) går i konkurs i alla 12 spel – den bygger ut utan lönsamhetskrav och anställer inga chefer. Se den ogranskade patchen. Lång körning med hubbchef + linjechefer (long4.mjs i scratchpad): vinst 85 mn mot 43 mn utan chefer – cheferna lönar sig när de sköter linjerna.

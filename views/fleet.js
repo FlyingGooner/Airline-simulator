@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps } from '../sim.js';
+import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
@@ -51,17 +51,29 @@ export function render() {
     return out;
   }
   out.push(seg('fsort', [['type', 'Typ'], ['cond', 'Skick'], ['age', 'Ålder']], sort));
-  if (sort !== 'type') {
-    const live = P.fleet.filter((p) => !(p.del > g.m)), coming = P.fleet.filter((p) => p.del > g.m);
-    live.sort(sort === 'cond' ? (a, b) => a.cond - b.cond || a.built - b.built : (a, b) => a.built - b.built || a.cond - b.cond);
-    out.push(card('', el('p', { class: 'muted', text: sort === 'cond' ? 'Sämst skick först.' : 'Äldst först.' }), el('ul', { class: 'rows' }, live.concat(coming).map((p) => row(p, true)))));
-    return out;
-  }
+  // en rad per plantyp (användaren 2026-12-19): antal, ålder och skick som intervall; tryck för att se planen
   const groups = {};
   for (const p of P.fleet) (groups[p.t] = groups[p.t] || []).push(p);
-  for (const [tid, list] of Object.entries(groups)) {
-    out.push(card('', el('div', { class: 'type-head' }, planeIcon(W.types[tid]), el('div', {}, el('h2', { 'data-no-tr': '', text: typeName(tid) }), el('p', { class: 'muted', text: list.length + ' st · ' + SIZE[W.types[tid].size] }))),
-      el('ul', { class: 'rows' }, list.map((p) => row(p, false)))));
+  const byPlane = sort === 'cond' ? (a, b) => (a.del > g.m) - (b.del > g.m) || a.cond - b.cond || a.built - b.built : (a, b) => (a.del > g.m) - (b.del > g.m) || a.built - b.built || a.cond - b.cond;
+  const live = (l) => l.filter((p) => !(p.del > g.m));
+  const gs = Object.entries(groups).map(([tid, list]) => ({ tid, list: list.sort(byPlane), live: live(list) }));
+  const minC = (x) => (x.live.length ? Math.min(...x.live.map((p) => p.cond)) : 2), maxA = (x) => (x.live.length ? Math.max(...x.live.map(age)) : -1);
+  if (sort === 'cond') gs.sort((a, b) => minC(a) - minC(b)); else if (sort === 'age') gs.sort((a, b) => maxA(b) - maxA(a));
+  const open = S.fleetOpen || (S.fleetOpen = []), span = (lo, hi, f) => (lo === hi ? f(lo) : f(lo) + '–' + f(hi));
+  for (const x of gs) {
+    const t = W.types[x.tid], L = x.live, isOpen = open.includes(x.tid);
+    const worn = L.filter((p) => age(p) >= 22 || p.cond < 0.6).length, coming = x.list.length - L.length, free = L.filter((p) => !p.r).length;
+    const ages = L.map(age), conds = L.map((p) => p.cond);
+    const info = L.length ? span(Math.min(...ages), Math.max(...ages), String) + ' år · skick ' + span(Math.min(...conds), Math.max(...conds), (v) => pct(v).replace(' %', '')) + ' %' : '';
+    const flags = [worn ? worn + (worn === 1 ? ' slitet' : ' slitna') : null, free ? free + (free === 1 ? ' ledigt' : ' lediga') : null, coming ? coming + ' levereras' : null].filter(Boolean).join(' · ');
+    out.push(card('', el('button', { type: 'button', class: 'type-head type-toggle', 'data-act': 'ftype', 'data-id': x.tid, 'aria-expanded': isOpen ? 'true' : 'false' },
+      planeIcon(t),
+      el('div', { class: 'row-main' }, el('h2', { 'data-no-tr': '', text: typeName(x.tid) }),
+        el('p', { class: 'muted', text: x.list.length + ' st · ' + SIZE[t.size] }),
+        info ? el('p', { class: worn ? 'neg' : 'muted', text: info }) : null,
+        flags ? el('p', { class: 'muted', text: flags }) : null),
+      el('span', { class: 'chev', 'aria-hidden': 'true', text: isOpen ? '▾' : '›' })),
+      isOpen ? el('ul', { class: 'rows' }, x.list.map((p) => row(p, false))) : null));
   }
   return out;
 }
@@ -89,25 +101,37 @@ function buySheet(sh) {
       planeIcon(t), el('span', { class: 'row-main' }, el('b', {}, el('span', { 'data-no-tr': '', text: typeName(t.id) }), t.from >= y - 1 ? el('span', { class: 'tag-new', text: 'Nyhet' }) : null),
         el('small', { text: t.seats + ' platser · ' + int(t.range) + ' km · ' + SIZE[t.size] }),
         el('small', { text: 'bränsle ' + fuelSeat(t, y) + ' per plats och timme · ' + money(newPlanePrice(t)) }),
+        replaceable(g, P, t).length ? el('small', { class: 'repl-hint', text: `Kan ersätta ${replaceable(g, P, t).length} äldre plan` }) : null,
         el('span', { class: 'afford ' + afford(t)[0], text: afford(t)[1] })))))),
       el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' })));
     return out;
   }
-  const t = W.types[sh.t];
+  const t = W.types[sh.t], cand = replaceable(g, P, t);
+  // ersätta äldre plan (användaren 2026-12-19): förval ersätt och sälj, alla som typen kan ersätta
+  if (!cand.length) sh.rep = 'no'; else if (!sh.rep) { sh.rep = 'sell'; sh.n = cand.length; }
+  const repl = sh.rep !== 'no';
+  if (repl) sh.n = Math.min(sh.n || cand.length, cand.length);
   sh.n = sh.n || 1; sh.preset = sh.preset || 'std'; sh.pay = sh.pay || 'loan';
+  const nOpts = repl ? [...new Set([1, 2, 3, 5, cand.length].filter((v) => v <= cand.length))].sort((a, b) => a - b).map((v) => [String(v), v === cand.length && v > 1 ? 'Alla ' + v : String(v)]) : [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']];
+  const ageOf = (p) => Math.round((g.m - p.built) / 12), where = (p) => { const r = p.r && P.routes.find((x) => x.id === p.r); return r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : 'ledigt'; };
   const price = newPlanePrice(t, sh.n) * sh.n, down = sh.pay === 'loan' ? price * 0.2 : price, cab = cabinSeats(t, sh.preset, y);
   out.push(el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h3', { 'data-no-tr': '', text: typeName(t.id) }), el('p', { class: 'muted', text: 'Tillverkas till ' + t.to + ' · bana ' + int(t.runway) + ' m · ' + int(t.speed) + ' km/h' }))),
     launchCard(t),
-    el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']], String(sh.n)),
-    el('h3', { class: 'sub-h', text: 'Kabin' }), seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
-    el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : cab.W ? ' (PE = premium ekonomi)' : '') }),
+    cand.length ? el('h3', { class: 'sub-h', text: 'Ersätta äldre plan' }) : null,
+    cand.length ? seg('brep', [['sell', 'Ersätt och sälj'], ['keep', 'Ersätt, behåll'], ['no', 'Bara köpa']], sh.rep) : null,
+    cand.length ? el('p', { class: 'muted', text: sh.rep === 'sell' ? 'De nya planen tar över de gamlas linjer när de levereras, och de gamla säljs direkt.' : sh.rep === 'keep' ? 'De nya planen tar över de gamlas linjer när de levereras. De gamla blir lediga under Flotta.' : 'Nya plan utan linje. De står lediga när de levereras.' }) : null,
+    repl ? el('ul', { class: 'rows' }, cand.slice(0, sh.n).map((p) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' },
+      el('b', { 'data-no-tr': p.r ? '' : null, text: where(p) }), el('small', { text: typeName(p.t) + ' · ' + ageOf(p) + ' år · skick ' + pct(p.cond) })))))) : null,
+    el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', nOpts, String(sh.n)),
+    repl ? el('p', { class: 'muted', text: 'Samma kabin som de gamla planen.' }) : el('h3', { class: 'sub-h', text: 'Kabin' }), repl ? null : seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
+    repl ? null : el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : cab.W ? ' (PE = premium ekonomi)' : '') }),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], sh.pay),
     sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Avtal', '8 år'), kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')) :
     el('div', { class: 'est' }, kv('Pris', money(price)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
     !credit && sh.pay !== 'cash' ? el('p', { class: 'pay-msg neg', text: 'Banken lånar inte ut och ingen leasar till er med kreditbetyg CCC. Bara kontant.' }) : null,
     payBox(P, sh.pay === 'lease' ? 0 : down, sh.pay === 'lease' ? leaseFee(t, sh.n, y) * sh.n : sh.pay === 'loan' ? Math.round((price - down) * (Math.max(-3, loanRate(g, P, 'plane') - inflation(y)) / 1200 + 1 / 180)) : 0),
     el('p', { class: 'muted', text: sh.pay === 'lease' ? 'Leasing: ingen skuld och inget värde i bolaget. Hyran går som en kostnad varje månad. Kan lämnas tillbaka i förtid mot tre månaders hyra.' : sh.pay === 'loan' ? 'Lån: planet blir ditt, men skulden och räntan tynger kassan i 15 år.' : 'Kontant: billigast i längden men tar mycket av kassan.' }),
-    el('div', { class: 'dlg-actions' }, btn('Köp', 'buyok', { class: 'btn primary' }), btn('Tillbaka', 'pickt', { class: 'btn', 'data-id': '' })));
+    el('div', { class: 'dlg-actions' }, btn(repl ? `Beställ ${sh.n} ersättare` : 'Köp', 'buyok', { class: 'btn primary' }), btn('Tillbaka', 'pickt', { class: 'btn', 'data-id': '' })));
   return out;
 }
 const fuelSeat = (t, y) => money(t.burn * fuelPrice(y) / t.seats, { exact: true });
@@ -196,6 +220,7 @@ export const ACTS = {
   swapq: (t, c) => { S.sheet = { kind: 'swapq' }; c.render(); },
   swapok: (t, c) => { const res = doSwaps(S.g, me()); S.sheet = null; c.persist(); c.render(); c.toast(`${res.n} plan inbytta · ${money(res.cash, { sign: true })} till kassan`); },
   seg_fsort: (t, c) => { S.fleetSort = t.dataset.v; c.render(); },
+  ftype: (t, c) => { const o = S.fleetOpen || (S.fleetOpen = []), i = o.indexOf(t.dataset.id); if (i < 0) o.push(t.dataset.id); else o.splice(i, 1); c.render(); },
   seg_rpay: (t, c) => { S.sheet.rpay = t.dataset.v; c.render(); },
   replok: (t, c) => {
     const res = orderReplacement(S.g, me(), S.sheet.id, S.sheet.rpay || 'loan');
@@ -206,15 +231,18 @@ export const ACTS = {
   buynew: (t, c) => { S.sheet = { kind: 'buy' }; c.render(); },
   buyused: (t, c) => { S.sheet = { kind: 'used' }; c.render(); },
   plane: (t, c) => { S.sheet = { kind: 'plane', id: t.dataset.id }; c.render(); },
-  pickt: (t, c) => { S.sheet.t = t.dataset.id || null; S.sheet.n = 1; c.render(); document.querySelector('#sheet .sheet-body')?.scrollTo(0, 0); },
+  pickt: (t, c) => { S.sheet.t = t.dataset.id || null; S.sheet.n = 1; S.sheet.rep = null; c.render(); document.querySelector('#sheet .sheet-body')?.scrollTo(0, 0); },
   seg_bn: (t, c) => { S.sheet.n = +t.dataset.v; c.render(); },
+  seg_brep: (t, c) => { S.sheet.rep = t.dataset.v; if (t.dataset.v === 'no') S.sheet.n = 1; c.render(); },
   seg_bcab: (t, c) => { S.sheet.preset = t.dataset.v; c.render(); },
   seg_bpay: (t, c) => { S.sheet.pay = t.dataset.v; c.render(); },
   seg_upay: (t, c) => { S.sheet.pay = t.dataset.v; c.render(); },
   buyok: (t, c) => {
-    const sh = S.sheet, res = buyNew(S.g, me(), W.types[sh.t], sh.n, sh.preset, sh.pay);
+    const sh = S.sheet, repl = sh.rep && sh.rep !== 'no';
+    const res = repl ? orderReplacements(S.g, me(), W.types[sh.t], sh.n, sh.pay, sh.rep === 'sell') : buyNew(S.g, me(), W.types[sh.t], sh.n, sh.preset, sh.pay);
     if (!Array.isArray(res)) { c.toast(fail[res] || 'Det gick inte'); return; }
-    S.sheet = null; c.persist(); c.render(); c.toast('Beställt – levereras om ' + (res[0].del - S.g.m) + ' mån');
+    S.sheet = null; c.persist(); c.render();
+    c.toast(repl ? `${res.length} ersättare beställda – kommer om ${res[0].del - S.g.m} mån` + (sh.rep === 'sell' ? ', de gamla säljs då' : '') : 'Beställt – levereras om ' + (res[0].del - S.g.m) + ' mån');
   },
   buyu: (t, c) => {
     const res = buyUsed(S.g, me(), t.dataset.id, S.sheet.pay);

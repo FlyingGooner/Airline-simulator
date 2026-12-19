@@ -554,7 +554,7 @@ Konkurrenterna har relationer till varandra också, och det påverkar vilka som 
 
 ### Konkurrentens profil
 Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle vara känt om ett verkligt bolag (årsredovisningar och tidtabeller):
-- **Flotta:** alla plan per typ, ålder och kabin, och beställda plan med leveransår.
+- **Flotta:** en rad per plantyp med antal, åldersintervall, skicksintervall och hur många som är slitna, lediga eller på väg; tryck på typen för att se dess plan. Sortering på typ, skick (sämst först) eller ålder (äldst först) gäller både typerna och planen i dem.
 - **Linjer och nav:** karta och lista med turer per vecka, uppskattad beläggning och marknadsandel.
 - **Ekonomi:** omsättning, resultat, marginal, kassa, skulder och kreditbetyg per kvartal, och en graf över tid.
 - **Ägare:** staten, privat eller börsnoterat, och hur stor del staten äger.
@@ -690,7 +690,7 @@ Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, sta
 - **Kostnader** (verkliga nivåer per epok, i fast penningvärde):
   - bränsle, med verkligt prisförlopp (oljekriserna 1973 och 1979, låga priser på 90-talet, toppen 2008),
   - besättning,
-  - underhåll (växer med planets ålder),
+  - underhåll (växer med planets ålder, snabbt efter 25 år: ett 40 år gammalt plan kostar ungefär 80 % mer per tur än ett nytt), och bränslet ökar lite med åldern,
   - flygplatsavgifter (högre på stora flygplatser),
   - leasing, ränta och avskrivning,
   - administration och försäljning per bas och land.

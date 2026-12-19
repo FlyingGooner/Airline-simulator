@@ -801,3 +801,41 @@ T.test('linjechefens belastning: linjer utan konkurrens väger lätt, tung belas
   for (const r of rr.slice(1)) S.assignRoute(g, P, b.id, r.id);
   T.ok(S.lineWork(g, P, b) > 2 && S.lineReach(S.lineWork(g, P, b)) < 1, 'flera linjer med konkurrens: hinner inte alla');
 });
+T.test('dotterbolag: vd, tre driftsätt, utdelning efter driftsätt, sparas och slås ihop', () => {
+  const g = game(1995, 5), P = g.al.P;
+  for (let i = 0; i < 2; i++) S.stepMonth(g);
+  const t = Object.values(g.al).filter((a) => a.ai && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax)[3];
+  P.cash = 1e11; P.rep = 90;
+  T.eq(S.placeBid(g, P, t.id, S.companyValue(g, t) * 2, true).ans, 'yes', 'köpt som dotterbolag');
+  T.eq(t.sm, 'bal', 'balans från början'); T.ok(!t.ceo, 'ingen vd än');
+  const noCeo = S.subSkill(g, t);
+  const c = S.subCandidates(g, t).sort((a, b) => b.sk - a.sk)[0];
+  T.ok(S.hireSubCeo(g, t.id, c.id) && t.ceo.n === c.n, 'vd tillsatt');
+  g.m += 30; T.ok(S.subSkill(g, t) > noCeo, 'vd sköter bättre'); g.m -= 30;
+  T.ok(!S.setSubMode(g, t.id, 'x') && S.setSubMode(g, t.id, 'cash'), 'driftsätt');
+  const v = ST.validate(JSON.parse(ST.pack(g))).al[t.id];
+  T.eq(v.sm, 'cash', 'driftsätt sparas'); T.eq(v.ceo.n, c.n, 'vd sparas');
+  // utdelning: Ta ut vinst ger mer till ägaren än Växa
+  const div = (m) => { const h = structuredClone(g); S.setSubMode(h, t.id, m); h.al[t.id].cash = 5e8; let sum = 0; for (let i = 0; i < 6; i++) { S.stepMonth(h); h.pending = []; } return h.al[t.id].cash; };
+  T.ok(div('cash') < div('grow'), 'Ta ut vinst tömmer dotterbolagets kassa mer än Växa');
+  T.ok(S.mergeSub(g, t.id) && t.dead, 'slås ihop senare');
+});
+T.test('köp nytt plan: ersätt äldre plan på deras linjer och sälj de gamla när de nya kommer', () => {
+  const g = game(1995, 27), P = g.al.P;
+  S.stepMonth(g);
+  const old = Object.values(W.types).find((x) => x.size === 'jet' && x.to < 1995 && x.to > 1980);
+  const dests = [...new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.a === P.home || r.b === P.home).map((r) => (r.a === P.home ? r.b : r.a)))];
+  const rs = [];
+  for (const b of dests) { if (rs.length >= 3) break; if (!S.canFly(old, W.airports[P.home], W.airports[b], 1995)) continue; rs.push(S.addRoute(g, P, P.home, b, [S.newPlane(g, P, old, g.m - 12 * 25, 'std', { built: g.m - 12 * 25 }).id], 2, S.suggestPrices(P.home, b, 1995))); }
+  T.ok(rs.length >= 2, 'linjer med gamla plan');
+  const olds = P.fleet.filter((p) => p.t === old.id).map((p) => p.id), t = S.replacementType(g, P, P.fleet.find((p) => p.t === old.id));
+  T.eq(S.replaceable(g, P, t).length, rs.length, 'typen kan ersätta dem');
+  P.cash = 1e10;
+  const res = S.orderReplacements(g, P, t, rs.length, 'cash', true);
+  T.eq(res.length, rs.length, 'ersättare beställda'); T.eq(S.replaceable(g, P, t).length, 0, 'inga kvar att ersätta');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).al.P.fleet.filter((p) => p.rs).length === rs.length, 'sälj-valet sparas');
+  for (let i = 0; i < 40 && P.fleet.some((p) => p.del > g.m); i++) { S.stepMonth(g); g.pending = []; }
+  S.stepMonth(g); g.pending = [];
+  T.ok(olds.every((id) => !P.fleet.some((p) => p.id === id)), 'de gamla är sålda');
+  T.ok(rs.every((r) => P.fleet.some((p) => p.r === r.id && p.t === t.id)), 'de nya flyger linjerna');
+});

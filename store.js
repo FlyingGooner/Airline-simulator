@@ -43,6 +43,7 @@ function vPlane(p) {
   if (p.fix) o.fix = int(p.fix, 0, 30000);
   if (id(p.for)) o.for = id(p.for);
   if (id(p.rep)) o.rep = id(p.rep);
+  if (p.rs === 1 && o.rep) o.rs = 1;
   return o;
 }
 function vRoute(r) {
@@ -111,6 +112,8 @@ function vAirline(a) {
   if (a.recruitM) { o.recruitM = int(a.recruitM, 0, 12); o.recruitF = num(a.recruitF, 0.9, 1, 1); }
   if ([1, 2].includes(a.ffp)) o.ffp = a.ffp;
   if (a.owner === 'P' && a.id !== 'P') o.owner = 'P';
+  if (o.owner && ['grow', 'bal', 'cash'].includes(a.sm)) o.sm = a.sm;
+  if (o.owner && isObj(a.ceo)) { const c = a.ceo; o.ceo = { id: str(c.id, 40) || 'v', n: str(c.n, 40) || '?', f: c.f ? 1 : 0, cc: typeof c.cc === 'string' && /^[A-Z]{2}$/.test(c.cc) ? c.cc : 'GB', by: int(c.by, 1880, 2040, 1960), sk: num(c.sk, 1, 5, 2), sal: num(c.sal, 0, 1e8, 0), hm: int(c.hm, 0, 30000) }; }
   if (Array.isArray(a.staff)) o.staff = a.staff.filter(isObj).slice(0, 400).map((p) => {
     const role = ['adm', 'hub', 'line'].includes(p.role) ? p.role : null, at = role === 'hub' || role === 'adm' ? apId(p.at) : id(p.at);   // flottchefen (0.2.23–0.2.24) togs bort 0.2.25
     if (!role || !at || !id(p.id)) return null;
@@ -153,7 +156,7 @@ export function validate(g) {
   const out = { v: 1, seed: int(g.seed, 0, 4294967295), rs: int(g.rs, -2147483648, 2147483647), m: int(g.m, 1960 * 12, 2041 * 12), start: int(g.start, 1960 * 12, 2041 * 12),
     cur: CURS.includes(g.cur) ? g.cur : 'SEK', diff: ['easy', 'normal', 'hard', 'expert'].includes(g.diff) ? g.diff : 'normal', nid: int(g.nid, 0, 1e9), me: 'P', al, over: null, events: [],
     stop: { events: stop.events !== false, delivery: stop.delivery !== false, cashLow: stop.cashLow !== false, loss: stop.loss !== false },
-    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired', 'subsidiary'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40), ...(n.by ? { by: str(n.by, 40) } : {}) })),
+    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired', 'subsidiary', 'subceo'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40), ...(n.by ? { by: str(n.by, 40) } : {}) })),
     usedPool: [] };
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
@@ -219,13 +222,13 @@ export function validate(g) {
 const ls = () => globalThis.localStorage;
 // Spelet utan sådant som räknas fram igen (cachar, tillfälliga fält).
 // Plan och linjer sparas som rader (listor) i stället för objekt: en sparplats blir ungefär hälften så stor.
-const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0, 0, p.for || 0, p.rep || 0]);
+const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0, p.rs ? 1 : 0, p.for || 0, p.rep || 0]);   // [16] = sälj det gamla när ersättaren kommer (förut lås, borttaget 0.2.25)
 const routeRow = (r) => (Array.isArray(r) ? r : [r.id, r.a, r.b, r.planes.join(' '), r.freq, r.p.E, r.p.B, r.p.F, r.loss, r.since, r.promo ? [r.promo.pct, r.promo.until] : 0,
   r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0, r.st.f || 0] : 0, r.p.W || 0, r.sea || 0, r.under || 0, r.floor ? [r.floor.p, r.floor.until] : 0, r.manual ? 1 : 0, r.mgr || 0, r.cr ?? null, r.fc ? [r.fc.p, r.fc.at, r.fc.by || 0] : 0, r.nm || 0]);
 function planeObj(a) {
   if (!Array.isArray(a)) return a;
   const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], W: a[15] || 0, B: a[7], F: a[8] } };
-  if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] }; if (a[13]) o.lent = a[13]; if (a[14]) o.fix = a[14]; if (a[17]) o.for = a[17]; if (a[18]) o.rep = a[18];
+  if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] }; if (a[13]) o.lent = a[13]; if (a[14]) o.fix = a[14]; if (a[16] === 1) o.rs = 1; if (a[17]) o.for = a[17]; if (a[18]) o.rep = a[18];
   return o;
 }
 function routeObj(a) {

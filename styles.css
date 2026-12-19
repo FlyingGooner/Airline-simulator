@@ -206,6 +206,8 @@ h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 8px; }
 
 /* ---------- Flotta ---------- */
 .type-head { display: flex; align-items: center; gap: 12px; } .type-head h2, .type-head h3 { margin: 0; }
+.repl-hint { color: var(--primary); font-weight: 600; }
+.type-toggle { width: 100%; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 48px; } .type-toggle .row-main { flex: 1; min-width: 0; } .type-toggle p { margin: 2px 0 0; } .type-toggle + .rows { margin-top: 10px; }
 .plane-icon { width: 72px; height: 24px; flex: none; }
 .plane-icon .fus { fill: var(--surface); stroke: var(--outline); } .plane-icon .eng { fill: var(--outline); } .plane-icon .prop { fill: var(--on-surface-variant); }
 .inv { margin: 6px 0 12px; } .inv p { margin: 0; }

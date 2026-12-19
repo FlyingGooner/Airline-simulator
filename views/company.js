@@ -1,7 +1,7 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreTypes, dismissAdvice, approveProps, dropProps, marketPay, staffState, deliveryMonths, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy } from '../sim.js';
+import { invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreTypes, dismissAdvice, approveProps, dropProps, marketPay, staffState, deliveryMonths, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge } from '../sim.js';
 import { CAUSE } from './routes.js';
-import { STATE, ROLE } from './staff.js';
+import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
 export const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
@@ -271,7 +271,7 @@ function hubCloseQ(sh) {
     el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'hubcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
 export function newsText(n) {
-  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name, acquired: n.by ? n.by + ' köper ' + n.name : n.name + ' har köpts upp', subsidiary: n.name + ' blir ert dotterbolag' }[n.kind] || n.name;
+  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name, acquired: n.by ? n.by + ' köper ' + n.name : n.name + ' har köpts upp', subsidiary: n.name + ' blir ert dotterbolag', subceo: n.name + ': vd:n går i pension – tillsätt en ny' }[n.kind] || n.name;
 }
 function rivalSheet(sh) {
   const g = S.g, a = g.al[sh.id];
@@ -284,12 +284,38 @@ function rivalSheet(sh) {
       kv('Resenärer/mån', a.last ? int(a.last.pax) : '–'), kv('Resultat/mån', a.last ? money(a.last.profit, { sign: true }) : '–', a.last && a.last.profit < 0 ? 'neg' : 'pos'),
       a.owner === 'P' ? kv('Ägare', 'Ert dotterbolag', 'pos') : null,
       kv('Service', LEVEL[a.inv.service]), kv('Relation', relWord(relOf(g, a.id)) + ' (' + Math.round(relOf(g, a.id)) + ')', relOf(g, a.id) >= 15 ? 'pos' : relOf(g, a.id) <= -15 ? 'neg' : '')),
+    a.owner === 'P' ? subBox(g, a) : null,
     el('p', { class: 'muted', text: 'Relationen byggs av hur ni behandlar varandra: hjälp när de ber om det höjer den, priskrig och att värva deras personal sänker den. Den påverkar uppköp, priskrig och om de hjälper er.' }),
     el('h3', { class: 'sub-h', text: 'Flotta' }), el('ul', { class: 'rows' }, Object.entries(byType).map(([t, n]) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main', 'data-no-tr': '', text: typeName(t) }), el('b', { text: n + ' st' }))))),
     el('h3', { class: 'sub-h', text: 'Linjer' }), el('p', { class: 'muted', 'data-no-tr': '', text: a.routes.slice(0, 30).map((r) => cityName(W.airports[r.b].city)).join(', ') || '–' }),
     shared.length ? el('p', { text: 'Ni möts på ' + shared.length + ' linjer.' }) : null,
     el('p', { class: 'muted', text: 'Resultat per månad' }), spark(a.hist.map((h) => h.profit)),
     el('div', { class: 'dlg-actions' }, a.owner === 'P' ? btn('Slå ihop med ert bolag', 'submerge', { class: 'btn primary', 'data-id': a.id }) : btn('Lägg bud på bolaget', 'bid', { class: 'btn primary', 'data-id': a.id }), btn('Stäng', 'close', { class: 'btn' }))];
+}
+// Dotterbolaget (användaren 2026-12-19): vd och hur det drivs. Kan slås ihop med ert bolag när som helst.
+const SUB_TEXT = { grow: 'Växa: behåller det mesta av vinsten och bygger ut med nya linjer och plan. Lite utdelning nu, ett större bolag sen.',
+  bal: 'Balans: delar ut hälften av överskottet och växer när kassan räcker.',
+  cash: 'Ta ut vinst: delar ut nästan allt, bygger inte ut och lägger ned förlustlinjer snabbare.' };
+function subBox(g, a) {
+  const c = a.ceo, y = yearOf(g.m), left = c ? rampMonths(c) - (g.m - c.hm) : 0;
+  return el('div', {}, el('h3', { class: 'sub-h', text: 'Hur dotterbolaget drivs' }),
+    seg('smode', [['grow', 'Växa'], ['bal', 'Balans'], ['cash', 'Ta ut vinst']], a.sm || 'bal'),
+    el('p', { class: 'muted', text: SUB_TEXT[a.sm || 'bal'] }),
+    el('h3', { class: 'sub-h', text: 'Vd' }),
+    c ? el('div', { class: 'est' }, kv('Namn', c.n), kv('Kompetens', stars(c.sk)), kv('Lön per månad', money(c.sal)), kv('Ålder', (y - c.by) + ' år'), kv('Hur bra just nu', pct(subSkill(g, a)))) 
+      : el('p', { class: 'neg', text: 'Ingen vd: automatiken sköter bolaget sämre. Tillsätt en vd.' }),
+    c && left > 0 ? el('p', { class: 'muted', text: `Kommer in i rollen: ungefär ${left} mån kvar.` }) : null,
+    el('div', { class: 'btn-row' }, btn(c ? 'Byt vd' : 'Tillsätt vd', 'subceo', { class: 'btn' + (c ? '' : ' primary'), 'data-id': a.id })),
+    el('p', { class: 'muted', text: 'Vd:n betalas av dotterbolaget. En bättre vd sköter priser, turer och utbyggnad bättre.' }));
+}
+function subCeoSheet(sh) {
+  const a = S.g.al[sh.id], y = yearOf(S.g.m);
+  if (!a || a.owner !== 'P') return [el('p', { text: 'Bolaget finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
+  return [el('h2', { text: 'Vd för ' + a.name }), el('p', { class: 'muted', text: 'Erfarna är dyrare men kommer in i rollen snabbare.' }),
+    el('ul', { class: 'rows' }, subCandidates(S.g, a).map((x) => el('li', {}, el('div', { class: 'row static' },
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: x.n }), el('small', { text: (y - x.by) + ' år · ' + stars(x.sk) + ' · ' + money(x.sal) + '/mån' })),
+      btn('Anställ', 'subceook', { class: 'link', 'data-id': a.id, 'data-c': x.id }))))),
+    el('div', { class: 'dlg-actions' }, btn('Avbryt', 'close', { class: 'btn' }))];
 }
 // Uppköp: värde, säljvilja med skäl, tre budnivåer, svar och motbud.
 const WILL = (w) => (w < 20 ? 'Inte till salu' : w < 40 ? 'Avvaktande' : w < 65 ? 'Öppna för bud' : 'Söker köpare');
@@ -329,7 +355,7 @@ function bidSheet(sh) {
       kv(f.ok ? 'Ur kassan' : 'Ur kassan (räcker inte)', money(f.cash), f.ok ? '' : 'neg'), f.loan ? kv('Förvärvslån (10 år)', money(f.loan)) : null),
     tk.block ? null : el('h3', { class: 'sub-h', text: 'Efter köpet' }),
     tk.block ? null : seg('bkeep', [['merge', 'Slå ihop'], ['keep', 'Dotterbolag']], sh.keep ? 'keep' : 'merge'),
-    tk.block ? null : el('p', { class: 'muted', text: sh.keep ? 'Dotterbolag: namnet och identiteten finns kvar och sköts av automatiken. Överskottet går till er, och ni kan slå ihop bolagen senare.'
+    tk.block ? null : el('p', { class: 'muted', text: sh.keep ? 'Dotterbolag: namnet och identiteten finns kvar. Ni tillsätter en vd och väljer om det ska växa, gå i balans eller ge vinst. Överskottet går till er, och ni kan slå ihop bolagen senare.'
       : 'Slå ihop: plan, linjer, lån och kunder blir era, och deras hemmabas blir ett nav.' }),
     el('div', { class: 'dlg-actions' }, tk.block ? null : btn('Lägg bud', 'bidgo', { class: 'btn primary', 'data-amt': String(amt), disabled: !f.ok ? true : null }), btn(tk.block ? 'Stäng' : 'Avbryt', 'close', { class: 'btn' }))];
 }
@@ -347,9 +373,10 @@ function loanSheet(sh) {
 const subMergeQ = (sh) => [el('h2', { text: 'Slå ihop med ert bolag?' }), el('p', { 'data-no-tr': '', text: S.g.al[sh.id] ? S.g.al[sh.id].name : '' }),
   el('p', { text: 'Plan, linjer, lån och kunder blir era, och deras hemmabas blir ett nav. Namnet försvinner.' }),
   el('div', { class: 'dlg-actions' }, btn('Slå ihop', 'submergeok', { class: 'btn primary', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))];
-export const SHEETS = { rival: rivalSheet, bid: bidSheet, loan: loanSheet, hubcloseq: hubCloseQ, submergeq: subMergeQ };
+export const SHEETS = { subceo: subCeoSheet, rival: rivalSheet, bid: bidSheet, loan: loanSheet, hubcloseq: hubCloseQ, submergeq: subMergeQ };
 function bidDone(r, c) {
-  if (r.ans === 'yes') { const n = S.g.al[S.sheet.id].name, keep = S.sheet.keep; S.sheet = null; c.persist(); c.render(); c.toast(keep ? n + ' är ert dotterbolag' : n + ' är ert nu'); return; }
+  if (r.ans === 'yes') { const id = S.sheet.id, n = S.g.al[id].name, keep = S.sheet.keep; S.sheet = keep ? { kind: 'rival', id } : null;   // dotterbolag: kortet öppnas direkt för vd och drift
+    c.persist(); c.render(); c.toast(keep ? n + ' är ert dotterbolag' : n + ' är ert nu'); return; }
   S.sheet.res = r; c.persist(); c.render();
 }
 export const ACTS = {
@@ -362,6 +389,9 @@ export const ACTS = {
   bidgo: (t, c) => bidDone(placeBid(S.g, me(), S.sheet.id, +t.dataset.amt, !!S.sheet.keep), c),
   bidaccept: (t, c) => bidDone(placeBid(S.g, me(), S.sheet.id, S.sheet.res.amount, !!S.sheet.keep), c),
   seg_bkeep: (t, c) => { S.sheet.keep = t.dataset.v === 'keep'; c.render(); },
+  seg_smode: (t, c) => { if (setSubMode(S.g, S.sheet.id, t.dataset.v)) { c.persist(); c.render(); } },
+  subceo: (t, c) => { S.sheet2 = { kind: 'subceo', id: t.dataset.id }; c.render(); },
+  subceook: (t, c) => { if (hireSubCeo(S.g, t.dataset.id, t.dataset.c)) { const n = S.g.al[t.dataset.id].ceo.n; S.sheet2 = null; c.persist(); c.render(); c.toast(n + ' är ny vd'); } },
   submerge: (t, c) => { S.sheet2 = { kind: 'submergeq', id: t.dataset.id }; c.render(); },
   submergeok: (t, c) => { const n = S.g.al[t.dataset.id].name; if (mergeSub(S.g, t.dataset.id)) { S.sheet2 = null; S.sheet = null; c.persist(); c.render(); c.toast(n + ' är sammanslaget med ert bolag'); } },
   loan: (t, c) => { S.sheet = { kind: 'loan' }; c.render(); },

@@ -213,9 +213,9 @@ export function invCost(al, k, level) {
 }
 export function costPerTrip(t, d, a, b, y, al, age) {   // en tur och retur, utan avgifter per resenär
   const bh = 2 * blockHours(d, t);
-  const fuel = t.burn * bh * fuelPrice(y) * (1 + Math.max(0, (y - t.from) * -0.0) );
+  const fuel = t.burn * bh * fuelPrice(y) * (1 + Math.max(0, age - 10) * 0.004);   // slitna motorer drar mer
   const crew = costLevel(al) * (120 + t.seats * 8.5) * bh * STAFF_MULT[al.inv.staff] * (al.wageF || 1) * (al.recruitM > 0 ? al.recruitF || 1 : 1) * (0.6 + 0.4 * Math.min(1.6, countryWealth(W.airports[al.home].cc, y) / 40));
-  const ageF = 1 + Math.max(0, age - 10) * 0.05;
+  const ageF = 1 + Math.max(0, age - 10) * 0.05 + 0.012 * Math.max(0, age - 25) ** 2;   // efter 25 år blir underhållet snabbt dyrt (balans 2026-12-19: 60 år gamla plan flög med vinst)
   const maint = costLevel(al) * (200 + t.price / 1e6 * 13) * bh * ageF * MAINT_MULT[al.inv.maint];
   const dep = (FEE_DEP[a.size] + FEE_DEP[b.size]) * Math.pow(t.seats / 150, 0.7) * feeEra(y);
   return { fuel, crew, maint, fees: dep };
@@ -1255,7 +1255,7 @@ export function resolve(g, k) {
 const PERSONA = { c: { target: 0.76, cut: 0.97, raise: 1.03, risk: 0.6 }, a: { target: 0.82, cut: 0.95, raise: 1.03, risk: 1 }, p: { target: 0.72, cut: 0.98, raise: 1.04, risk: 0.7 }, l: { target: 0.88, cut: 0.95, raise: 1.02, risk: 1.1 } };
 const DIFF_SKILL = { easy: 0.5, normal: 0.8, hard: 1, expert: 1 };
 function aiMonth(g, al, y) {
-  const P = PERSONA[al.persona] || PERSONA.c, skill = DIFF_SKILL[g.diff] || 0.8;
+  const P = PERSONA[al.persona] || PERSONA.c, skill = al.owner === g.me ? subSkill(g, al) : DIFF_SKILL[g.diff] || 0.8, mode = al.owner === g.me ? al.sm || 'bal' : null;
   // bolag utan linjer i ett år läggs ned (pengarna går till ägarna)
   if (!al.routes.length) { al.idleM = (al.idleM || 0) + 1; if (al.idleM >= 12) { bankrupt(g, al); g.news[g.news.length - 1].kind = 'closed'; return; } } else al.idleM = 0;
   const friend = relOf(g, al.id) >= 40, pk = friend ? new Set(g.al[g.me].routes.map((r) => mkKey(r.a, r.b))) : null;
@@ -1278,7 +1278,7 @@ function aiMonth(g, al, y) {
     else if (r.st.load > 0.88 && r.freq >= maxF && r.freq < 70 && r.st.profit > 0 && rng(g) < 0.5 * skill) growRoute(g, al, r, y);
     else if (r.st.load < 0.45 && r.freq > 1) r.freq--;
     // lägg ned linjer som gått med förlust länge
-    if (r.loss >= (al.persona === 'a' ? 9 : 6) && r.st.load < 0.55 && !(r.a === al.home && al.routes.length < 3)) closeRoute(g, al, r.id);
+    if (r.loss >= (mode === 'cash' ? 4 : al.persona === 'a' ? 9 : 6) && r.st.load < (mode === 'cash' ? 0.65 : 0.55) && !(r.a === al.home && al.routes.length < 3)) closeRoute(g, al, r.id);
   }
   // plan utan linje: sätt in dem på mest lönsamma linjen med full beläggning eller öppna ny
   const idle = al.fleet.filter((p) => !p.r && !(p.del > g.m));
@@ -1298,7 +1298,9 @@ function aiMonth(g, al, y) {
     }
     // växa: öppna en ny linje där underlaget är stort och utbudet litet
     const reserve = reserveOf(al);
-    if (idle.length || al.cash > reserve * P.risk + 1e6) expand(g, al, y, idle);
+    // dotterbolag: Växa bygger ut med mindre buffert, Ta ut vinst bygger inte ut (bara lediga plan)
+    const risk = mode === 'grow' ? Math.max(1, P.risk * 0.6) : P.risk;
+    if (idle.length || (mode !== 'cash' && al.cash > reserve * risk + 1e6)) expand(g, al, y, idle);
     aiTarget(g, al, y);
     aiCompete(g, al, y, P, skill);
     aiHub(g, al, y, skill);
@@ -1306,7 +1308,7 @@ function aiMonth(g, al, y) {
   if (monthOf(g.m) === (hash(al.id) % 12)) aiAdapt(g, al);
   // utdelning: kassa långt över reserven går till ägarna
   const extra = al.cash - reserveOf(al) * 6 - 5e7;
-  if (extra > 0) al.cash -= extra * 0.05;
+  if (extra > 0 && !mode) al.cash -= extra * 0.05;
   // plan som stått still länge säljs
   for (const p of idle) { p.idle = (p.idle || 0) + 1; if (p.idle > 6) sellPlane(g, al, p.id); }
 }
@@ -1382,7 +1384,7 @@ function entrants(g, y) {
   // Nya bolag startar oftare när branschen tjänar pengar och sällan när den går med förlust.
   let rev = 0, prof = 0;
   for (const al of Object.values(g.al)) if (al.last && !al.dead) { rev += al.last.rev; prof += al.last.profit; }
-  const margin = rev ? prof / rev : 0, mood = margin > 0.04 ? 1 : margin > 0 ? 0.5 : 0.15;
+  const margin = rev ? prof / rev : 0, mood = margin > 0.06 ? 1 : margin > 0.03 ? 0.5 : margin > 0 ? 0.2 : 0.05;   // balans 2026-12-19: utan detta 90 bolag och ~0 % marginal efter 2005
   const regions = {};
   for (const c of W.cityList) (regions[regionOf(c.cc)] = regions[regionOf(c.cc)] || []).push(c);
   for (const [reg, cities] of Object.entries(regions)) {
@@ -1998,13 +2000,27 @@ export function renewSaving(g, me, p, t, y) {
    Cheferna rör inte planen, men en linje- eller hubbchef kan be att få ett ledigt plan till en linje där efterfrågan finns. */
 function attachPlane(g, al, p, r) { if (p.r === r.id) return; detachPlane(g, al, p); p.r = r.id; if (!r.planes.includes(p.id)) r.planes.push(p.id); }
 // Beställ en ersättare (motsvarande plan som säljs nu), betalt på sättet pay (lease/loan/cash). Ger planet eller felkod som buyNew.
-export function orderReplacement(g, me, pid, pay) {
+export function orderReplacement(g, me, pid, pay, sell = false) {
   const old = me.fleet.find((x) => x.id === pid), t = old && replacementType(g, me, old);
   if (!old || !t || old.del > g.m || me.fleet.some((x) => x.rep === pid)) return 'gone';
   const res = buyNew(g, me, t, 1, old.preset === 'max' ? 'std' : old.preset, pay);
   if (!Array.isArray(res)) return res;
-  res[0].rep = old.id; if (old.r) res[0].for = old.r;
+  res[0].rep = old.id; if (old.r) res[0].for = old.r; if (sell) res[0].rs = 1;
   return res[0];
+}
+// Plan som en typ kan ersätta (användaren 2026-12-19, Köp nytt plan): typen är deras ersättare och planet är gammalt,
+// slitet eller tillverkas inte längre. Äldst först.
+export function replaceable(g, me, t) {
+  const y = yearOf(g.m), repl = new Set(me.fleet.filter((x) => x.rep).map((x) => x.rep));
+  return me.fleet.filter((p) => p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)
+      && ((g.m - p.built) / 12 >= 15 || p.cond < 0.7 || !typeAvail(W.types[p.t], y)) && replacementType(g, me, p)?.id === t.id)
+    .sort((a, b) => a.built - b.built || a.cond - b.cond);
+}
+// Beställ n ersättare av typen t för de äldsta planen den kan ersätta; sell: det gamla säljs när det nya kommer.
+export function orderReplacements(g, me, t, n, pay, sell) {
+  const out = [];
+  for (const p of replaceable(g, me, t).slice(0, n)) { const r = orderReplacement(g, me, p.id, pay, sell); if (typeof r === 'string') return out.length ? out : r; out.push(r); }
+  return out;
 }
 // Ersättaren: motsvarande plan som går att köpa nu (samma storlek och räckvidd, närmast i platser) och som klarar linjen.
 export function replacementType(g, me, p) {
@@ -2016,13 +2032,14 @@ export function replacementType(g, me, p) {
 // Levererade ersättare: in på linjen, det gamla planet blir ledigt. ev får en händelse per byte.
 function fleetDeliver(g, me, y, ev) {
   for (const p of me.fleet.filter((x) => (x.for || x.rep) && !(x.del > g.m)).slice()) {
-    const old = p.rep && me.fleet.find((z) => z.id === p.rep), r = (old && old.r && me.routes.find((z) => z.id === old.r)) || me.routes.find((z) => z.id === p.for);
-    delete p.for; delete p.rep;
+    const old = p.rep && me.fleet.find((z) => z.id === p.rep), r = (old && old.r && me.routes.find((z) => z.id === old.r)) || me.routes.find((z) => z.id === p.for), sell = p.rs;
+    delete p.for; delete p.rep; delete p.rs;
     const fits = r && !p.r && canFly(W.types[p.t], W.airports[r.a], W.airports[r.b], y);
     if (fits) { attachPlane(g, me, p, r); if (!old) r.freq = Math.min(routeMaxFreq(g, me, r), r.freq + Math.max(1, Math.round(maxTrips(distKm(W.airports[r.a], W.airports[r.b]), W.types[p.t], y) * 0.8))); }
     if (old && fits && old.r === r.id) detachPlane(g, me, old);
     if (!old) { if (fits) ev.push({ kind: 'added', t: p.t, a: r.a, b: r.b, m: g.m }); continue; }
-    ev.push({ kind: 'replaced', t: p.t, o: old ? old.t : '', pl: old ? old.id : '', a: fits ? r.a : '', b: fits ? r.b : '', m: g.m });
+    const v = sell && (fits || !old.r) ? sellPlane(g, me, old.id) : null;   // valt vid beställningen: det gamla säljs direkt
+    ev.push({ kind: 'replaced', t: p.t, o: old ? old.t : '', pl: old ? old.id : '', a: fits ? r.a : '', b: fits ? r.b : '', m: g.m, ...(v != null ? { sold: Math.round(v) } : {}) });
   }
 }
 // Byt in lediga plan (knappen under Flotta): varje ledigt plan tar över linjen från det äldsta motsvarande planet
@@ -2481,7 +2498,7 @@ export function regionShare(g, ids, reg) {
 export const ownedBy = (g, id) => Object.values(g.al).filter((a) => !a.dead && a.owner === id).map((a) => a.id);
 // Dotterbolag: namnet och identiteten finns kvar, automatiken sköter det och överskottet går till ägaren.
 function keepAsSub(g, buyer, al) {
-  al.owner = buyer.id; delete al.flag;
+  al.owner = buyer.id; delete al.flag; al.sm = 'bal';
   if (buyer.id === g.me) addRel(g, al.id, 200);
   (g.news = g.news || []).push({ m: g.m, kind: 'subsidiary', id: al.id, name: al.name });
 }
@@ -2493,12 +2510,35 @@ export function mergeSub(g, aid) {
   return true;
 }
 // Varje månad: dotterbolagets överskott över reserven delas ut till ägaren (syns som övriga intäkter).
+// Hur dotterbolaget drivs (användaren 2026-12-19): Växa behåller det mesta och bygger ut, Balans delar ut hälften,
+// Ta ut vinst delar ut nästan allt, bygger inte ut och lägger ned förlustlinjer snabbare.
+export const SUB_MODES = { grow: { keep: 3, share: 0.2 }, bal: { keep: 2, share: 0.5 }, cash: { keep: 1, share: 0.9 } };
 function subDividend(g, al) {
   const o = al.owner && g.al[al.owner];
-  if (!o || o.dead) { delete al.owner; return; }
-  const x = al.cash - reserveOf(al) * 2;
-  if (x > 0) { al.cash -= x * 0.5; (o.extra = o.extra || []).push({ amt: Math.round(x * 0.5), left: 1 }); }
+  if (!o || o.dead) { delete al.owner; delete al.ceo; delete al.sm; return; }
+  const c = al.ceo, y = yearOf(g.m);
+  if (c) {
+    al.cash -= c.sal;   // dotterbolaget betalar sin vd
+    if (monthOf(g.m) === retireMonth(c) && y - c.by >= retireAge(c)) { (g.news = g.news || []).push({ m: g.m, kind: 'subceo', id: al.id, name: al.name }); delete al.ceo; }
+  }
+  const M = al.owner === g.me ? SUB_MODES[al.sm] || SUB_MODES.bal : SUB_MODES.bal, x = al.cash - reserveOf(al) * M.keep;
+  if (x > 0) { al.cash -= x * M.share; (o.extra = o.extra || []).push({ amt: Math.round(x * M.share), left: 1 }); }
 }
+// Vd:ns förmåga styr hur bra automatiken sköter dotterbolaget; utan vd går det sämre. Ny vd behöver tid (som andra chefer).
+export function subSkill(g, al) {
+  const c = al.ceo;
+  if (!c) return 0.45;
+  const t = g.m - c.hm, T = rampMonths(c), ramp = t < T ? 0.6 + 0.4 * t / T : 1;
+  return clampN((0.5 + 0.1 * c.sk) * ramp, 0.3, 1);
+}
+export const subCandidates = (g, al) => candidates(g, al, 'adm', al.home).map((c) => ({ ...c, sal: Math.round(c.sal * 1.3) }));
+export function hireSubCeo(g, aid, cid) {
+  const al = g.al[aid], c = al && al.owner === g.me && subCandidates(g, al).find((x) => x.id === cid);
+  if (!c) return false;
+  al.ceo = { id: 'v' + aid + g.m, n: c.n, f: c.f, cc: c.cc, by: c.by, sk: c.sk, sal: c.sal, hm: g.m };
+  return true;
+}
+export function setSubMode(g, aid, m) { const al = g.al[aid]; if (!al || al.owner !== g.me || !SUB_MODES[m]) return false; al.sm = m; return true; }
 // Underprissättning: dominerande på en linje (minst 60 %) och sålt under egen kostnad med konkurrenter kvar.
 // Varning efter 8 månader, efter 12 böter (2 % av årets intäkter) och lägsta pris (95 % av referensen) i ett år.
 export function authority(g, me, y) {
