@@ -1988,6 +1988,33 @@ function fleetDeliver(g, me, y, ev) {
     ev.push({ kind: 'replaced', t: p.t, o: old ? old.t : '', pl: old ? old.id : '', a: fits ? r.a : '', b: fits ? r.b : '', m: g.m });
   }
 }
+// Byt in lediga plan (knappen under Flotta): varje ledigt plan tar över linjen från det äldsta motsvarande planet
+// (samma storleksklass, äldre, klarar sträckan) och det gamla säljs direkt (leasade lämnas tillbaka).
+export function swapPlan(g, me) {
+  const y = yearOf(g.m), repl = new Set(me.fleet.filter((x) => x.rep).map((x) => x.rep)), used = new Set(), out = [];
+  const free = me.fleet.filter((p) => !p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)).sort((a, b) => b.built - a.built || b.cond - a.cond);
+  for (const p of free) {
+    const t = W.types[p.t];
+    const old = me.fleet.filter((o) => o.r && !(o.del > g.m) && !(o.lent > g.m) && !used.has(o.id) && !repl.has(o.id) && o.built < p.built && W.types[o.t].size === t.size)
+      .map((o) => ({ o, r: me.routes.find((r) => r.id === o.r) })).filter((x) => x.r && canFly(t, W.airports[x.r.a], W.airports[x.r.b], y))
+      .sort((a, b) => a.o.built - b.o.built || a.o.cond - b.o.cond)[0];
+    if (!old) continue;
+    used.add(old.o.id);
+    const v = old.o.lease ? -(old.o.lease.until > g.m ? old.o.lease.fee * 3 : 0) : Math.round(planeValue(old.o, W.types[old.o.t], g.m) * 0.95);
+    out.push({ nw: p.id, old: old.o.id, r: old.r.id, v, loan: old.o.lease ? 0 : planeLoanPayoff(me, old.o.id) });
+  }
+  return out;
+}
+export function doSwaps(g, me) {
+  let n = 0, cash = 0;
+  for (const x of swapPlan(g, me)) {
+    const p = me.fleet.find((z) => z.id === x.nw), r = me.routes.find((z) => z.id === x.r);
+    if (!p || !r) continue;
+    attachPlane(g, me, p, r);
+    const c0 = me.cash; sellPlane(g, me, x.old); cash += me.cash - c0; n++;
+  }
+  return { n, cash };
+}
 // Kan planet sättas in på linjen? Ledigt, levererat, inte utlånat och klarar sträckan.
 export function allocOk(g, me, p, r) {
   return !!(p && r && !p.r && !(p.del > g.m) && !(p.lent > g.m) && !me.fleet.some((x) => x.rep === p.id) && canFly(W.types[p.t], W.airports[r.a], W.airports[r.b], yearOf(g.m)));

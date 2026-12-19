@@ -654,6 +654,22 @@ T.test('ersättare: motsvarande plan beställs, tar över linjen, det gamla blir
   for (let i = 0; i < 6; i++) { S.stepMonth(g); g.pending = []; }
   T.ok(P.fleet.includes(old), 'ingen chef säljer det');
 });
+T.test('byt in lediga plan: det nya tar över linjen från det äldsta motsvarande, det gamla säljs', () => {
+  const g = game(1995, 27), P = g.al.P;
+  S.stepMonth(g);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  const other = z.a === P.home ? z.b : z.a, d = S.distKm(W.airports[P.home], W.airports[other]);
+  const t = S.bestType(d, W.airports[P.home], W.airports[other], 1995, 150);
+  const o1 = S.newPlane(g, P, t, g.m - 12 * 30, 'std'), o2 = S.newPlane(g, P, t, g.m - 12 * 12, 'std');
+  const r = S.addRoute(g, P, P.home, other, [o1.id, o2.id], 4, S.suggestPrices(P.home, other, 1995));
+  const nw = S.newPlane(g, P, t, g.m - 12, 'std');
+  const plan = S.swapPlan(g, P);
+  T.ok(plan.length === 1 && plan[0].nw === nw.id && plan[0].old === o1.id, 'det äldsta byts ut');
+  const c0 = P.cash, res = S.doSwaps(g, P);
+  T.ok(res.n === 1 && nw.r === r.id && r.planes.includes(nw.id) && r.planes.includes(o2.id), 'nya planet på linjen');
+  T.ok(!P.fleet.includes(o1) && P.cash > c0, 'gamla sålt');
+  T.eq(S.swapPlan(g, P).length, 0, 'inget mer att byta');
+});
 T.test('chefen ber om ett ledigt plan till en full linje; ja sätter in det', () => {
   const g = game(1995, 24), P = g.al.P;
   S.stepMonth(g);

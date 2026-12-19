@@ -55,6 +55,7 @@ Användaren ville inte ha flottchefen (0.2.23–0.2.24). Den är borttagen; äld
 - **Leverans:** `fleetDeliver()` sätter in det nya planet på linjen där det gamla flyger och gör det gamla ledigt. Det säljs inte. Händelsen `replaced` säger i rapporten att planet står ledigt, så att du kan sälja det eller öppna en ny linje (t.ex. lågpris).
 - **Cheferna rör inte planen:** inga råd om att ersätta, köpa eller skaffa reservplan (renew/grow/spare borttagna). Linjecheferna byter inte längre inredning. Hubbchefens förslag på nya linjer (med plan) finns kvar, eftersom du godkänner dem själv.
 - **Chefen ber om ett ledigt plan:** rådet `alloc` (`allocAdvice()`) när en linje är full (minst 90 %), lönsam, på max turer och ett ledigt plan klarar sträckan. Det kommer från linjechefen, eller hubbchefen om linjen saknar linjechef. Ja ger `allocPlane()`: planet sätts in och turerna ökas.
+- **Byt in lediga plan** (0.2.26, knapp överst under Flotta när det finns något att byta): `swapPlan()`/`doSwaps()`. Varje ledigt plan, nyast först, tar över linjen från det äldsta planet i samma storleksklass som är äldre och vars sträcka det klarar. Det gamla säljs direkt (leasade lämnas tillbaka, lånet löses). Ett ark visar vad som byts och vad kassan får innan du bekräftar.
 - **Flotta sorteras** på Typ, Skick (sämst först) eller Ålder (äldst först). Plan som är minst 22 år eller har skick under 60 % markeras.
 - **Balansfyndet från 0.2.24 gäller fortfarande:** gamla plan är för billiga att flyga.
 

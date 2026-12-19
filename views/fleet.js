@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving } from '../sim.js';
+import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
@@ -29,6 +29,9 @@ export function render() {
   const out = [el('h1', { class: 'title', text: 'Flotta' }),
     el('div', { class: 'btn-row' }, btn('Köp nytt plan', 'buynew', { class: 'btn primary' }), btn('Begagnat', 'buyused', { class: 'btn' }))];
   if (!P.fleet.length) return [...out, card('g-empty', el('p', { text: 'Du har inga plan.' }))];
+  const sw = swapPlan(g, P);
+  if (sw.length) out.push(card('', el('p', { class: 'muted', text: 'Lediga plan kan ta över linjen från äldre motsvarande plan, som säljs direkt.' }),
+    el('div', { class: 'btn-row' }, btn(`Byt in lediga plan (${sw.length})`, 'swapq', { class: 'btn primary' }))));
   const sort = S.fleetSort || 'type', age = (p) => Math.max(0, Math.round((g.m - p.built) / 12)), repl = new Set(P.fleet.filter((p) => p.rep).map((p) => p.rep));
   const row = (p, flat) => {
     const r = p.r && P.routes.find((x) => x.id === p.r), worn = !(p.del > g.m) && (age(p) >= 22 || p.cond < 0.6);
@@ -135,6 +138,23 @@ function replBox(g, P, p, sh) {
     el('p', { class: 'muted', text: 'När det nya planet kommer tar det över linjen och det här blir ledigt.' }));
   return out;
 }
+// Byt in lediga plan: vad som ersätter vad och vad försäljningen ger.
+function swapSheet() {
+  const g = S.g, P = me(), sw = swapPlan(g, P), age = (p) => Math.max(0, Math.round((g.m - p.built) / 12));
+  const sum = sw.reduce((t, x) => t + x.v - x.loan, 0);
+  return [el('h2', { class: 'sheet-title', text: 'Byt in lediga plan' }),
+    el('p', { class: 'muted', text: 'Varje ledigt plan tar över linjen från det äldsta motsvarande planet. De gamla säljs direkt; leasade lämnas tillbaka.' }),
+    el('ul', { class: 'rows' }, sw.map((x) => {
+      const p = P.fleet.find((z) => z.id === x.nw), o = P.fleet.find((z) => z.id === x.old), r = P.routes.find((z) => z.id === x.r);
+      return el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' },
+        el('b', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }),
+        el('small', {}, el('span', { text: 'In:' }), el('span', { 'data-no-tr': '', text: ' ' + typeName(p.t) }), el('span', { text: ' · ' + age(p) + ' år' })),
+        el('small', {}, el('span', { text: 'Ut:' }), el('span', { 'data-no-tr': '', text: ' ' + typeName(o.t) }), el('span', { text: ' · ' + age(o) + ' år · skick ' + pct(o.cond) })),
+        el('small', { class: x.v < 0 ? 'neg' : null, text: o.lease ? (x.v < 0 ? 'Lämnas tillbaka (' + money(x.v) + ')' : 'Lämnas tillbaka') : 'Säljs för ' + money(x.v) + (x.loan ? ', lån ' + money(x.loan) + ' löses' : '') }))));
+    })),
+    el('div', { class: 'est' }, kv('Till kassan', money(sum, { sign: true }), sum >= 0 ? 'pos' : 'neg')),
+    el('div', { class: 'dlg-actions' }, btn('Byt in och sälj', 'swapok', { class: 'btn primary' }), btn('Avbryt', 'close', { class: 'btn' }))];
+}
 function planeSheet(sh) {
   const g = S.g, P = me(), p = P.fleet.find((x) => x.id === sh.id);
   if (!p) return [el('p', { text: 'Planet finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
@@ -157,7 +177,7 @@ function planeSheet(sh) {
   return out;
 }
 export const SHEETS = {
-  buy: buySheet, used: usedSheet, plane: planeSheet,
+  buy: buySheet, used: usedSheet, plane: planeSheet, swapq: swapSheet,
   sellq: (sh) => { const p = me().fleet.find((x) => x.id === sh.id), lease = p && p.lease;
     return [el('h2', { text: lease ? 'Lämna tillbaka planet?' : 'Sälja planet?' }), el('p', { text: lease ? (lease.until > S.g.m ? 'Avtalet bryts i förtid: du betalar tre månaders hyra.' : 'Avtalet har gått ut.') : 'Planet säljs på begagnatmarknaden.' }), el('p', { text: 'Har det en linje får linjen färre turer.' }),
       !lease && p && planeLoanPayoff(me(), p.id) > 0 ? el('div', { class: 'est' }, kv('Lån på planet som löses', money(planeLoanPayoff(me(), p.id)), 'neg'), kv('Kvar till kassan', money(planeValue(p, W.types[p.t], S.g.m) * 0.95 - planeLoanPayoff(me(), p.id)))) : null,
@@ -165,6 +185,8 @@ export const SHEETS = {
 };
 const fail = { cash: 'Kassan räcker inte', credit: 'Banken lånar inte ut till dig just nu', notavail: 'Typen tillverkas inte längre', gone: 'Planet är redan sålt' };
 export const ACTS = {
+  swapq: (t, c) => { S.sheet = { kind: 'swapq' }; c.render(); },
+  swapok: (t, c) => { const res = doSwaps(S.g, me()); S.sheet = null; c.persist(); c.render(); c.toast(`${res.n} plan inbytta · ${money(res.cash, { sign: true })} till kassan`); },
   seg_fsort: (t, c) => { S.fleetSort = t.dataset.v; c.render(); },
   seg_rpay: (t, c) => { S.sheet.rpay = t.dataset.v; c.render(); },
   replok: (t, c) => {
