@@ -1,16 +1,16 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR } from '../sim.js';
+import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrderHire, admChief } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', comfy: 'Har blivit bekväm', unhappy: 'Missnöjd' };
 const STATE_CLS = { new: 'mid', top: 'good', good: 'good', weak: 'low', comfy: 'mid', unhappy: 'low' };
-export const ROLE = { hub: 'Hubbchef', line: 'Linjechef' };
+export const ROLE = { adm: 'Administrativ chef', hub: 'Hubbchef', line: 'Linjechef' };
 export const STRAT = { bal: 'Balans: turer och pris mot ungefär 80 % beläggning.', agg: 'Aggressiv: under konkurrenternas pris och minst lika täta turer. Vinner resenärer, kostar marginal.', prof: 'Vinst: högre pris när planen är fulla och färre, fullare turer.' };
 const STRAT_SEG = [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']];
 export const stars = (v) => '★'.repeat(Math.round(v)) + '☆'.repeat(5 - Math.round(v));
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
 export function placeOf(P, p) {
-  if (p.role === 'hub') return cityName(W.airports[p.at].city);
+  if (p.role === 'hub' || p.role === 'adm') return cityName(W.airports[p.at].city);
   const r = P.routes.find((x) => x.id === p.at); return r ? routeName(r) : '';
 }
 export const stateChip = (g, P, p) => { const st = staffState(g, P, p); return el('span', { class: 'load ' + STATE_CLS[st], text: STATE[st] }); };
@@ -24,6 +24,17 @@ export function staffRow(g, P, p) {
       el('small', {}, el('span', { text: ROLE[p.role] }), el('span', { 'data-no-tr': '', text: ' · ' + placeOf(P, p) })),
       el('small', { text: ageOf(p, y) + ' år · ' + money(p.sal) + '/mån' })),
     el('span', { class: 'row-end' }, stateChip(g, P, p))));
+}
+// Order till hubbchefen: se över linjerna nu, anställa linjechefer, strategi för navets linjechefer.
+export function orders(g, P, h, nLines) {
+  const toHire = hubOrderHire(g, P, h);
+  return el('div', { class: 'keep orders', 'data-hub': h.id },
+    el('h3', { class: 'sub-h', text: 'Order till hubbchefen' }),
+    el('div', { class: 'btn-row' }, btn('Se över linjerna nu', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'review' }),
+      toHire.length ? btn('Anställ linjechefer', 'hordhire', { class: 'btn', 'data-id': h.id }) : null),
+    nLines ? el('p', { class: 'muted', text: 'Strategi för navets linjechefer' }) : null,
+    nLines ? seg('hstrat_all', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || '') : null,
+    el('p', { class: 'muted', text: h.lead ? 'Hubbchefen styr linjecheferna.' : 'Du styr linjecheferna. Hubbchefen ger råd.' }));
 }
 // Linjer: vem som sköter linjen.
 export function routeStaff(g, P, r) {
@@ -52,6 +63,11 @@ function staffSheet(sh) {
       kv('Humör', pct(p.mor / 100)), kv('Självförtroende', pct((p.cf ?? 50) / 100)), kv('Anställd sedan', monthName(p.hm)), p.w ? kv('Varningar', String(p.w), 'neg') : null,
       kv('Lön per månad', money(p.sal)), kv('Marknadslön', money(mkt), p.sal < mkt * 0.95 ? 'neg' : '')),
     p.sal < mkt * 0.95 ? el('p', { class: 'muted', text: 'Under marknadslön: konkurrenter kan försöka locka hen.' }) : null,
+    p.role === 'hub' ? orders(g, P, p, (P.staff || []).filter((x) => x.role === 'line' && (() => { const z = P.routes.find((q) => q.id === x.at); return z && routeHub(P, z) === p.at; })()).length) : null,
+    r ? el('h3', { class: 'sub-h', text: 'Order till linjechefen' }) : null,
+    r ? el('div', { class: 'btn-row' }, btn('Se över linjen nu', 'lord', { class: 'btn', 'data-id': p.id })) : null,
+    r ? el('p', { class: 'muted', text: 'Pris mot konkurrenterna' }) : null,
+    r ? seg('scomp', [['off', 'Fritt'], ['-15', '−15 %'], ['-5', '−5 %'], ['0', 'Lika'], ['5', '+5 %'], ['15', '+15 %']], r.cr == null ? 'off' : String(r.cr)) : null,
     el('h3', { class: 'sub-h', text: 'Ändringar på linjerna' }), seg('sauto', [['auto', 'Sköter själv'], ['ask', 'Frågar först']], p.ask ? 'ask' : 'auto'),
     el('p', { class: 'muted', text: 'En erfaren chef kan du lita på. En ny chef gör ibland misstag; låt hen fråga först, eller låt hen lära sig. När du går på chefens förslag växer självförtroendet, och då blir hen bättre.' }),
     p.role === 'hub' ? el('h3', { class: 'sub-h', text: 'Linjecheferna' }) : null,
@@ -60,17 +76,18 @@ function staffSheet(sh) {
     r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null,
     el('p', { class: 'muted', text: 'Beröm höjer humöret (högst var sjätte månad). En varning sänker humöret men bryter bekvämligheten; tre varningar och dåligt humör och hen säger upp sig. Att sparka kostar tre månadslöner.' }),
     el('div', { class: 'btn-row' }, btn('Beröm', 'spraise', { class: 'btn', 'data-id': p.id, ...(praised ? { disabled: '' } : {}) }), btn('Varna', 'swarn', { class: 'btn', 'data-id': p.id })),
-    el('div', { class: 'dlg-actions' }, btn('Byt ut', 'hire', { class: 'btn', 'data-role': p.role, 'data-at': p.at }), btn('Sparka', 'sfire', { class: 'btn danger', 'data-id': p.id }), btn('Stäng', 'close', { class: 'btn' }))];
+    el('div', { class: 'btn-row' }, btn('Byt ut', 'hire', { class: 'btn', 'data-role': p.role, 'data-at': p.at }), btn('Sparka', 'sfire', { class: 'btn danger', 'data-id': p.id })),
+    el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
 }
 // Anställa: fem kandidater med olika ålder, kompetens och lön.
 function hireSheet(sh) {
   const g = S.g, P = me(), y = yearOf(g.m);
-  const okAt = sh.role === 'hub' ? hubsOf(P).includes(sh.at) : P.routes.some((r) => r.id === sh.at);
+  const okAt = sh.role === 'adm' ? sh.at === P.home : sh.role === 'hub' ? hubsOf(P).includes(sh.at) : P.routes.some((r) => r.id === sh.at);
   if (!okAt) return [el('p', { text: 'Platsen finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
-  const cs = candidates(g, P, sh.role, sh.at), old = sh.role === 'hub' ? hubChief(P, sh.at) : lineChief(P, sh.at);
-  const place = sh.role === 'hub' ? W.airports[sh.at].name : routeName(P.routes.find((r) => r.id === sh.at));
+  const cs = candidates(g, P, sh.role, sh.at), old = sh.role === 'adm' ? admChief(P) : sh.role === 'hub' ? hubChief(P, sh.at) : lineChief(P, sh.at);
+  const place = sh.role === 'adm' ? P.name + ' · ' + W.airports[sh.at].name : sh.role === 'hub' ? W.airports[sh.at].name : routeName(P.routes.find((r) => r.id === sh.at));
   sh.strat = sh.strat || 'bal';
-  return [el('h2', { class: 'sheet-title', text: sh.role === 'hub' ? 'Anställ hubbchef' : 'Anställ linjechef' }), el('p', { class: 'muted', 'data-no-tr': '', text: place }),
+  return [el('h2', { class: 'sheet-title', text: sh.role === 'adm' ? 'Anställ administrativ chef' : sh.role === 'hub' ? 'Anställ hubbchef' : 'Anställ linjechef' }), el('p', { class: 'muted', 'data-no-tr': '', text: place }),
     el('p', { class: 'muted', text: 'Yngre är billigare och utvecklas längre, men ger sämre resultat i början och vill ha mer i lön oftare. Äldre kan mer direkt men kostar mer. Rekryteringen kostar en månadslön.' }),
     old ? el('p', { class: 'neg' }, el('span', { text: 'Ersätter ' }), el('b', { 'data-no-tr': '', text: old.n }), el('span', { text: sevText(old) })) : null,
     sh.role === 'line' ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, sh.role === 'line' ? seg('hstrat', STRAT_SEG, sh.strat) : null,
@@ -88,7 +105,7 @@ function fireQ(sh) {
   const P = me(), p = (P.staff || []).find((x) => x.id === sh.id);
   if (!p) return [el('p', { text: 'Personen arbetar inte här längre.' }), btn('Stäng', 'close', { class: 'btn' })];
   return [el('h2', { class: 'sheet-title', text: 'Sparka?' }), el('p', {}, el('b', { 'data-no-tr': '', text: p.n }), el('span', { text: ' · avgångsvederlag ' + money(p.sal * 3) })),
-    el('p', { class: 'muted', text: p.role === 'hub' ? 'Navets linjechefer blir lite sämre utan en hubbchef, och ingen bevakar linjerna utan linjechef.' : 'Linjen sköts av hubbchefen eller dig tills du anställer en ny linjechef.' }),
+    el('p', { class: 'muted', text: p.role === 'adm' ? 'Utan administrativ chef ger administrationen färre råd och kostar lite mer.' : p.role === 'hub' ? 'Navets linjechefer blir lite sämre utan en hubbchef, och ingen bevakar linjerna utan linjechef.' : 'Linjen sköts av hubbchefen eller dig tills du anställer en ny linjechef.' }),
     el('div', { class: 'dlg-actions' }, btn('Sparka', 'sfireok', { class: 'btn danger', 'data-id': p.id }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
 // Locka en konkurrents hubbchef: bud (påslag på lönen) och vilket nav hen ska leda.
@@ -122,7 +139,7 @@ export const ACTS = {
     if (!p) return;
     if (S.sheet2 === sh) S.sheet2 = null; else S.sheet = null;
     if (S.sheet && S.sheet.kind === 'staff' && !(me().staff || []).some((x) => x.id === S.sheet.id)) S.sheet = { kind: 'staff', id: p.id };
-    c.persist(); c.render(); c.toast(p.role === 'hub' ? 'Ny hubbchef anställd' : 'Ny linjechef anställd');
+    c.persist(); c.render(); c.toast(p.role === 'adm' ? 'Ny administrativ chef anställd' : p.role === 'hub' ? 'Ny hubbchef anställd' : 'Ny linjechef anställd');
   },
   seg_sstrat: (t, c) => { const r = routeOfSheet(); if (r && MGR.includes(t.dataset.v)) { r.mgr = t.dataset.v; c.persist(); c.render(); } },
   seg_rself: (t, c) => { const r = routeOfSheet(); if (!r) return; if (t.dataset.v === 'me') r.manual = 1; else delete r.manual; c.persist(); c.render(); },

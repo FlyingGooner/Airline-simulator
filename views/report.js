@@ -87,7 +87,7 @@ function eventText(e) {
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
   if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
-  if (e.kind === 'quit') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
+  if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
   if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';

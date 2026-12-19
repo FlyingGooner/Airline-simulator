@@ -26,7 +26,7 @@ const CONFIG = {
 const app = document.getElementById('app'), tabbar = document.querySelector('.tabbar'), sceneHost = document.getElementById('scene');
 const dlg = document.getElementById('sheet'), dlg2 = document.getElementById('sheet2');
 const VIEWS = { map: hub.render, routes: routes.render, fleet: fleet.render, people: people.render, company: company.render, settings: settings.render };
-const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, ...decide.SHEETS, ...staff.SHEETS, report: report.render };
+const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, ...decide.SHEETS, ...staff.SHEETS, ...people.SHEETS, report: report.render };
 const SLIDE = {
   // reglage: medan man drar uppdateras bara texten, när man släpper ritas vyn om
   slide: (t) => { const f = ACTS[t.dataset.set]; if (!f) return; const txt = f(+t.value, t); const v = t.closest('.slider')?.querySelector('.sl-val'); if (v && txt != null) v.textContent = txt; },
@@ -37,7 +37,7 @@ function foldAct(t, c) {   // fäll ut eller ihop ett kort (fold() i ui.js)
   if (S.fold.has(k)) S.fold.delete(k); else S.fold.add(k);
   c.render();
 }
-const ACTS = { fold: foldAct, ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS, ...staff.ACTS };
+const ACTS = { fold: foldAct, ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS, ...staff.ACTS, ...people.ACTS };
 
 /* ---------- Ritning ---------- */
 function safe(fn, ...a) {

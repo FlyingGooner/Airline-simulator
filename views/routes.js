@@ -148,7 +148,7 @@ export const ACTS = {
   rdetach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.dataset.id); if (!p || r.planes.length < 2) return; p.r = null; r.planes = r.planes.filter((x) => x !== p.id); r.freq = Math.min(r.freq, routeMaxFreq(S.g, me(), r)); c.render(); },
   rattach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.value); if (!p) return; p.r = r.id; r.planes.push(p.id); c.render(); },
   rbest: (t, c) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), +t.dataset.n)); c.persist(); c.render(); },
-  seg_scomp: (t, c) => { const r = cur(); if (t.dataset.v === 'off') delete r.cr; else r.cr = +t.dataset.v; c.persist(); c.render(); },
+  seg_scomp: (t, c) => { const sh = S.sheet2 || S.sheet, P = me(), sp = sh.kind === 'staff' && (P.staff || []).find((x) => x.id === sh.id), r = sp ? P.routes.find((x) => x.id === sp.at) : cur(); if (!r) return; if (t.dataset.v === 'off') delete r.cr; else r.cr = +t.dataset.v; c.persist(); c.render(); },
   seg_rsea: (t, c) => { const r = cur(), v = SEASONS[t.dataset.v]; if (v) r.sea = v.slice(); else delete r.sea; c.persist(); c.render(); },
   seg_ppct: (t, c) => { S.sheet.pct = +t.dataset.v; c.render(); },
   seg_pmo: (t, c) => { S.sheet.mo = +t.dataset.v; c.render(); },

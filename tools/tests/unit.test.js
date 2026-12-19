@@ -490,3 +490,39 @@ T.test('reservplan minskar inställda turer; linjechefen ändrar inredningen; et
   T.ok(S.renewSaving(g, P, old, S.successor(g, t, 2010) || t, 2010) >= 0, 'besparing räknas');
   S.closeRoute(g, P, r.id); void sp;
 });
+T.test('order till hubbchefen: se över, anställa linjechefer, strategi', () => {
+  const g = game(1995, 17), P = g.al.P;
+  S.stepMonth(g);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const pl = [S.newPlane(g, P, t, g.m, 'std'), S.newPlane(g, P, t, g.m, 'std')];
+  const other = z.a === P.home ? z.b : z.a;
+  const r = S.addRoute(g, P, P.home, other, pl.map((p) => p.id), 6, S.suggestPrices(P.home, other, 1995));
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  const h = P.staff.find((p) => p.role === 'hub');
+  for (let i = 0; i < 4; i++) S.stepMonth(g);
+  r.st.rev = 1e8;   // linjen bär en lön
+  T.ok(S.hubOrderHire(g, P, h).some((x) => x.id === r.id), 'linjen finns bland dem hubbchefen vill anställa till');
+  S.hubOrder(g, P, h.id, 'review');
+  T.ok((g.advice || []).every((a) => a.m === g.m || a.m <= g.m), 'råden får månad');
+  T.eq(S.hubOrder(g, P, h.id, 'hire'), 1, 'en linjechef anställd');
+  T.ok(S.lineChief(P, r.id), 'linjen har linjechef');
+  T.eq(S.hubOrder(g, P, h.id, 'strat', 'agg'), 1, 'strategin satt');
+  T.eq(r.mgr, 'agg', 'aggressiv');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.staff.find((p) => p.role === 'hub').hs, 'agg', 'sparas');
+});
+T.test('administrativ chef: anställa, ger billigare administration, sparas', () => {
+  const g = game(1995, 17), P = g.al.P;
+  S.stepMonth(g);
+  const c = S.candidates(g, P, 'adm', P.home);
+  T.eq(c.length, 5, 'fem kandidater');
+  T.ok(c.every((x) => x.cc === W.airports[P.home].cc), 'från hemlandet');
+  const p = S.hireStaff(g, P, S.bestCandidate(g, P, 'adm', P.home));
+  T.ok(p && S.admChief(P) === p, 'anställd');
+  T.ok(S.marketPay('adm', 3, 'GB', 1995) > S.marketPay('hub', 3, 'GB', 1995), 'dyrare än en hubbchef');
+  for (let i = 0; i < 3; i++) S.stepMonth(g);
+  T.ok(S.admChief(P), 'finns kvar');
+  S.warnStaff(g, P, p.id); T.eq(p.w, 1, 'kan varnas');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.staff.find((x) => x.role === 'adm').at, P.home, 'sparas');
+  S.fireStaff(g, P, p.id); T.ok(!S.admChief(P), 'sparkad');
+});

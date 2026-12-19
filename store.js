@@ -108,7 +108,7 @@ function vAirline(a) {
   if ([1, 2].includes(a.ffp)) o.ffp = a.ffp;
   if (a.owner === 'P' && a.id !== 'P') o.owner = 'P';
   if (Array.isArray(a.staff)) o.staff = a.staff.filter(isObj).slice(0, 400).map((p) => {
-    const role = ['hub', 'line'].includes(p.role) ? p.role : null, at = role === 'hub' ? apId(p.at) : id(p.at);
+    const role = ['adm', 'hub', 'line'].includes(p.role) ? p.role : null, at = role === 'hub' || role === 'adm' ? apId(p.at) : id(p.at);
     if (!role || !at || !id(p.id)) return null;
     const sk = num(p.sk, 1, 5, 2);
     const x = { id: p.id, n: str(p.n, 40) || '?', f: p.f ? 1 : 0, cc: typeof p.cc === 'string' && /^[A-Z]{2}$/.test(p.cc) ? p.cc : 'GB', by: int(p.by, 1880, 2040, 1960), sk, pot: num(p.pot, sk, 5, sk),
@@ -117,6 +117,7 @@ function vAirline(a) {
     x.cf = num(p.cf, 0, 100, 50);
     if (p.ask === true) x.ask = true;
     if (p.lead === true && role === 'hub') x.lead = true;
+    if (role === 'hub' && ['bal', 'agg', 'prof'].includes(p.hs)) x.hs = p.hs;
     if (p.w) x.w = int(p.w, 0, 9);
     return x;
   }).filter(Boolean);
