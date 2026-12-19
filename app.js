@@ -93,11 +93,13 @@ function sheets() {
   fill(dlg2, S.sheet2);
 }
 function fill(d, sh) {
-  if (!sh) { if (d.open) d.close(); d.replaceChildren(); return; }
+  if (!sh) { const sn = d.querySelector('#snackbar'); if (sn) document.body.append(sn); if (d.open) d.close(); d.replaceChildren(); return; }
   const fn = SHEETS[sh.kind];
   d.dataset.kind = sh.kind;
   const keep = d.open && d.dataset.k === sheetKey(sh) ? d.querySelector('.sheet-body')?.scrollTop || 0 : 0;
+  const snack = d.querySelector('#snackbar');   // toasten ligger i arket medan den visas: behåll den
   d.replaceChildren(el('div', { class: 'sheet-grab', 'aria-hidden': 'true' }), el('div', { class: 'sheet-body' }, ...[safe(fn, sh)].flat(Infinity).filter(Boolean)));
+  if (snack) d.append(snack);
   d.dataset.k = sheetKey(sh);
   if (!d.open) d.showModal();
   if (keep) d.querySelector('.sheet-body').scrollTop = keep;

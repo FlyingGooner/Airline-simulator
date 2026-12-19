@@ -85,16 +85,20 @@ export const routeName = (r) => apName(r.a) + ' – ' + apName(r.b);
 
 /* ---------- Meddelande överst (toast) ---------- */
 let toastTimer = 0;
+// Toasten läggs i den översta öppna dialogen (annars döljs den bakom arket) och flyttas tillbaka när den stängs.
+let snack = null;
 export function toast(text, action, fn) {
-  const t = document.getElementById('snackbar');
+  const t = snack = snack || document.getElementById('snackbar');
   if (!t) return;
+  const dlgs = [...document.querySelectorAll('dialog[open]')], top = dlgs[dlgs.length - 1] || document.body;
+  if (t.parentNode !== top) top.append(t);
   t.replaceChildren(el('span', { text }));
   if (action) { const b = el('button', { type: 'button', text: action }); b.addEventListener('click', () => { hideToast(); fn(); }); t.append(b); }
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, action ? 8000 : 3500);
 }
-export function hideToast() { const t = document.getElementById('snackbar'); if (t) t.hidden = true; }
+export function hideToast() { const t = snack || document.getElementById('snackbar'); if (!t) return; t.hidden = true; if (t.parentNode !== document.body) document.body.append(t); }
 
 /* ---------- Byggstenar ---------- */
 export const card = (cls, ...kids) => el('section', { class: 'card' + (cls ? ' ' + cls : '') }, ...kids);

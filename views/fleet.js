@@ -29,7 +29,9 @@ export function render() {
   const out = [el('h1', { class: 'title', text: 'Flotta' }),
     el('div', { class: 'btn-row' }, btn('Köp nytt plan', 'buynew', { class: 'btn primary' }), btn('Begagnat', 'buyused', { class: 'btn' }))];
   if (!P.fleet.length) return [...out, card('g-empty', el('p', { text: 'Du har inga plan.' }))];
-  const sw = swapPlan(g, P);
+  const sw = swapPlan(g, P), idle = P.fleet.filter((p) => !p.r && !(p.del > g.m));
+  if (idle.length) out.push(el('div', { class: 'btn-row' }, btn(S.fleetSort === 'idle' ? 'Visa alla plan' : `Lediga plan (${idle.length})`, 'fidle', { class: 'btn' + (S.fleetSort === 'idle' ? '' : ' primary') })));
+  else if (S.fleetSort === 'idle') S.fleetSort = 'type';
   if (sw.length) out.push(card('', el('p', { class: 'muted', text: 'Lediga plan kan ta över linjen från äldre motsvarande plan, som säljs direkt.' }),
     el('div', { class: 'btn-row' }, btn(`Byt in lediga plan (${sw.length})`, 'swapq', { class: 'btn primary' }))));
   const sort = S.fleetSort || 'type', age = (p) => Math.max(0, Math.round((g.m - p.built) / 12)), repl = new Set(P.fleet.filter((p) => p.rep).map((p) => p.rep));
@@ -43,6 +45,11 @@ export function render() {
         repl.has(p.id) ? el('small', { class: 'muted', text: 'Ersättare beställd' }) : null),
       el('span', { class: 'chev', 'aria-hidden': 'true', text: '›' })));
   };
+  if (sort === 'idle') {
+    out.push(card('', el('h2', { text: 'Lediga plan' }), el('p', { class: 'muted', text: 'Sätt in dem på en ny linje under Karta, på en linje du har under Linjer, byt in dem mot äldre plan eller sälj dem.' }),
+      el('ul', { class: 'rows' }, idle.sort((a, b) => b.built - a.built).map((p) => row(p, true)))));
+    return out;
+  }
   out.push(seg('fsort', [['type', 'Typ'], ['cond', 'Skick'], ['age', 'Ålder']], sort));
   if (sort !== 'type') {
     const live = P.fleet.filter((p) => !(p.del > g.m)), coming = P.fleet.filter((p) => p.del > g.m);
@@ -185,6 +192,7 @@ export const SHEETS = {
 };
 const fail = { cash: 'Kassan räcker inte', credit: 'Banken lånar inte ut till dig just nu', notavail: 'Typen tillverkas inte längre', gone: 'Planet är redan sålt' };
 export const ACTS = {
+  fidle: (t, c) => { S.fleetSort = S.fleetSort === 'idle' ? 'type' : 'idle'; c.render(); window.scrollTo(0, 0); },
   swapq: (t, c) => { S.sheet = { kind: 'swapq' }; c.render(); },
   swapok: (t, c) => { const res = doSwaps(S.g, me()); S.sheet = null; c.persist(); c.render(); c.toast(`${res.n} plan inbytta · ${money(res.cash, { sign: true })} till kassan`); },
   seg_fsort: (t, c) => { S.fleetSort = t.dataset.v; c.render(); },

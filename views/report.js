@@ -90,6 +90,7 @@ function eventText(e) {
   if (e.kind === 'hubhire') return 'Hubbchefen ' + e.h + ' anställde ' + e.n + ' som linjechef för ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city);
   if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';
   if (e.kind === 'idearep') return 'Hubbchefen ' + e.n + ' om ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ': kalkyl ' + money(e.fc, { sign: true }) + ', utfall ' + money(e.act, { sign: true }) + ' per månad' + (e.act >= e.fc * 0.8 ? ' – som väntat' : ' – sämre än väntat');
+  if (e.kind === 'added') return 'Nya ' + typeName(e.t) + ' har kommit och flyger på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med fler turer';
   if (e.kind === 'replaced') return e.a ? 'Nya ' + typeName(e.t) + ' har ersatt ' + typeName(e.o) + ' på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Det gamla planet står ledigt under Flotta: sälj det eller sätt in det på en ny linje.'
     : 'Ersättaren ' + typeName(e.t) + ' har levererats och står ledig under Flotta, liksom planet den skulle ersätta';
   if (e.kind === 'admwarn') return 'Administrationen varnade hubbchefen ' + e.n + ' (' + e.w + ' varningar)';
@@ -97,6 +98,9 @@ function eventText(e) {
   if (e.kind === 'admswap') return 'Administrationen bytte ut hubbchefen ' + e.n;
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
   if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
+  if (e.kind === 'retire') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' går i pension';
+  if (e.kind === 'succ') return e.n + ' efterträder ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef');
+  if (e.kind === 'poached') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' gick till en konkurrent (lönen låg under marknaden)';
   if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';

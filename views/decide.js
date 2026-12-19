@@ -74,7 +74,7 @@ function body(d) {
   }
   if (d.kind === 'poach' && sp) out.push(who(sp), el('div', { class: 'est' }, kv('Lön nu', money(sp.sal)), kv('Deras bud', money(d.amt)), kv('Marknadslön', money(marketPay(sp.role, sp.sk, sp.cc, y)))),
     el('p', { class: 'muted', text: 'Bra chefer med låg lön lockas oftare.' }));
-  if (d.kind === 'relief' && sp) out.push(who(sp), el('div', { class: 'est' }, kv('Humör', pct(sp.mor / 100), sp.mor < 35 ? 'neg' : ''), kv('Lön per månad', money(sp.sal)), sp.role !== 'adm' ? kv(sp.role === 'line' ? 'Linjer' : 'Linjer utan linjechef', String(d.n || 0)) : null),
+  if (d.kind === 'relief' && sp) out.push(who(sp), el('div', { class: 'est' }, kv('Humör', pct(sp.mor / 100), sp.mor < 35 ? 'neg' : ''), kv('Lön per månad', money(sp.sal)), sp.role !== 'adm' ? kv(sp.role === 'line' ? 'Linjer' : 'Linjechefer under hen', String(d.n || 0)) : null),
     el('p', { class: 'muted', text: sp.role === 'line' ? 'Hen har för många linjer och hinner inte med. Avlastning: hen behåller två linjer, de andra blir lediga.' : sp.role === 'hub' ? 'Navet har för många linjer utan linjechef och hubbchefen orkar inte. Avlastning: hen blir linjechef och navet står utan hubbchef tills du anställer.' : 'Den administrativa chefen är sliten och vill ha ett annat jobb. Avlastning: hen blir hubbchef på ett ledigt nav.' }));
   if (d.kind === 'complaint' && sp) out.push(who(sp), el('p', { class: 'muted', text: 'Personalen på linjen har gått till hubbchefen, som tar det vidare till dig: chefen sägs inte bry sig längre och skyller på andra.' }));
   if (d.kind === 'chiefq' && sp) {

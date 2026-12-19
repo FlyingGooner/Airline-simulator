@@ -1,6 +1,6 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, distKm, rating } from '../sim.js';
+import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, cutPlan, cutLines, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
 import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
@@ -49,7 +49,7 @@ const SUBS = [['admin', 'Administration'], ['hub', 'Hubbchefer'], ['line', 'Linj
 export function render() {
   const g = S.g, P = me(), staff = P.staff || [], hubs = hubsOf(P), sub = S.psub || 'admin';
   const hubsFree = hubs.filter((ap) => !hubChief(P, ap)).length, routesFree = P.routes.filter((r) => !lineChief(P, r.id)).length;
-  const bad = staff.filter((p) => ['weak', 'unhappy', 'comfy'].includes(staffState(g, P, p))).length;
+  const bad = staff.filter((p) => ['weak', 'unhappy'].includes(staffState(g, P, p))).length;
   const mood = avg(staff.map((p) => p.mor));
   const out = [el('h1', { class: 'title', text: 'Personal' }),
     card('', el('div', { class: 'stats3' },
@@ -87,10 +87,10 @@ function adminView(g, P) {
     seg('askmode', [['do', 'Alla sköter själva'], ['ask', 'Alla frågar först']], P.ask ? 'ask' : 'do'),
     el('p', { class: 'muted', text: 'Frågar först: chefens ändringar av turer och pris blir förslag som du godkänner. Du kan också välja för varje chef på hens kort.' })), ['', P.ask ? 'Alla frågar först' : 'Alla sköter själva']));
   out.push(fold('how', card('', el('h2', { text: 'Så fungerar det' }),
-    el('p', { class: 'muted', text: 'Administrationen är chef över hubbcheferna och har koll på flottan: när nya plan behöver beställas och vad ett nytt plan sparar mot ett gammalt, samt rykte, marknadsföring och bränsle.' }),
-    el('p', { class: 'muted', text: 'Hubbchefen är chef över linjecheferna, bevakar linjer utan linjechef, ser över vilka linjer som borde läggas ned och om det behövs plan i reserv.' }),
-    el('p', { class: 'muted', text: 'Linjechefen sköter turer, pris och beläggning på sin linje efter en strategi och ändrar inredningen, till exempel från bara ekonomi till mer premium, när resenärerna vill det.' }),
-    el('p', { class: 'muted', text: 'Alla behöver ett halvår för att komma in i jobbet, och efter några år kan de bli bekväma.' }))));
+    el('p', { class: 'muted', text: 'Administrationen är chef över hubbcheferna och har koll på rykte, marknadsföring och bränsle. Flottan sköter du själv under Flotta.' }),
+    el('p', { class: 'muted', text: 'Hubbchefen är chef över linjecheferna: anställer, fördelar linjer, håller koll på dem, föreslår nya linjer och ser över vilka som borde läggas ned. Hen styr inte själv turer och pris; det gör linjecheferna, eller du på linjer utan linjechef.' }),
+    el('p', { class: 'muted', text: 'Linjechefen sköter turer, pris och beläggning på sin linje efter en strategi. När linjen är full ber hen om ett ledigt plan eller ett plan till.' }),
+    el('p', { class: 'muted', text: 'Alla behöver tid att komma in i rollen: från tre månader för de mest erfarna till över ett år för de minst erfarna. De slutar när de går i pension (63–67 år) eller när en konkurrent lockar med bättre lön.' }))));
   return out;
 }
 // Hubbcheferna: ett kort per nav med chefen, order och statistik.
@@ -137,14 +137,14 @@ function ideasSheet(sh) {
   const A = W.airports[h.at], q = staffQ(g, P, h);
   const payNote = { lease: 'Leasing: ingen kontantinsats och ingen skuld, en månadshyra i 8 år.', loan: 'Lån: 20 % kontant, resten som flygplanslån.', cash: 'Kontant: hela priset nu, ingen hyra eller ränta.' }[sh.pay];
   const items = sh.list.map((x) => {
-    const B = W.airports[x.b], d = Math.round(distKm(A, B)), lc = x.lc, after = x.profit - (sh.pay === 'lease' ? x.lease : 0) - (sh.hire === 'on' && lc ? lc.sal : 0);
-    const down = sh.pay === 'cash' ? x.price : sh.pay === 'loan' ? Math.round(x.price * 0.2) : 0;
-    const why = down > P.cash ? 'Kassan räcker inte. Välj ett annat sätt att betala.' : sh.pay !== 'cash' && rating(g, P) === 'CCC' ? 'Kreditbetyget (CCC) räcker inte för lån eller leasing. Betala kontant eller förbättra resultatet först.' : '';
+    const B = W.airports[x.b], d = Math.round(distKm(A, B)), lc = x.lc, after = x.profit - (sh.pay === 'lease' && !x.use ? x.lease : 0) - (sh.hire === 'on' && lc ? lc.sal : 0);
+    const down = x.use ? 0 : sh.pay === 'cash' ? x.price : sh.pay === 'loan' ? Math.round(x.price * 0.2) : 0;
+    const why = x.use ? '' : down > P.cash ? 'Kassan räcker inte. Välj ett annat sätt att betala.' : sh.pay !== 'cash' && rating(g, P) === 'CCC' ? 'Kreditbetyget (CCC) räcker inte för lån eller leasing. Betala kontant eller förbättra resultatet först.' : '';
     return el('li', { class: 'cand' },
       el('div', { class: 'cand-head' }, el('b', { 'data-no-tr': '', text: cityName(A.city) + ' – ' + cityName(B.city) }), el('span', { class: 'muted', text: d + ' km' })),
-      el('small', {}, el('span', { 'data-no-tr': '', text: x.n + ' × ' + typeName(x.t) }), el('span', { text: ' · ' + x.freq + ' turer/vecka · leverans om ' + x.del + ' mån' })),
+      el('small', {}, el('span', { 'data-no-tr': '', text: x.n + ' × ' + typeName(x.t) }), el('span', { text: x.use ? ' · ' + x.freq + ' turer/vecka · lediga plan, flyger direkt' : ' · ' + x.freq + ' turer/vecka · leverans om ' + x.del + ' mån' })),
       el('div', { class: 'est' }, kv('Beläggning ungefär', x.load + ' %'), kv('Resultat per månad', money(x.profit, { sign: true }), x.profit < 0 ? 'neg' : 'pos'),
-        sh.pay === 'lease' ? kv('Leasing per månad', money(x.lease)) : kv(sh.pay === 'cash' ? 'Kontant nu' : 'Kontantinsats', money(down), down > P.cash ? 'neg' : ''),
+        x.use ? kv('Plan', 'Era lediga') : sh.pay === 'lease' ? kv('Leasing per månad', money(x.lease)) : kv(sh.pay === 'cash' ? 'Kontant nu' : 'Kontantinsats', money(down), down > P.cash ? 'neg' : ''),
         lc && sh.hire === 'on' ? kv('Linjechef', lc.n + ' · ' + stars(lc.sk) + ' · ' + money(lc.sal) + '/mån') : null,
         kv('Kvar efter plan och chef', money(after, { sign: true }), after < 0 ? 'neg' : 'pos')),
       el('div', { class: 'btn-row' }, btn('Öppna linjen', 'ideaok', { class: 'btn primary', 'data-i': String(x.i), ...(why ? { disabled: '' } : {}) })),
@@ -158,11 +158,23 @@ function ideasSheet(sh) {
     el('div', { class: 'est' }, kv('Kassa', money(P.cash))),
     el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
 }
-export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet };
+// Nedskärning: hälften av navets linjechefer sägs upp och de andra tar deras linjer.
+function cutSheet(sh) {
+  const g = S.g, P = me(), h = (P.staff || []).find((p) => p.id === sh.id);
+  if (!h) return [el('p', { text: 'Personen arbetar inte här längre.' }), btn('Stäng', 'close', { class: 'btn' })];
+  const c = cutPlan(g, P, h);
+  return [el('h2', { class: 'sheet-title', text: 'Säga upp hälften av linjecheferna?' }), el('p', { class: 'muted' }, el('span', { text: 'Hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + h.n })),
+    el('div', { class: 'est' }, kv('Linjechefer nu', String(c.n)), kv('Sägs upp', String(c.k), 'neg'), kv('Linjer per chef efter', 'upp till ' + Math.min(6, c.per), c.per > 3 ? 'neg' : ''), kv('Avgångsvederlag', money(c.cost), 'neg')),
+    el('p', { class: 'muted', text: 'Hubbchefen säger upp de svagaste (en ny eller svag hubbchef tar ibland fel person). Deras linjer går till de som är kvar, högst sex var. Det sparar löner, men med fler än två linjer hinner cheferna mindre på varje, humöret sjunker och fler blir sjuka. De som är kvar tappar humör av nedskärningen.' }),
+    el('div', { class: 'dlg-actions' }, btn('Säg upp ' + c.k, 'hcutok', { class: 'btn danger', 'data-id': h.id }), btn('Avbryt', 'close', { class: 'btn' }))];
+}
+export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet, hcutq: cutSheet };
 export const ACTS = {
   hord: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, t.dataset.w); c.persist(); c.render(); c.toast(t.dataset.w === 'spread' ? 'Linjer fördelade: ' + n : n ? n + ' nya råd från hubbchefen' : 'Inget nytt att föreslå just nu'); },
   hordhire: (t, c) => { const o = { kind: 'hordhire', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   hordok: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, 'hire'); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast('Linjechefer anställda: ' + n); },
+  hcutq: (t, c) => { const o = { kind: 'hcutq', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
+  hcutok: (t, c) => { const P = me(), h = (P.staff || []).find((p) => p.id === t.dataset.id); if (!h) return; const out = cutLines(S.g, P, h); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast(`${out.length} linjechefer uppsagda`); },
   hideas: (t, c) => { const o = { kind: 'ideas', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   seg_ipay: (t, c) => { const sh = S.sheet2 || S.sheet; sh.pay = t.dataset.v; c.render(); },
   seg_ihire: (t, c) => { const sh = S.sheet2 || S.sheet; sh.hire = t.dataset.v; c.render(); },
@@ -170,9 +182,9 @@ export const ACTS = {
     const sh = S.sheet2 || S.sheet, P = me(), h = (P.staff || []).find((p) => p.id === sh.id), x = sh.list && sh.list[+t.dataset.i];
     if (!h || !x) return;
     const r = launchIdea(S.g, P, h, x, sh.pay, sh.hire === 'on');
-    if (typeof r === 'string') { c.toast(r === 'cash' ? 'Kassan räcker inte' : r === 'credit' ? 'Kreditbetyget räcker inte' : 'Det gick inte'); return; }
+    if (typeof r === 'string') { c.toast(r === 'cash' ? 'Kassan räcker inte' : r === 'credit' ? 'Kreditbetyget räcker inte' : r === 'busy' ? 'Planet används redan' : 'Det gick inte'); return; }
     if (S.sheet2) S.sheet2 = null; else S.sheet = null;
-    c.persist(); c.render(); c.toast('Linjen är öppnad. Planen kommer om ' + x.del + ' mån');
+    c.persist(); c.render(); c.toast(x.use ? 'Linjen är öppnad med era lediga plan' : 'Linjen är öppnad. Planen kommer om ' + x.del + ' mån');
   },
   seg_psub: (t, c) => { S.psub = t.dataset.v; c.render(); window.scrollTo(0, 0); },
   lord: (t, c) => { const o = lineOrder(S.g, me(), t.dataset.id); c.persist(); c.render(); c.toast(!o.n ? 'Linjechefen ser inget att ändra just nu' : o.ask ? 'Förslag att godkänna: ' + o.n : 'Ändringar gjorda: ' + o.n); },

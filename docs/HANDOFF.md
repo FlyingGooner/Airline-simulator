@@ -49,6 +49,21 @@ Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenari
 6. Balansagenten arbetade i en scratchpad-kopia som försvinner vid clear. Kör om den om det behövs: AI-marginalen ligger på 10–20 % mot målet 3–8 %, och boten går i konkurs 1989 vid start 1960 (seed 1).
 7. Resten av PLAN 3e: flytta plan mellan linjer, linjechefen begär plan, misstag och granskning. Sedan steg 2 (balans) och steg 4 (manual sv + en med alla chefsfunktioner).
 
+## Klart i 0.2.26–0.2.29: plan på begäran, enklare chefer
+- **Chefen ber om ett plan till** (`more`, i `allocAdvice()` när inget ledigt plan passar): ja beställer med `orderMore()`, samma typ, inredning och betalning som linjens plan. Har linjen flera typer väljer du typ direkt i rådet. Planet bär `p.for` och sätts in med fler turer när det kommer (händelse `added`). Nej (`dismissAdvice`) sätter `r.nm`, och chefen frågar inte om planen igen på ett halvår.
+- **Flotta:** knappen "Lediga plan (N)" överst visar bara lediga plan.
+- **Hubbchefens nya linjer** kan använda lediga plan (`x.use`). De flyger direkt utan kostnad; `launchIdea` kontrollerar att de fortfarande är lediga ('busy').
+- **Hubbchefen styr inte linjer:** `hubWatch` är borttagen. Linjer utan linjechef sköter du. Valet "Jag behåller linjen" (`r.manual`) hindrar att hubbchefen tillsätter en linjechef.
+- **Nedskärning:** "Säg upp hälften av linjecheferna" (`cutPlan`/`cutLines`). De svagaste sägs upp mot tre månadslöner, och deras linjer fördelas på de som är kvar, högst sex var. `h.sp` gör att hubbchefen sedan fördelar fler per chef i stället för att anställa tillbaka. Belastningen märks redan: fler linjer ger sämre styrning, lägre humör och fler sjukskrivningar.
+- **Förenklat (användaren):**
+  - Borttaget: beröm, varning, flytta upp/ner, locka konkurrenters chefer, priset mot konkurrenterna och "se över linjen" på chefskortet, bekvämlighet (`comfortOf` ger 0), hårdhet och varningar i tillsynen.
+  - Inga fler beslut om lönerevision (lönerna räknas upp av sig själva i december), lockbud, avlastning, klagomål eller chefsfrågor.
+  - Chefer slutar bara av pengar eller pension. En bra chef under 90 % av marknadslönen kan lockas bort (händelse `poached`). Pension sker vid `retireAge` (63–67, i december, händelse `retire`). Sköter administrationen eller hubbchefen anställningarna tillsätts en efterträdare direkt med samma order (`succ`).
+  - Startsträckan beror på erfarenheten: `rampMonths` = 3 mån vid kompetens 5, 8 vid 3 och 13 vid 1.
+  - Tillsynen höjer bara lönen för bra chefer under marknadslön.
+- **Toasten** läggs i den översta öppna dialogen (`toast()` i ui.js och `fill()` i app.js), så den syns ovanpå ark.
+- **Testat:** enhetstester 46 ok, test-all grönt, Playwright (`chefs.js`, `swap.js` i scratchpad): alla chefsreglage, nya linjer, nedskärning, linjer till och från chef, sparka, byt in och lediga plan; ljust och mörkt, inga JS-fel.
+
 ## Klart i 0.2.25: flottchefen borttagen, ersättare och lediga plan
 Användaren ville inte ha flottchefen (0.2.23–0.2.24). Den är borttagen; äldre sparningar läses in utan den (`role: 'fleet'` och `al.fl` faller bort i `validate()`, `p.lock` likaså).
 - **Ersättare:** under Flotta → ett plan → Ersättare. Typen är alltid motsvarande plan som säljs nu (`replacementType()`: `successor()` om den klarar linjen, annars närmast i platser). Du väljer bara lån, leasing eller kontant (`orderReplacement()`).
