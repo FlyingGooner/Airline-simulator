@@ -1,5 +1,5 @@
 // views/hub.js – fliken Karta: basen med karta eller lista, utforska linjer och flygplatsens lager (underlag, konkurrenter, öppna linje).
-import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, flyOk, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
+import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, flyOk, minDist, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
 import { hubChief } from '../sim.js';
@@ -135,7 +135,14 @@ function openForm(sh, A, B, y) {
   const box = el('div', { class: 'open-form' }, el('h3', { class: 'sub-h', text: 'Öppna linje' }),
     el('p', { class: 'muted' }, el('span', { text: 'Från ditt nav ' }), el('b', { 'data-no-tr': '', text: A.name + ' (' + W.cities[A.city].name + ')' }), el('span', { text: '. Linjer kan bara gå från ett nav; byt nav överst på kartan.' })));
   if (!fit.length) {
-    box.append(el('p', { class: 'muted', text: idle.length ? 'Inget av dina lediga plan passar här (räckvidd, banlängd eller kortaste sträcka för stora plan).' : 'Du har inget ledigt plan. Köp eller flytta ett plan under Flotta.' }), btn('Till Flotta', 'gofleet', { class: 'btn' }));
+    // varför (användaren 2026-12-19: A70 London–New York): en rad per typ med det som stoppar den
+    const why = (t) => d > t.range ? `räcker ${int(t.range)} km, sträckan är ${int(d)} km`
+      : A.runway < t.runway ? `banan på ${A.name} är ${int(A.runway)} m, behöver ${int(t.runway)} m`
+      : B.runway < t.runway ? `banan på ${B.name} är ${int(B.runway)} m, behöver ${int(t.runway)} m`
+      : `får inte flyga kortare än ${int(minDist(t))} km`;
+    box.append(el('p', { class: 'muted', text: idle.length ? 'Inget av dina lediga plan passar här:' : 'Du har inget ledigt plan. Köp eller flytta ett plan under Flotta.' }),
+      idle.length ? el('ul', { class: 'why-list' }, [...new Set(idle.map((p) => p.t))].map((id) => el('li', {}, el('b', { 'data-no-tr': '', text: typeName(id) + ': ' }), el('span', { text: why(W.types[id]) })))) : null,
+      btn('Till Flotta', 'gofleet', { class: 'btn' }));
     return box;
   }
   if (!fit.some((p) => p.id === sh.plane)) sh.plane = fit[0].id;

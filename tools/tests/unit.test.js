@@ -901,3 +901,20 @@ T.test('ersätt markerade plan: en typ som klarar alla linjer, oavsett skick, al
   T.ok(P.fleet.length === n0 && ids.every((id) => !P.fleet.some((p) => p.id === id)), 'de gamla sålda');
   T.ok(rs.every((r) => P.fleet.some((p) => p.r === r.id && p.t === ts[0].id)), 'de nya flyger linjerna direkt');
 });
+T.test('ersätt och sälj: försäljningen räknas in i köpet', () => {
+  const g = game(1995, 27), P = g.al.P;
+  S.stepMonth(g);
+  const b = Object.values(W.airports).find((x) => x.id !== P.home && S.distKm(W.airports[P.home], x) > 800 && S.distKm(W.airports[P.home], x) < 1500 && x.runway >= 2500);
+  const t0 = W.typeList.find((x) => S.typeAvail(x, 1995) && x.size === 'jet');
+  const old = S.newPlane(g, P, t0, g.m, 'std', { built: g.m - 2 });   // nästan nytt: säljs för nästan nypris
+  P.loans = P.loans.filter((l) => !(l.pl || []).includes(old.id));
+  const r = S.addRoute(g, P, P.home, b.id, [old.id], 2, S.suggestPrices(P.home, b.id, 1995));
+  const t = S.replacementType(g, P, old), net = S.saleNet(g, P, old), price = S.newPlanePrice(t);
+  T.ok(net > price * 0.5, 'det gamla är värt en hel del');
+  P.cash = price - net * 0.5;   // räcker inte utan försäljningen
+  T.eq(S.orderReplacement(g, P, old.id, 'cash', false), 'cash', 'behålla: kassan räcker inte');
+  const nw = S.orderReplacement(g, P, old.id, 'cash', true);
+  T.ok(typeof nw === 'object', 'sälja: köpet går igenom');
+  T.ok(!P.fleet.some((p) => p.id === old.id) && nw.r === r.id, 'det gamla är sålt och det nya flyger linjen');
+  T.ok(Math.abs(P.cash - (price - net * 0.5 - price + net)) < 2, 'kassan = före − pris + försäljning');
+});

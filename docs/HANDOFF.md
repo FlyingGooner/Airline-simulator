@@ -171,6 +171,13 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.38 (2026-12-19) – ersätt och sälj, hubbchefens riktning, stillbild
+- Ersätt och sälj: försäljningen av det gamla räknas in i köpet (`buyNew(..., credit)`, `saleNet()` i sim.js). Planets egen Ersätt-ruta har nu Sälj det här / Behåll det här (förval sälj); förut blev det gamla bara ledigt.
+- Hubbchefen: Riktning för linjecheferna (Hubbchefen väljer / Balans / Aggressiv / Vinst) syns alltid när navet har linjer; `h.hs` styr alla linjer varje månad även när hubbchefen sköter linjecheferna.
+- Öppna linje: när inget ledigt plan passar står det varför per typ (räckvidd, banlängd på vilken flygplats, kortaste sträcka). A70 London–New York går Heathrow/Gatwick–JFK/Newark men inte Stansted/Luton/LaGuardia (banan under 3 100 m).
+- Bakgrunden är en stillbild (inga animeringar, sparar batteri). Användaren vill ha den mycket snyggare (tecknad tv-seriekvalitet) – pågår i 0.2.39.
+- Fel rättat: bakgrundens stjärnor och kompetensstjärnorna hette båda `.stars`, så kandidaternas stjärnor syntes inte i ljust tema (nu `.sky-stars`).
+
 ## 0.2.37 (2026-12-19) – räckviddsklass och kortaste sträcka
 - Varje plantyp har ett märke med bakgrundsfärg: **Kort** (propeller, turboprop, regionaljet), **Medel** (jetplan), **Lång** (bredkropp, jumbo). Det syns i Flotta, Köp nytt plan, Ersätt plan och på planet (`haulTag` i `ui.js`).
 - **Kortaste sträcka** (användaren: ingen varning, det ska inte gå): bredkropp minst 1 500 km, jumbo minst 3 000 km (`MIN_DIST`, `minDist`, `fitFor`).

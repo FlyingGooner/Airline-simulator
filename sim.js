@@ -432,7 +432,7 @@ export const LEASE_MONTHS = 96;
 // Månadshyra för ett leasat nytt plan, låst när avtalet skrivs: värdeminskning (6,5 %), årets ränta och leasingbolagets marginal.
 // Lite dyrare per år än att köpa på lån, men utan kontantinsats, skuld eller risk för värdet; man äger inget efteråt.
 export const leaseFee = (t, n = 1, y = 2000) => Math.round(newPlanePrice(t, n) * (0.065 + baseRate(y) / 100 * 0.9 + 0.015) / 12);
-export function buyNew(g, al, t, n, preset, pay) {
+export function buyNew(g, al, t, n, preset, pay, credit = 0) {
   const y = yearOf(g.m);
   if (!typeAvail(t, y)) return 'notavail';
   const price = newPlanePrice(t, n) * n;
@@ -444,7 +444,7 @@ export function buyNew(g, al, t, n, preset, pay) {
     return out;
   }
   const down = pay === 'loan' ? Math.round(price * 0.2) : price;
-  if (al.cash < down) return 'cash';
+  if (al.cash + credit < down) return 'cash';   // credit: det gamla planet säljs i samma köp (Ersätt och sälj)
   if (pay === 'loan' && rating(g, al) === 'CCC') return 'credit';
   const loan = pay === 'loan' ? takeLoan(g, al, price - down, 'plane', 15, true) : null;
   al.cash -= price;
@@ -499,6 +499,12 @@ export function buyoutLease(g, al, pid, pay) {
   al.cash -= price;
   delete p.lease;
   return null;
+}
+// Vad en försäljning ger i kassan: värdet (leasat: avgiften för att lämna tillbaka) minus planets del av lånet.
+export function saleNet(g, al, p) {
+  if (!p || p.del > g.m) return 0;
+  const v = p.lease ? -(p.lease.until > g.m ? p.lease.fee * 3 : 0) : Math.round(planeValue(p, W.types[p.t], g.m) * 0.95);
+  return v - planeLoanPayoff(al, p.id);
 }
 export function sellPlane(g, al, pid) {
   const p = al.fleet.find((x) => x.id === pid);
@@ -1954,6 +1960,7 @@ export function hubOrder(g, me, id, what, v) {
     return n;
   }
   if (what === 'cut') return cutLines(g, me, h).length;
+  if (what === 'strat' && v === 'auto') { delete h.hs; return 0; }   // hubbchefen väljer per linje efter beläggningen
   if (what === 'strat' && MGR.includes(v)) {
     let n = 0;
     for (const r of me.routes) if (routeHub(me, r) === h.at && lineChief(me, r.id)) { r.mgr = v; n++; }
@@ -2056,7 +2063,8 @@ function attachPlane(g, al, p, r) { if (p.r === r.id) return; detachPlane(g, al,
 export function orderReplacement(g, me, pid, pay, sell = false, tt = null) {
   const old = me.fleet.find((x) => x.id === pid), t = old && (tt || replacementType(g, me, old));
   if (!old || !t || old.del > g.m || me.fleet.some((x) => x.rep === pid)) return 'gone';
-  const res = buyNew(g, me, t, 1, old.preset === 'max' ? 'std' : old.preset, pay);
+  // Ersätt och sälj (användaren 2026-12-19): försäljningen av det gamla räknas in i köpet, inte först efteråt
+  const res = buyNew(g, me, t, 1, old.preset === 'max' ? 'std' : old.preset, pay, sell ? Math.max(0, saleNet(g, me, old)) : 0);
   if (!Array.isArray(res)) return res;
   res[0].rep = old.id; if (old.r) res[0].for = old.r; if (sell) res[0].rs = 1;
   fleetDeliver(g, me, yearOf(g.m), []);   // levereras direkt: tar över linjen nu
@@ -2318,7 +2326,9 @@ function staffMonth(g, me, y) {
     const hq = staffQ(g, me, h);
     for (const p of me.staff.filter((x) => led(x) === h)) {
       const r = me.routes.find((x) => x.id === p.at), st = staffState(g, me, p), mkt = marketPay('line', p.sk, p.cc, y);
-      if (mo % 3 === 0 && r.st && rng(g) < 0.4 + 0.5 * hq) r.mgr = r.st.load < 0.62 ? 'agg' : r.st.load > 0.92 ? 'prof' : 'bal';
+      // riktning från dig (användaren 2026-12-19) gäller alla navets linjer, annars väljer hubbchefen per linje
+      if (h.hs && r) r.mgr = h.hs;
+      else if (mo % 3 === 0 && r.st && rng(g) < 0.4 + 0.5 * hq) r.mgr = r.st.load < 0.62 ? 'agg' : r.st.load > 0.92 ? 'prof' : 'bal';
       void st; void mkt;
     }
   }

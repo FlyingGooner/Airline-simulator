@@ -23,7 +23,7 @@ function hubCard(g, P, ap) {
   const free = rs.filter((r) => !lineChief(P, r.id));
   const s = hubStats(P, rs), withL = hubStats(P, rs.filter((r) => lineChief(P, r.id))), without = hubStats(P, free);
   const out = [el('h2', { 'data-no-tr': '', text: W.airports[ap].name })];
-  if (h) out.push(el('ul', { class: 'rows keep' }, staffRow(g, P, h)), orders(g, P, h, lines.length));
+  if (h) out.push(el('ul', { class: 'rows keep' }, staffRow(g, P, h)), orders(g, P, h));
   else out.push(el('p', { class: 'muted', text: 'Ingen hubbchef. Utan hubbchef bevakas inga linjer och du kan inte anställa linjechefer här.' }),
     el('div', { class: 'est' }, kv('En hubbchef kostar ungefär', money(marketPay('hub', 3, W.airports[ap].cc, y)) + '/mån')),
     el('div', { class: 'btn-row keep' }, btn('Anställ hubbchef', 'hire', { class: 'btn primary', 'data-role': 'hub', 'data-at': ap })));

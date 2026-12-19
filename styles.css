@@ -50,8 +50,8 @@ main input, main select { user-select: text; }
   :root:not([data-theme="light"]) .g-dry { --grd-far: #4a3d27; --grd-near: #3a301e; }
 }
 .sun { fill: var(--sun); }
-.stars { fill: #fff; opacity: 0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stars { opacity: .8; } }
+.sky-stars { fill: #fff; opacity: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sky-stars { opacity: .8; } }
 .cloud { fill: var(--cloud); opacity: .9; }
 .far .mtn { fill: color-mix(in srgb, var(--grd-far) 55%, #6b7f99); }
 .far .cap { fill: #f5f7fa; } .far .sea { fill: color-mix(in srgb, var(--sky-top) 70%, #0b3d6b); } .far .dune { fill: #d8b77a; }
@@ -78,15 +78,15 @@ main input, main select { user-select: text; }
 .contrail { stroke: #fff; stroke-width: 1.6; opacity: .45; stroke-linecap: round; }
 .tug-car { fill: #f2b233; } .cart { fill: #8d99a6; }
 .stairs { fill: #e8ecf1; } .rail { stroke: #7d8794; stroke-width: .8; fill: none; } .apron-bus { fill: #2f86c9; } .bus-win { stroke: #cfe3f5; stroke-width: 1.6; } .pax .head { fill: #f1c9a5; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rlights circle { fill: #ffe9a8; opacity: 1; } :root:not([data-theme="light"]) .eng { fill: #9aa3ae; } :root:not([data-theme="light"]) .contrail { opacity: .18; } :root:not([data-theme="light"]) .beacon { animation: beacon 2.4s steps(1) infinite; } }
-:root[data-theme="dark"] .rlights circle { fill: #ffe9a8; opacity: 1; } :root[data-theme="dark"] .beacon { animation: beacon 2.4s steps(1) infinite; }
-@keyframes beacon { 0% { opacity: 1; } 40% { opacity: .25; } }
-/* Rörelse: moln i CSS; trafiken styrs från scene.js (Web Animations, takt efter flygplatsens trafik). */
-.cloud { animation: drift 140s linear infinite; } .cloud.c2 { animation-duration: 190s; animation-delay: -60s; } .cloud.c3 { animation-duration: 240s; animation-delay: -120s; }
-@keyframes drift { from { translate: -480px 0; } to { translate: 480px 0; } }
-.mv { opacity: 0; }
-html.still #scene * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { #scene * { animation: none !important; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rlights circle { fill: #ffe9a8; opacity: 1; } :root:not([data-theme="light"]) .eng { fill: #9aa3ae; } :root:not([data-theme="light"]) .contrail { opacity: .18; } :root:not([data-theme="light"]) .beacon { opacity: 1; } }
+:root[data-theme="dark"] .rlights circle { fill: #ffe9a8; opacity: 1; } :root[data-theme="dark"] .beacon { opacity: 1; }
+/* Stillbild: mjukt ljus runt solen/månen, dis vid horisonten, moln i två lager (inget rör sig, sparar batteri) */
+.glow-in { stop-color: var(--sun); stop-opacity: .32; } .glow-out { stop-color: var(--sun); stop-opacity: 0; }
+.haze-a { stop-color: var(--sky-hor); stop-opacity: 0; } .haze-b { stop-color: var(--sky-hor); stop-opacity: .7; }
+.cloud-far { fill: var(--cloud); opacity: .22; }
+.contrail.c2 { opacity: .25; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .glow-in { stop-opacity: .16; } :root:not([data-theme="light"]) .cloud-far { opacity: .12; } }
+:root[data-theme="dark"] .glow-in { stop-opacity: .16; } :root[data-theme="dark"] .cloud-far { opacity: .12; } :root[data-theme="dark"] .sky-stars { opacity: .8; }
 
 /* ---------- Toppraden och rubriker ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; }
@@ -215,6 +215,8 @@ h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 8px; }
 .rivals { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .rivals li { display: flex; gap: 10px; align-items: flex-start; } .rivals li.me .row-main b { color: var(--primary-text); }
 .open-form { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--surface-container); }
+.why-list { margin: 4px 0 12px; padding-left: 18px; font-size: 0.92rem; color: var(--on-surface-variant); }
+.why-list li { margin: 2px 0; }
 .logo { flex: none; border-radius: 50%; }
 
 /* ---------- Flotta ---------- */
@@ -298,8 +300,7 @@ html, body { overflow-x: clip; }
 
 /* ---------- Mangastil (tunn bläckkontur, klara platta färger) med realistisk flygplats ---------- */
 .ink { filter: url(#ink); } .ink-c { flood-color: var(--ink); }
-.sunrays { fill: #ffe066; animation: spin 90s linear infinite; transform-origin: 318px 120px; }
-@keyframes spin { to { rotate: 360deg; } }
+.sunrays { fill: #ffe066; }
 .g-summer, .g-spring { --grd-far: #8fe06a; --grd-near: #52b83c; }
 .glass { fill: color-mix(in srgb, var(--win) 80%, #fff); } .mullion { stroke: color-mix(in srgb, var(--bld) 70%, #6b7686); stroke-width: 1; fill: none; }
 .roofline { fill: color-mix(in srgb, var(--bld) 60%, #5a6474); } .antenna { stroke: #6b7380; stroke-width: 1.4; fill: none; }

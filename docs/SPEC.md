@@ -847,8 +847,8 @@ Spelet ska vara snyggt och kännas levande, inte bara siffror.
 
 **Sedan 0.2.8:** mangastil med tunn bläckkontur, och flygplatsen speglar spelet:
 - **Banor** efter storlek: stora flygplatser (storlek 3–4) har två parallella banor med terminalen emellan, små en.
-- **Trafik** efter hur många linjer som går från flygplatsen (alla bolag): stora flygplatser har en landning eller start ungefär var 25:e sekund på varje bana, flera plan som taxar och fulla gater; små har ett parkerat plan och en rörelse då och då.
+- **Trafik** efter hur många linjer som går från flygplatsen (alla bolag): stora flygplatser har fulla gater, en fjärrplats med buss, ett plan som taxar, ett som landar och två som lyfter; små har ett plan vid gaten med trappa och ett som landar.
 - **Planen** är de typer som faktiskt flyger dit i spelet (annars typer som fanns det året och klarar banan): propellerplan, regionalplan, smalkroppsplan, bredkroppsplan och jumbo med puckel. Färgerna är bolagens som flyger där.
-- **Rörelser** som på riktigt: inflygning, utflytning, sättning och inbromsning; uppställning, väntan, acceleration, rotation och stigning; taxning med stopp. En bana används aldrig av två plan samtidigt.
+- **Stillbild** (sedan 0.2.38, användaren: statisk men snyggare, sparar batteri): ett ögonblick på flygplatsen, inget rör sig. Mjukt ljus runt solen eller månen, dis vid horisonten, moln i två lager och ett plan på marschhöjd med kondensstrimmor.
 - **Staden** i bakgrunden efter folkmängd det året och avstånd till flygplatsen; skyskrapor växer med åren (lägre i Europa). Inga berg.
 - Detaljer: torn med glashytt, glasfasad, bryggor, hangar, banljus och vindstrut, skuggor under planen, fönster som lyser på natten.

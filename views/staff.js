@@ -36,7 +36,8 @@ export function admOrders(g, P) {
     seg('admauto', [['on', 'Administrationen sköter dem'], ['off', 'Jag sköter dem']], P.autoHub ? 'on' : 'off'),
     el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }));
 }
-export function orders(g, P, h, nLines) {
+export function orders(g, P, h) {
+  const nLines = P.routes.some((r) => routeHub(P, r) === h.at && !r.manual);   // riktningen gäller också linjechefer som anställs senare
   return el('div', { class: 'keep orders', 'data-hub': h.id },
     el('h3', { class: 'sub-h', text: 'Order till hubbchefen' }),
     el('div', { class: 'btn-row' }, btn('Se över linjerna nu', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'review' }), btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
@@ -44,9 +45,11 @@ export function orders(g, P, h, nLines) {
     el('h3', { class: 'sub-h', text: 'Linjecheferna' }),
     seg('hauto', [['on', 'Hubbchefen sköter dem'], ['off', 'Jag sköter dem']], h.ah ? 'on' : 'off'),
     el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, också när någon går i pension, fördelar linjer efter belastning, väljer strategi och höjer lönen för bra chefer under marknadslön.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
-    P.routes.some((r) => routeHub(P, r) === h.at && !r.manual) ? lcBox(g, P, h) : null,
-    !h.ah && nLines ? el('p', { class: 'muted', text: 'Strategi för navets linjechefer' }) : null,
-    !h.ah && nLines ? seg('hstrat_all', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || '') : null,
+    nLines ? lcBox(g, P, h) : null,
+    nLines ? el('h3', { class: 'sub-h', text: 'Riktning för linjecheferna' }) : null,
+    nLines ? seg('hstrat_all', [...(h.ah ? [['auto', 'Hubbchefen väljer']] : []), ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || (h.ah ? 'auto' : '')) : null,
+    nLines ? el('p', { class: 'muted', text: h.hs ? STRAT[h.hs] : h.ah ? 'Hubbchefen väljer strategi för varje linje efter beläggningen: aggressiv när planen är tomma, vinst när de är fulla.' : 'Välj en riktning för alla navets linjer, eller ändra en linje i taget.' }) : null,
+    nLines && h.hs ? el('p', { class: 'muted', text: 'Gäller alla navets linjer, också nya.' }) : null,
     !h.lc && h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
 }
 // Antal linjechefer (användaren 2026-12-19): reglaget visar vad ett annat antal ger; Verkställ säger upp de svagaste eller anställer nya.
@@ -110,7 +113,7 @@ function staffSheet(sh) {
     p.sal < mkt * 0.9 ? el('p', { class: 'muted', text: 'Under marknadslön: en bra chef kan lockas bort.' }) : null,
     kv0(g, p),
     g.m - p.hm < rampMonths(p) ? el('p', { class: 'muted', text: `Kommer in i rollen: ungefär ${rampMonths(p) - (g.m - p.hm)} mån kvar. Mindre erfarna behöver längre tid.` }) : null,
-    p.role === 'hub' ? orders(g, P, p, (P.staff || []).filter((x) => x.role === 'line' && (() => { const z = P.routes.find((q) => q.id === x.at); return z && routeHub(P, z) === p.at; })()).length) : null,
+    p.role === 'hub' ? orders(g, P, p) : null,
     p.role === 'adm' ? admOrders(g, P) : null,
     r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null,
     p.role === 'line' ? lineLoad(g, P, p) : null,
