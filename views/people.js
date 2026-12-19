@@ -74,7 +74,7 @@ function adminView(g, P) {
     ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: 'Ingen administrativ chef. Utan chef ger administrationen färre råd och kostar lite mer.' }),
     ac ? null : el('div', { class: 'est' }, kv('En administrativ chef kostar ungefär', money(marketPay('adm', 3, W.airports[P.home].cc, yearOf(g.m))) + '/mån')),
     ac ? null : el('div', { class: 'btn-row' }, btn('Anställ administrativ chef', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
-    el('p', { class: 'muted', text: 'Den administrativa chefen leder administrationen och är chef över hubbcheferna. En bra chef ser mer (fler och bättre råd) och driver den billigare. Tryck på chefen för att berömma, varna, byta ut eller sparka.' }),
+    el('p', { class: 'muted', text: 'Den administrativa chefen leder administrationen och är chef över hubbcheferna. En bra chef ser mer (fler och bättre råd) och driver den billigare. Tryck på chefen för att byta ut eller sparka.' }),
     admOrders(g, P)),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
@@ -105,7 +105,7 @@ function lineView(g, P) {
   const free = P.routes.filter((r) => !lineChief(P, r.id));
   const out = [card('', el('h2', { text: 'Linjechefer' }),
     ls.length ? el('ul', { class: 'rows' }, ls.map((p) => staffRow(g, P, p))) : el('p', { class: 'muted', text: 'Inga linjechefer ännu. En linjechef driver en linje efter en strategi: turer, pris, beläggning och inredning.' }),
-    ls.length ? el('p', { class: 'muted', text: 'Tryck på en chef för att ge order, byta strategi, berömma, varna eller byta ut.' }) : null)];
+    ls.length ? el('p', { class: 'muted', text: 'Tryck på en chef för att se belastningen, byta strategi, fördela linjer eller byta ut.' }) : null)];
   if (free.length) out.push(fold('free', card('', el('h2', { text: 'Linjer utan linjechef' }),
     el('ul', { class: 'rows' }, free.slice(0, 30).map((r) => {
       const h = hubChief(P, routeHub(P, r));

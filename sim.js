@@ -1564,14 +1564,26 @@ function pickName(s, cc, f) {
 export function comfortOf() { return 0; }   // bekvämlighet borttagen 2026-12-19 (användaren); finns kvar så att äldre anrop fungerar
 // Startsträcka: månader att komma in i rollen, längre ju mindre erfaren (kompetens 5: 3 mån, 3: 8 mån, 1: 13 mån).
 export const retireAge = (p) => 63 + (Math.abs(hashStr(p.id + 'ret')) % 5);   // 63–67
+export const retireMonth = (p) => Math.abs(hashStr(p.id + 'rm')) % 12;   // pensionsmånaden, så att inte alla går samma december
 export const rampMonths = (p) => Math.round(3 + (5 - p.sk) * 2.5);
 export function staffQ(g, al, p) {
   const t = g.m - p.hm, T = rampMonths(p), ramp = t < T ? 0.5 + 0.5 * t / T : 1;
   let q = (p.sk / 5) * ramp * (1 - comfortOf(g, p)) * (0.8 + 0.4 * p.mor / 100) * (0.9 + 0.2 * (p.cf ?? 50) / 100);
-  if (p.role === 'line') { const r = al.routes.find((x) => x.id === p.at), h = r && hubChief(al, routeHub(al, r)); q *= h ? 0.9 + 0.2 * staffQ(g, al, h) : 0.85; q /= 1 + 0.2 * (p.xr || []).length; }
+  if (p.role === 'line') { const r = al.routes.find((x) => x.id === p.at), h = r && hubChief(al, routeHub(al, r)); q *= h ? 0.9 + 0.2 * staffQ(g, al, h) : 0.85; }
   if (sickNow(g, p)) q *= 0.1;   // sjukskriven: nästan ingenting blir gjort
   return clampN(q, 0.05, 1);
 }
+// Linjechefens arbetsbörda (användaren 2026-12-19): en linje med konkurrenter kräver bevakning (priser, turer), en linje utan konkurrens nästan ingen.
+// Vikt per linje: 0,3 utan konkurrens, 1 med en konkurrent, upp till 1,5 med många. Över 2 hinner chefen inte med alla linjer varje månad.
+export function routeWork(g, al, r) {
+  const n = marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== al.id && x.al.owner !== al.id).length;
+  return n ? Math.min(1.5, 0.75 + 0.25 * n) : 0.3;
+}
+export function lineWork(g, al, p) {
+  return routesOf(p).reduce((t, id) => { const r = al.routes.find((x) => x.id === id); return t + (r ? routeWork(g, al, r) : 0); }, 0);
+}
+// Andel av linjerna chefen hinner gå igenom en månad.
+export const lineReach = (w) => Math.min(1, 2 / Math.max(w, 0.01));
 // Läget i ord: ny i jobbet, toppen, bra, svag, bekväm, missnöjd.
 export function staffState(g, al, p) {
   if (g.m - p.hm < rampMonths(p)) return 'new';
@@ -1913,12 +1925,13 @@ export function hubOrder(g, me, id, what, v) {
     }
     return n;
   }
-  if (what === 'spread') {   // linjer utan linjechef läggs på linjecheferna med minst att göra (högst v linjer var, förval tre)
+  if (what === 'spread') {   // linjer utan linjechef läggs på linjecheferna med minst att göra (högst v i arbete var, förval tre: tre linjer med konkurrens)
     const mx = [2, 3, 4, 5, 6].includes(+v) ? +v : 3;
     let n = 0;
     const ls = me.staff.filter((p) => p.role === 'line' && routeHub(me, me.routes.find((r) => r.id === p.at) || {}) === h.at);
     for (const r of me.routes.filter((x) => routeHub(me, x) === h.at && !lineChief(me, x.id) && !x.manual)) {
-      const p = ls.filter((x) => routesOf(x).length < mx).sort((a, b) => routesOf(a).length - routesOf(b).length)[0];
+      const rw = routeWork(g, me, r);   // arbete, inte antal: linjer utan konkurrens väger lätt (högst sex linjer)
+      const p = ls.filter((x) => routesOf(x).length < 6 && lineWork(g, me, x) + rw <= mx + 0.01).sort((a, b) => lineWork(g, me, a) - lineWork(g, me, b))[0];
       if (!p) break;
       if (assignRoute(g, me, p.id, r.id)) n++;
     }
@@ -1951,9 +1964,9 @@ export function cutLines(g, me, h) {
   const out = order.slice(0, k), orphan = out.flatMap((p) => routesOf(p));
   for (const p of out) fireStaff(g, me, p.id);
   const left = order.slice(k);
-  for (const rid of orphan) { const p = left.filter((x) => routesOf(x).length < 6).sort((a, b) => routesOf(a).length - routesOf(b).length)[0]; if (p) assignRoute(g, me, p.id, rid); }
+  for (const rid of orphan) { const p = left.filter((x) => routesOf(x).length < 6).sort((a, b) => lineWork(g, me, a) - lineWork(g, me, b))[0]; if (p) assignRoute(g, me, p.id, rid); }
   for (const p of left) { p.mor = Math.max(0, p.mor - 10); p.cz = Math.max(p.cz ?? p.hm, g.m - 30); }
-  h.sp = Math.min(6, Math.max(3, ...left.map((p) => routesOf(p).length)));
+  h.sp = Math.min(6, Math.max(3, Math.ceil(Math.max(...left.map((p) => lineWork(g, me, p))))));
   return out;
 }
 // Administrationen om hubbcheferna: anställa där det saknas, byta ut svaga, höja lönen för bra som annars kan lockas bort.
@@ -2097,13 +2110,13 @@ function staffMonth(g, me, y) {
   for (const p of me.staff.filter((x) => x.role === 'hub')) { if (p.ah || p.lead) { p.ah = true; p.lead = true; } }   // en växel: hubbchefen sköter linjecheferna
   for (const p of me.staff) {
     const r = p.role === 'line' && me.routes.find((x) => x.id === p.at);
-    const n = routesOf(p).length;   // belastning: fler än två linjer sliter
-    p.mor = clampN(p.mor + (60 - p.mor) * 0.05 + (r && r.st ? (r.st.profit > 0 ? 0.5 : -0.5) : 0) - (n > 2 ? 1.2 * (n - 2) : 0), 0, 100);
-    if (n > 2 && !sickNow(g, p) && rng(g) < 0.008 * (n - 2) * (1.5 - p.mor / 100)) { p.sick = g.m + 2 + Math.floor(rng(g) * 3); ev.push({ kind: 'sick', n: p.n, k: n, m: g.m }); }
+    const w = p.role === 'line' ? lineWork(g, me, p) : 0, n = routesOf(p).length;   // belastning: mer än två linjers arbete sliter
+    p.mor = clampN(p.mor + (60 - p.mor) * 0.05 + (r && r.st ? (r.st.profit > 0 ? 0.5 : -0.5) : 0) - (w > 2 ? 1.2 * (w - 2) : 0), 0, 100);
+    if (w > 2 && !sickNow(g, p) && rng(g) < 0.008 * (w - 2) * (1.5 - p.mor / 100)) { p.sick = g.m + 2 + Math.floor(rng(g) * 3); ev.push({ kind: 'sick', n: p.n, k: n, m: g.m }); }
     if (mo === 11) { const a = ageOf(p, y); p.sk = r1(Math.min(p.pot, Math.max(1, p.sk + (a < 35 ? 0.25 : a < 45 ? 0.12 : a < 55 ? 0.03 : -0.03)))); }
   }
-  // pension (användaren 2026-12-19: chefer ersätts av pengar eller pension): går vid retireAge, i december det året
-  for (const p of me.staff.slice()) if (mo === 11 && ageOf(p, y) >= retireAge(p)) {
+  // pension (användaren 2026-12-19: chefer ersätts av pengar eller pension): går vid retireAge, i sin pensionsmånad det året
+  for (const p of me.staff.slice()) if (mo === retireMonth(p) && ageOf(p, y) >= retireAge(p)) {
     staffLeave(g, me, p); ev.push({ kind: 'retire', n: p.n, role: p.role, m: g.m });
     // efterträdare direkt när någon sköter anställningarna: administrationen för hubbchefer, hubbchefen för linjechefer
     const r = p.role === 'line' && me.routes.find((z) => z.id === p.at), boss = r && hubChief(me, routeHub(me, r));
@@ -2130,7 +2143,8 @@ function staffMonth(g, me, y) {
   for (const p of me.staff.slice()) { const mkt = marketPay(p.role, p.sk, p.cc, y); if (g.m - p.hm >= 12 && p.sal < mkt * 0.9 && rng(g) < 0.002 * p.sk) { staffLeave(g, me, p); ev.push({ kind: 'poached', n: p.n, role: p.role, m: g.m }); } }
   // styrningen: linjechefer och hubbchefer
   const acts = [];
-  for (const r of me.routes) { const p = lineChief(me, r.id); if (p && r.st && r.st.m === g.m && !offSeason(r, mo)) manage(g, me, r, y, acts, staffQ(g, me, p)); }
+  const reach = new Map();
+  for (const r of me.routes) { const p = lineChief(me, r.id); if (!p || !r.st || r.st.m !== g.m || offSeason(r, mo)) continue; if (!reach.has(p.id)) reach.set(p.id, lineReach(lineWork(g, me, p))); if (rng(g) < reach.get(p.id)) manage(g, me, r, y, acts, staffQ(g, me, p)); }   // fler eller tyngre linjer: hen hinner inte alla varje månad
   // kvartalsrapport från hubbcheferna om linjecheferna
   if (mo % 3 === 2) for (const h of me.staff.filter((p) => p.role === 'hub')) {
     const list = me.staff.filter((p) => p.role === 'line' && (() => { const r = me.routes.find((x) => x.id === p.at); return r && routeHub(me, r) === h.at; })()).map((p) => ({ s: p.id, st: staffState(g, me, p) }));

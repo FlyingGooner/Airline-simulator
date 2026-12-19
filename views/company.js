@@ -99,7 +99,7 @@ export function adviceList(g) {
       gain = GAIN[a.c] || GAIN.freq;
     }
     if (a.kind === 'replace' && sp) {
-      iq = [sp.role === 'hub' ? (a.st === 'comfy' ? 'Hubbchefen har blivit bekväm' : 'Hubbchefen presterar svagt') : a.st === 'comfy' ? 'Linjechefen har blivit bekväm' : 'Linjechefen presterar svagt', 'Byta ut? Avgångsvederlag tre månadslöner.'];
+      iq = [sp.role === 'hub' ? 'Hubbchefen presterar svagt' : 'Linjechefen presterar svagt', 'Byta ut? Avgångsvederlag tre månadslöner.'];
       rows.push(kv('Läge', STATE[a.st] || ''), kv('Anställd sedan', monthName(sp.hm)), kv('Lön per månad', money(sp.sal)), r && r.st ? kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg') : null);
     }
     if (a.kind === 'pay' && sp) rows.push(kv(ROLE[sp.role], STATE[staffState(g, P, sp)]), kv('Lön nu', money(sp.sal)), kv('Ny lön', money(a.amt)), kv('Kostnad per månad', money(a.amt - sp.sal, { sign: true }), 'neg'));

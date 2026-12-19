@@ -115,3 +115,8 @@ Användaren ville inte ha flottchefen (0.2.23–0.2.24). Den är borttagen; äld
 
 ## Balansagentens ogranskade ändring
 Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agent-ogranskad.patch` (sim.js och tools/balance.mjs: leasing och ett lönsamhetskrav när boten bygger ut). Den är **inte granskad och inte testad**. Läs den, kör `tools/balance.mjs` före och efter, och ta bara med det som håller. Radera sedan filen.
+
+## 0.2.30 (2026-12-19)
+- Linjechefens belastning är arbete, inte antal linjer (`routeWork`/`lineWork`/`lineReach` i `sim.js`): linje utan konkurrens 0,3, med konkurrens 1–1,5. Över 2 hinner hen bara en del av linjerna varje månad (`lineReach`), humöret sjunker och sjukskrivning blir möjlig. Kvaliteten sänks inte längre per extra linje. Hubbchefens fördelning och nedskärning går efter belastning.
+- Pension sprids över året (`retireMonth`), så att gamla sparfiler med äldre chefer inte tappar alla samma december. Kortet visar pensionsmånad.
+- Kvarvarande texter om beröm/varning/bekväm borttagna.

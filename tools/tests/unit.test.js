@@ -531,11 +531,10 @@ T.test('linjechef med flera linjer: belastning, sjukskrivning; befordran till hu
   T.ok(uniq.length >= 4, 'fyra resmål');
   const rs = uniq.map((d) => S.addRoute(g, P, P.home, d, [S.newPlane(g, P, t, g.m, 'std').id], 4, S.suggestPrices(P.home, d, 1995)));
   const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', rs[0].id));
-  const q1 = S.staffQ(g, P, lc);
   for (const r of rs.slice(1)) T.ok(S.assignRoute(g, P, lc.id, r.id), 'linjen läggs på');
   T.eq(S.routesOf(lc).length, 4, 'fyra linjer');
   T.ok(S.lineChief(P, rs[3].id) === lc, 'lineChief hittar extra linjer');
-  T.ok(S.staffQ(g, P, lc) < q1, 'hinner mindre per linje');
+  T.ok(S.lineReach(S.lineWork(g, P, lc)) < 1, 'hinner inte alla linjer varje månad');
   const m0 = lc.mor; for (let i = 0; i < 6; i++) S.stepMonth(g);
   T.ok(lc.mor < m0 + 5 || !P.staff.includes(lc), 'humöret sjunker');
   // en ny linjechef på en av hens linjer tar bara den linjen
@@ -783,4 +782,22 @@ T.test('ingen ersätts för att hen är svag; linjechefer går i pension och hub
   T.ok(ev && !P.staff.includes(lc) && S.lineChief(P, rs[0].id), 'pension och efterträdare');
   S.hubOrder(g, P, h.id, 'spread', 3);
   T.ok(P.staff.filter((x) => x.role === 'line').every((x) => 1 + (x.xr || []).length <= 3), 'högst 3 linjer var');
+});
+T.test('linjechefens belastning: linjer utan konkurrens väger lätt, tung belastning gör att hen inte hinner alla linjer', () => {
+  const g = game(1995, 26), P = g.al.P;
+  S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const taken = new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.a === P.home || r.b === P.home).map((r) => (r.a === P.home ? r.b : r.a)));
+  const ids = Object.keys(W.airports).filter((b) => b !== P.home && W.airports[b].cc === W.airports[P.home].cc);
+  const rival = [...taken].slice(0, 4), alone = ids.filter((b) => !taken.has(b)).slice(0, 4);
+  T.ok(rival.length >= 3 && alone.length >= 2, 'testdata');
+  const mk = (b) => S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t, g.m, 'std').id], 2, S.suggestPrices(P.home, b, 1995));
+  const rr = rival.map(mk), ra = alone.map(mk);
+  T.ok(rr.every((r) => S.routeWork(g, P, r) >= 1) && ra.every((r) => S.routeWork(g, P, r) < 0.5), 'vikt per linje');
+  const a = S.hireStaff(g, P, S.candidates(g, P, 'line', ra[0].id)[0], 'bal');
+  for (const r of ra.slice(1)) S.assignRoute(g, P, a.id, r.id);
+  T.ok(S.lineReach(S.lineWork(g, P, a)) === 1, 'många linjer utan konkurrens: hinner alla');
+  const b = S.hireStaff(g, P, S.candidates(g, P, 'line', rr[0].id)[0], 'bal');
+  for (const r of rr.slice(1)) S.assignRoute(g, P, b.id, r.id);
+  T.ok(S.lineWork(g, P, b) > 2 && S.lineReach(S.lineWork(g, P, b)) < 1, 'flera linjer med konkurrens: hinner inte alla');
 });

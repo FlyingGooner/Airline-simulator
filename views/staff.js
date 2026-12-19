@@ -1,8 +1,8 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrderHire, hubOrder, admOrder, admChief, routesOf, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote } from '../sim.js';
+import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrderHire, hubOrder, admOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
-export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', comfy: 'Har blivit bekväm', unhappy: 'Missnöjd' };
+export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
 const STATE_CLS = { new: 'mid', top: 'good', good: 'good', weak: 'low', comfy: 'mid', unhappy: 'low' };
 export const ROLE = { adm: 'Administrativ chef', hub: 'Hubbchef', line: 'Linjechef' };
 export const STRAT = { bal: 'Balans: turer och pris mot ungefär 80 % beläggning.', agg: 'Aggressiv: under konkurrenternas pris och minst lika täta turer. Vinner resenärer, kostar marginal.', prof: 'Vinst: högre pris när planen är fulla och färre, fullare turer.' };
@@ -46,28 +46,29 @@ export function orders(g, P, h, nLines) {
     el('p', { class: 'muted', text: 'Nya linjer: tre förslag med plan, kalkyl och linjechef; du väljer hur planen betalas.' }),
     el('h3', { class: 'sub-h', text: 'Linjecheferna' }),
     seg('hauto', [['on', 'Hubbchefen sköter dem'], ['off', 'Jag sköter dem']], h.ah ? 'on' : 'off'),
-    el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, också när någon går i pension, fördelar linjer (högst tre per chef), väljer strategi och höjer lönen för bra chefer under marknadslön.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
+    el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, också när någon går i pension, fördelar linjer efter belastning, väljer strategi och höjer lönen för bra chefer under marknadslön.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
     !h.ah && toHire.length ? el('div', { class: 'btn-row' }, btn('Anställ linjechefer', 'hordhire', { class: 'btn', 'data-id': h.id })) : null,
     !h.ah && nLines && P.routes.some((r) => routeHub(P, r) === h.at && !lineChief(P, r.id) && !r.manual) ? el('div', { class: 'btn-row' }, btn('Fördela linjer utan linjechef', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'spread' })) : null,
     !h.ah && nLines ? el('p', { class: 'muted', text: 'Strategi för navets linjechefer' }) : null,
     !h.ah && nLines ? seg('hstrat_all', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || '') : null,
     nLc >= 2 ? el('div', { class: 'btn-row' }, btn('Säg upp hälften av linjecheferna', 'hcutq', { class: 'btn', 'data-id': h.id })) : null,
-    h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} linjer per linjechef.` }) : null);
+    h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
 }
-// Linjechefens linjer och belastning: lägga till och ta bort linjer. Fler än två linjer sliter (humör, sjukskrivning, uppsägning).
+// Linjechefens linjer och belastning (arbete: linjer med konkurrens väger tungt, utan konkurrens lätt): lägga till och ta bort linjer.
 function lineLoad(g, P, p) {
-  const mine = routesOf(p).map((id) => P.routes.find((r) => r.id === id)).filter(Boolean), n = mine.length;
+  const mine = routesOf(p).map((id) => P.routes.find((r) => r.id === id)).filter(Boolean), n = mine.length, w = lineWork(g, P, p), reach = lineReach(w);
+  const tag = (r) => routeWork(g, P, r) < 0.5 ? ' · ingen konkurrens' : '';
   const hub = routeHub(P, mine[0]), free = P.routes.filter((r) => routeHub(P, r) === hub && !lineChief(P, r.id) && !r.manual).slice(0, 6);
   return el('div', {}, el('h3', { class: 'sub-h', text: 'Linjer' }),
-    el('div', { class: 'est' }, kv('Belastning', n === 1 ? '1 linje' : n + ' linjer', n > 3 ? 'neg' : ''), sickNow(g, p) ? kv('Sjukskriven till', monthName(p.sick), 'neg') : null),
+    el('div', { class: 'est' }, kv('Linjer', String(n)), kv('Belastning', w.toFixed(1).replace('.', ','), w > 2 ? 'neg' : ''), kv('Hinner med', pct(reach) + ' av linjerna varje månad', reach < 1 ? 'neg' : ''), sickNow(g, p) ? kv('Sjukskriven till', monthName(p.sick), 'neg') : null),
     el('ul', { class: 'rows' }, mine.map((r, i) => el('li', {}, el('div', { class: 'row static' },
-      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: routeName(r) }), el('small', { text: r.st ? pct(r.st.load) + ' fullt · ' + money(r.st.profit, { sign: true }) : r.freq + ' turer/v' })),
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: routeName(r) }), el('small', { text: (r.st ? pct(r.st.load) + ' fullt · ' + money(r.st.profit, { sign: true }) : r.freq + ' turer/v') + tag(r) })),
       i ? btn('Ta bort', 'sxdel', { class: 'link', 'data-id': p.id, 'data-r': r.id }) : null)))),
     free.length && n < 6 ? el('p', { class: 'muted', text: 'Ge hen fler linjer från navet:' }) : null,
     free.length && n < 6 ? el('ul', { class: 'rows' }, free.map((r) => el('li', {}, el('div', { class: 'row static' },
-      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: routeName(r) }), el('small', { text: r.st ? pct(r.st.load) + ' fullt · ' + money(r.st.profit, { sign: true }) : r.freq + ' turer/v' })),
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: routeName(r) }), el('small', { text: (r.st ? pct(r.st.load) + ' fullt · ' + money(r.st.profit, { sign: true }) : r.freq + ' turer/v') + tag(r) })),
       btn('Lägg till', 'sxadd', { class: 'link', 'data-id': p.id, 'data-r': r.id }))))) : null,
-    el('p', { class: 'muted', text: 'Fler linjer sparar löner men hen hinner mindre på varje linje. Med fler än två linjer sjunker humöret och risken för sjukskrivning ökar.' }));
+    el('p', { class: 'muted', text: 'En linje med konkurrenter räknas som 1–1,5 i belastning (priser och turer måste bevakas), en linje utan konkurrens bara 0,3. Över 2 hinner hen inte gå igenom alla linjer varje månad, humöret sjunker och risken för sjukskrivning ökar. Fler linjechefer kostar mer men följer marknaden bättre.' }));
 }
 const payText = (v) => { const t = 'ny lön ' + money(v) + '/mån'; return t; };
 const PROMO = { line: 'Till linjen', hub: 'Hubbchef i', adm: 'Administrativ chef' };
@@ -86,8 +87,9 @@ export function routeStaff(g, P, r) {
   return out;
 }
 // Pensionen: året hen går (i december).
-const kv0 = (g, p) => el('div', { class: 'est' }, kv('Ålder', ageOf(p, yearOf(g.m)) + ' år'), kv('Går i pension', String(p.by + retireAge(p)), ageOf(p, yearOf(g.m)) >= retireAge(p) - 1 ? 'neg' : ''));
-// Kortet om en chef: läge, kompetens, humör, lön; beröm, varna, byt ut eller sparka.
+const retireAt = (g, p) => { let m = (p.by + retireAge(p)) * 12 + retireMonth(p); while (m < g.m) m += 12; return m; };   // samma regel som i sim.js
+const kv0 = (g, p) => { const m = retireAt(g, p); return el('div', { class: 'est' }, kv('Ålder', ageOf(p, yearOf(g.m)) + ' år'), kv('Går i pension', monthName(m), m - g.m <= 12 ? 'neg' : '')); };
+// Kortet om en chef: läge, kompetens, lön, pension; byt ut eller sparka.
 function staffSheet(sh) {
   const g = S.g, P = me(), p = (P.staff || []).find((x) => x.id === sh.id), y = yearOf(g.m);
   if (!p) return [el('p', { text: 'Personen arbetar inte här längre.' }), btn('Stäng', 'close', { class: 'btn' })];
