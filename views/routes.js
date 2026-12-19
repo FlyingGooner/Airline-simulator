@@ -1,5 +1,5 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf } from '../sim.js';
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 
@@ -22,7 +22,7 @@ export function render() {
     return el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': r.id },
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }),
         el('small', { text: (st ? int(st.pax) + ' resenärer · ' + pct(st.load) + ' · ' : '') + r.freq + ' turer/v · ' + fare(r.p.E) + (promo ? ' · kampanj' : '') })),
-      st ? el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }) : el('span', { class: 'muted', text: 'ny' })));
+      st ? el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }) : el('span', { class: 'muted', text: offSeason(r, monthOf(S.g.m)) ? 'vilar' : 'ny' })));
   }))));
   return out;
 }
@@ -32,7 +32,8 @@ function routeSheet(sh) {
   if (!r) return [el('p', { text: 'Linjen finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
   const A = W.airports[r.a], B = W.airports[r.b], d = distKm(A, B), y = yearOf(g.m), ref = refFare(d, y), st = r.st;
   const planes = P.fleet.filter((p) => p.r === r.id), mx = routeMaxFreq(g, P, r);
-  const cls = { E: planes.some((p) => p.cab.E), B: planes.some((p) => p.cab.B), F: planes.some((p) => p.cab.F) };
+  const cls = { E: planes.some((p) => p.cab.E), W: planes.some((p) => p.cab.W), B: planes.some((p) => p.cab.B), F: planes.some((p) => p.cab.F) };
+  if (cls.W && !r.p.W) r.p.W = Math.round(r.p.E * classMult('W', d));
   const info = marketInfo(g, r.a, r.b);
   const idle = P.fleet.filter((p) => !p.r && !(p.del > g.m) && canFly(W.types[p.t], A, B, y));
   const promo = r.promo && r.promo.until > g.m ? r.promo : null;
@@ -40,18 +41,23 @@ function routeSheet(sh) {
     el('h2', { class: 'sheet-title', 'data-no-tr': '', text: A.name + ' – ' + B.name }),
     el('p', { class: 'muted', text: int(d) + ' km · ' + (g.m > r.since ? 'öppnad för ' + (g.m - r.since) + ' mån sedan' : 'ny linje') }),
   ];
-  if (st) out.push(el('div', { class: 'est' }, kv('Resenärer förra månaden', int(st.pax) + (st.paxC.B || st.paxC.F ? ' (' + int(st.paxC.B + st.paxC.F) + ' i premium)' : '')), st.xfer ? kv('Varav bytesresenärer', int(st.xfer)) : null, kv('Beläggning', pct(st.load)),
+  if (st) out.push(el('div', { class: 'est' }, kv('Resenärer förra månaden', int(st.pax) + (st.paxC.B || st.paxC.F || st.paxC.W ? ' (' + int(st.paxC.B + st.paxC.F + (st.paxC.W || 0)) + ' i premium)' : '')), st.xfer ? kv('Varav bytesresenärer', int(st.xfer)) : null, kv('Beläggning', pct(st.load)),
     kv('Andel av sträckan', pct(st.share)), kv('Intäkter', money(st.rev)), kv('Kostnader', money(st.cost)), kv('Resultat', money(st.profit, { sign: true }), st.profit >= 0 ? 'pos' : 'neg')));
+  else if (offSeason(r, monthOf(g.m))) out.push(el('p', { class: 'muted', text: 'Linjen vilar utanför säsongen. Planen hyrs ut som charter till andra under tiden.' }));
   else out.push(el('p', { class: 'muted', text: 'Resultatet kommer efter första månaden.' }));
   // Priser
   out.push(el('h3', { class: 'sub-h', text: 'Priser (enkel resa)' }));
-  for (const c of ['E', 'B', 'F']) {
+  for (const c of ['E', 'W', 'B', 'F']) {
     if (!cls[c]) continue;
-    const refC = ref * classMult(c, d), name = { E: 'Ekonomi', B: 'Business', F: 'Första klass' }[c];
+    const refC = ref * classMult(c, d), name = { E: 'Ekonomi', W: 'Premium ekonomi', B: 'Business', F: 'Första klass' }[c];
     out.push(slider({ label: name + ' · referens ' + fare(refC), act: 'rprice', value: Math.round(r.p[c] / refC * 100), min: 40, max: 200, text: priceText(r.p[c], refC),
       marks: [[70, 'Lågt'], [100, 'Referens'], [130, 'Högt']], data: { c } }));
   }
   out.push(slider({ label: 'Turer per vecka (högst ' + mx + ' med planen)', act: 'rfreq', value: r.freq, min: 1, max: Math.max(1, mx), text: String(r.freq) }));
+  // Säsong (SPEC: Säsongslinjer): linjen går bara vissa månader, planen hyrs ut som charter resten av året
+  const seaK = !r.sea ? 'all' : r.sea[0] === SEASONS.summer[0] && r.sea[1] === SEASONS.summer[1] ? 'summer' : 'winter';
+  out.push(el('h3', { class: 'sub-h', text: 'Säsong' }), seg('rsea', [['all', 'Hela året'], ['summer', 'Sommar'], ['winter', 'Vinter']], seaK),
+    el('p', { class: 'muted', text: 'Sommar = maj–september, vinter = november–mars. En säsongslinje flyger bara när efterfrågan är hög. Resten av året hyrs planen ut som charter till andra, vilket ger en mindre intäkt.' }));
   // Plan
   out.push(el('h3', { class: 'sub-h', text: 'Plan på linjen' }), el('ul', { class: 'rows' }, planes.map((p) => el('li', {}, el('div', { class: 'row static' },
     el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(p.t) }), el('small', { text: seatsOf(p.cab) + ' platser · ' + Math.round((g.m - p.built) / 12) + ' år' })),
@@ -92,6 +98,7 @@ export const ACTS = {
   rfreq: (t, c) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), r.freq + +t.dataset.d)); c.render(); },
   rdetach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.dataset.id); if (!p || r.planes.length < 2) return; p.r = null; r.planes = r.planes.filter((x) => x !== p.id); r.freq = Math.min(r.freq, routeMaxFreq(S.g, me(), r)); c.render(); },
   rattach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.value); if (!p) return; p.r = r.id; r.planes.push(p.id); c.render(); },
+  seg_rsea: (t, c) => { const r = cur(), v = SEASONS[t.dataset.v]; if (v) r.sea = v.slice(); else delete r.sea; c.persist(); c.render(); },
   seg_ppct: (t, c) => { S.sheet.pct = +t.dataset.v; c.render(); },
   seg_pmo: (t, c) => { S.sheet.mo = +t.dataset.v; c.render(); },
   rpromo: (t, c) => { campaign(S.g, me(), 'promo', S.sheet.id, S.sheet.pct, S.sheet.mo); c.render(); },

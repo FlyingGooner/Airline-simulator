@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf } from '../sim.js';
+import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START } from '../sim.js';
 import { slider, S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
 const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
@@ -36,7 +36,7 @@ export function render() {
   if (L) {
     res.append(el('div', { class: 'est' }, kv('Intäkter', money(L.rev)), kv('Bränsle', money(-L.fuel)), kv('Besättning', money(-L.crew)), kv('Underhåll', money(-L.maint)), kv('Avgifter', money(-L.fees)),
       kv('Service', money(-L.service)), kv('Försäljning', money(-(L.sales || 0))), kv('Marknadsföring', money(-L.marketing)), kv('Administration', money(-L.admin)), kv('Räntor', money(-L.interest)),
-      L.other ? kv('Övriga intäkter', money(L.other)) : null, L.hub ? kv('Nav', money(-L.hub)) : null, L.lease ? kv('Leasing', money(-L.lease)) : null, L.ins ? kv('Försäkring', money(-L.ins)) : null, L.disr ? kv('Störningar och tillbud', money(-L.disr)) : null,
+      L.ffp ? kv('Bonusprogram', money(-L.ffp)) : null, L.other ? kv('Övriga intäkter', money(L.other)) : null, L.hub ? kv('Nav', money(-L.hub)) : null, L.lease ? kv('Leasing', money(-L.lease)) : null, L.ins ? kv('Försäkring', money(-L.ins)) : null, L.disr ? kv('Störningar och tillbud', money(-L.disr)) : null,
       kv('Avskrivningar', money(-L.dep)), kv('Resultat', money(L.profit, { sign: true }), L.profit >= 0 ? 'pos' : 'neg')),
       el('p', { class: 'muted', text: 'Resultat per månad, senaste två åren' }), spark(P.hist.slice(-24).map((h) => h.profit)));
   } else res.append(el('p', { class: 'muted', text: 'Spela en månad så kommer första rapporten.' }));
@@ -54,6 +54,7 @@ export function render() {
   out.push(card('', el('h2', { text: 'Satsningar' }), ...INV.map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
     seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])), invCosts(P, k))),
     el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })));
+  out.push(fuelCard(g, P, y), ffpCard(g, P, y));
   // Reklam
   const ccs = [...new Set(P.routes.flatMap((r) => [W.airports[r.a].cc, W.airports[r.b].cc]).concat(homeCC))];
   out.push(card('', el('h2', { text: 'Reklamkampanj' }), el('p', { class: 'muted', text: 'Tre månader i ett land höjer kännedomen snabbt. Okända bolag väljs mer sällan även med bra pris. Introduktionspris på en linje ställer du in under Linjer, eller när linjen öppnas.' }),
@@ -76,6 +77,30 @@ export function render() {
   return out;
 }
 const LOGK = { cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka', strand: 'Strandade resenärer', lend: 'Låna ut plan', recruit: 'Värva personal', share: 'Hyra plats på nav' };
+// Bränslesäkring (SPEC: Bränslerisk): dagspriset varierar runt trenden; säkringen låser det mot en premie.
+function fuelCard(g, P, y) {
+  const now = fuelNow(g), dev = now / fuelPrice(y + (g.m % 12) / 12) - 1, h = P.hedge && P.hedge.until > g.m ? P.hedge : null;
+  const c = card('', el('h2', { text: 'Bränsle' }),
+    el('div', { class: 'est' }, kv('Dagspriset mot trenden', (dev >= 0 ? '+' : '−') + pct(Math.abs(dev)), dev > 0.05 ? 'neg' : dev < -0.05 ? 'pos' : ''),
+      P.last ? kv('Bränsle förra månaden', money(P.last.fuel)) : null,
+      h ? kv('Säkrat till', monthName(h.until)) : null, h ? kv('Låst pris mot dagens', (h.p >= now ? '+' : '−') + pct(Math.abs(h.p / now - 1)), h.p > now ? 'neg' : 'pos') : null));
+  if (h) c.append(el('p', { class: 'muted', text: 'Säkringen gäller allt bränsle tills den löper ut. Stiger priset sparar ni, faller det betalar ni mer än konkurrenterna.' }));
+  else c.append(el('p', { class: 'muted', text: 'Bränslesäkring låser dagens pris plus en premie. Skyddar mot oljekriser, men kostar om priset faller.' }),
+    el('div', { class: 'btn-row' }, ...Object.keys(HEDGE_PREM).map((n) => btn('Säkra ' + n + ' mån (+' + Math.round(HEDGE_PREM[n] * 100) + ' %)', 'hedge', { class: 'btn', 'data-n': n }))));
+  return c;
+}
+// Bonusprogram (från 1981): poäng, sedan nivåer (silver och guld) från 1990.
+function ffpCard(g, P, y) {
+  if (y < FFP_YEAR) return null;
+  const big = Object.values(g.al).filter((a) => a.ai && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 10), with_ = big.filter((a) => a.ffp).length;
+  const opts = [['0', 'Inget'], ['1', 'Poäng']]; if (y >= 1990) opts.push(['2', 'Silver och guld']);
+  return card('', el('h2', { text: 'Bonusprogram' }),
+    el('p', { class: 'muted', text: 'Resenärerna samlar poäng och väljer er oftare, särskilt affärsresenärer. Starkare ju fler linjer ni har (fullt från 25).' }),
+    seg('ffp', opts, String(P.ffp || 0)),
+    el('div', { class: 'est' }, kv('Kostnad', P.ffp ? pct(FFP_COST[P.ffp], 1) + ' av intäkterna' : '–'), P.last && P.ffp ? kv('Förra månaden', money(P.last.ffp || 0)) : null,
+      kv('Bland de 10 största bolagen', with_ + ' har program')),
+    el('div', { class: 'est' }, kv('Start, poäng', money(FFP_START[1]) + ' + ' + pct(FFP_COST[1], 1) + ' av intäkterna'), y >= 1990 ? kv('Start, silver och guld', money(FFP_START[2]) + ' + ' + pct(FFP_COST[2], 1) + ' av intäkterna') : null));
+}
 function hubCard(g, P, y) {
   return card('', el('h2', { text: 'Nav' }), el('p', { class: 'muted', text: 'Linjer kan bara gå från ett nav. Resenärer byter mellan dina linjer på naven, om omvägen är rimlig.' }),
     el('ul', { class: 'rows' }, hubsOf(P).map((h) => {
@@ -194,5 +219,7 @@ export const ACTS = {
   loanok: (t, c) => { const P = me(), amt = Math.round(bankLimit(S.g, P) * S.sheet.share); if (takeLoan(S.g, P, amt, 'bank', S.sheet.years)) { S.sheet = null; c.persist(); c.render(); c.toast('Lånet är utbetalt'); } },
   repay: (t, c) => { if (repayLoan(S.g, me(), t.dataset.id)) { c.persist(); c.render(); c.toast('Lånet är löst'); } else c.toast('Kassan räcker inte'); },
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
+  hedge: (t, c) => { if (hedgeFuel(S.g, me(), +t.dataset.n)) { c.persist(); c.render(); c.toast('Bränslet är säkrat'); } },
+  seg_ffp: (t, c) => { if (setFfp(S.g, me(), +t.dataset.v)) { c.persist(); c.render(); } },
   ...Object.fromEntries(INV.map(([k]) => ['seg_inv_' + k, (t, c) => { me().inv[k] = +t.dataset.v; c.persist(); c.render(); }])),
 };

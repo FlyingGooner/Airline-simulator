@@ -4,7 +4,7 @@ import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
 const CAB_NAME = { max: 'Tät, bara ekonomi', eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
-const cabText = (cab) => [cab.F ? cab.F + ' F' : null, cab.B ? cab.B + ' B' : null, cab.E + ' E'].filter(Boolean).join(' · ');
+const cabText = (cab) => [cab.F ? cab.F + ' F' : null, cab.B ? cab.B + ' B' : null, cab.W ? cab.W + ' PE' : null, cab.E + ' E'].filter(Boolean).join(' · ');
 const SIZE = { prop: 'propeller', turbo: 'turboprop', region: 'regionaljet', jet: 'jetplan', wide: 'bredkropp', jumbo: 'jumbo' };
 
 export function render() {
@@ -58,7 +58,7 @@ function buySheet(sh) {
     launchCard(t),
     el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']], String(sh.n)),
     el('h3', { class: 'sub-h', text: 'Kabin' }), seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
-    el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : '') }),
+    el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : cab.W ? ' (PE = premium ekonomi)' : '') }),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], sh.pay),
     sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Hyra per månad', money(leaseFee(t, sh.n, y) * sh.n)), kv('Från kassan nu', money(0)), kv('Avtal', '8 år'), kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')) :
     el('div', { class: 'est' }, kv('Pris', money(price)), kv('Från kassan nu', money(down)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),

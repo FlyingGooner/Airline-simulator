@@ -218,3 +218,19 @@ T.test('uppköp: kränkande bud stänger ett år, nej ger väntetid', () => {
   const t1 = S.takeover(g, P, b);
   T.ok(t1.crisis && t1.ask / t1.value < t0.ask / t0.value, 'billigare i kris');
 });
+
+T.test('0.3: premium ekonomi från 1992, säsongslinje, bränslesäkring och bonusprogram', () => {
+  const t = Object.values(W.types).find((x) => x.wide && x.from <= 1995 && x.to >= 1995);
+  T.eq(S.cabinSeats(t, 'std', 1990).W, 0, 'ingen premium ekonomi 1990');
+  T.ok(S.cabinSeats(t, 'std', 1995).W > 0, 'premium ekonomi 1995');
+  T.ok(S.offSeason({ sea: [4, 8] }, 1) && !S.offSeason({ sea: [4, 8] }, 6), 'sommarlinje vilar i februari, flyger i juli');
+  T.ok(!S.offSeason({ sea: [10, 2] }, 0) && S.offSeason({ sea: [10, 2] }, 6), 'vinterlinje över nyår');
+  const g = game(1995); const P = g.al.P;
+  T.ok(S.hedgeFuel(g, P, 12), 'säkring');
+  T.ok(!S.hedgeFuel(g, P, 6), 'inte två säkringar samtidigt');
+  T.ok(Math.abs(P.hedge.p / S.fuelNow(g) - 1.06) < 1e-9, 'premie 6 %');
+  const cash = P.cash; T.ok(S.setFfp(g, P, 2) && P.cash < cash && P.ffp === 2, 'bonusprogram');
+  const back = ST.validate(JSON.parse(ST.pack(g)));
+  T.eq(back.al.P.ffp, 2, 'ffp sparas'); T.ok(back.al.P.hedge && back.al.P.hedge.until === g.m + 12, 'säkringen sparas');
+  const g2 = game(1970); T.ok(!S.setFfp(g2, g2.al.P, 1), 'inget bonusprogram före 1981');
+});

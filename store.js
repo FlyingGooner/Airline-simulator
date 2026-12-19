@@ -33,7 +33,7 @@ function vPlane(p) {
   p = planeObj(p);
   if (!isObj(p) || !id(p.id) || !typeId(p.t)) return null;
   const cab = isObj(p.cab) ? p.cab : {};
-  const o = { id: p.id, t: p.t, built: int(p.built, 0, 30000), cond: num(p.cond, 0.1, 1, 1), cab: { E: int(cab.E, 0, 900), B: int(cab.B, 0, 200), F: int(cab.F, 0, 100) },
+  const o = { id: p.id, t: p.t, built: int(p.built, 0, 30000), cond: num(p.cond, 0.1, 1, 1), cab: { E: int(cab.E, 0, 900), W: int(cab.W, 0, 300), B: int(cab.B, 0, 200), F: int(cab.F, 0, 100) },
     preset: PRESETS.includes(p.preset) ? p.preset : 'std', r: id(p.r) };
   if (p.del != null) o.del = int(p.del, 0, 30000);
   if (p.idle) o.idle = int(p.idle, 0, 999);
@@ -48,12 +48,13 @@ function vRoute(r) {
   if (!isObj(r) || !id(r.id) || !apId(r.a) || !apId(r.b) || apId(r.a) === apId(r.b) || !Array.isArray(r.planes)) return null;
   r = { ...r, a: apId(r.a), b: apId(r.b) };
   const p = isObj(r.p) ? r.p : {};
-  const o = { id: r.id, a: r.a, b: r.b, planes: r.planes.map(id).filter(Boolean).slice(0, 200), freq: int(r.freq, 0, 200), p: { E: int(p.E, 0, 1e6), B: int(p.B, 0, 1e6), F: int(p.F, 0, 1e6) },
+  const o = { id: r.id, a: r.a, b: r.b, planes: r.planes.map(id).filter(Boolean).slice(0, 200), freq: int(r.freq, 0, 200), p: { E: int(p.E, 0, 1e6), W: int(p.W, 0, 1e6), B: int(p.B, 0, 1e6), F: int(p.F, 0, 1e6) },
     promo: null, st: null, loss: int(r.loss, 0, 9999), since: int(r.since, 0, 30000) };
   if (isObj(r.promo)) o.promo = { pct: int(r.promo.pct, 0, 90), until: int(r.promo.until, 0, 30000) };
+  if (Array.isArray(r.sea) && r.sea.length === 2) o.sea = [int(r.sea[0], 0, 11), int(r.sea[1], 0, 11)];
   if (isObj(r.st)) {
     const s = r.st, pc = isObj(s.paxC) ? s.paxC : {};
-    o.st = { pax: int(s.pax, 0, 1e9), paxC: { E: int(pc.E, 0, 1e9), B: int(pc.B, 0, 1e9), F: int(pc.F, 0, 1e9) }, seats: int(s.seats, 0, 1e9), load: num(s.load, 0, 1.5),
+    o.st = { pax: int(s.pax, 0, 1e9), paxC: { E: int(pc.E, 0, 1e9), W: int(pc.W, 0, 1e9), B: int(pc.B, 0, 1e9), F: int(pc.F, 0, 1e9) }, seats: int(s.seats, 0, 1e9), load: num(s.load, 0, 1.5),
       rev: num(s.rev, -BIG, BIG, 0), cost: num(s.cost, -BIG, BIG, 0), profit: num(s.profit, -BIG, BIG, 0), share: num(s.share, 0, 1), m: int(s.m, 0, 30000) };
   }
   return o;
@@ -98,6 +99,8 @@ function vAirline(a) {
   if (isObj(a.rel)) o.rel = vMap(a.rel, (v) => num(v, -100, 100, null), 300);
   if (Array.isArray(a.extra)) o.extra = a.extra.filter(isObj).slice(0, 20).map((e) => ({ amt: num(e.amt, 0, 1e9, 0), left: int(e.left, 1, 24) }));
   if (a.recruitM) { o.recruitM = int(a.recruitM, 0, 12); o.recruitF = num(a.recruitF, 0.9, 1, 1); }
+  if ([1, 2].includes(a.ffp)) o.ffp = a.ffp;
+  if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
   if (isObj(a.last)) { o.last = {}; for (const [k, v] of Object.entries(a.last).slice(0, 30)) if (/^[a-z]{1,12}$/.test(k)) o.last[k] = num(v, -BIG, BIG, 0); }
   return o;
@@ -119,6 +122,7 @@ export function validate(g) {
     usedPool: [] };
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
+  out.fx = num(g.fx, 0.75, 1.35, 1);
   const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
   out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 10).map((d) => {
     const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };
@@ -148,21 +152,21 @@ export function validate(g) {
 const ls = () => globalThis.localStorage;
 // Spelet utan sådant som räknas fram igen (cachar, tillfälliga fält).
 // Plan och linjer sparas som rader (listor) i stället för objekt: en sparplats blir ungefär hälften så stor.
-const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0]);
+const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0]);
 const routeRow = (r) => (Array.isArray(r) ? r : [r.id, r.a, r.b, r.planes.join(' '), r.freq, r.p.E, r.p.B, r.p.F, r.loss, r.since, r.promo ? [r.promo.pct, r.promo.until] : 0,
-  r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m] : 0]);
+  r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0] : 0, r.p.W || 0, r.sea || 0]);
 function planeObj(a) {
   if (!Array.isArray(a)) return a;
-  const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], B: a[7], F: a[8] } };
+  const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], W: a[15] || 0, B: a[7], F: a[8] } };
   if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] }; if (a[13]) o.lent = a[13]; if (a[14]) o.fix = a[14];
   return o;
 }
 function routeObj(a) {
   if (!Array.isArray(a)) return a;
   const st = Array.isArray(a[11]) ? a[11] : null;
-  return { id: a[0], a: a[1], b: a[2], planes: typeof a[3] === 'string' && a[3] ? a[3].split(' ') : [], freq: a[4], p: { E: a[5], B: a[6], F: a[7] }, loss: a[8], since: a[9],
+  return { id: a[0], a: a[1], b: a[2], planes: typeof a[3] === 'string' && a[3] ? a[3].split(' ') : [], freq: a[4], p: { E: a[5], W: a[12] || 0, B: a[6], F: a[7] }, sea: Array.isArray(a[13]) ? a[13] : null, loss: a[8], since: a[9],
     promo: Array.isArray(a[10]) ? { pct: a[10][0], until: a[10][1] } : null,
-    st: st ? { pax: st[0], paxC: { E: st[1], B: st[2], F: st[3] }, seats: st[4], load: st[5] / 1000, rev: st[6], cost: st[7], profit: st[6] - st[7], share: st[8] / 1000, m: st[9] } : null };
+    st: st ? { pax: st[0], paxC: { E: st[1], W: st[10] || 0, B: st[2], F: st[3] }, seats: st[4], load: st[5] / 1000, rev: st[6], cost: st[7], profit: st[6] - st[7], share: st[8] / 1000, m: st[9] } : null };
 }
 // Decimaltal avrundas (andelar till tre decimaler, belopp till hela dollar) så att en sparplats blir mindre.
 const SKIP = new Set(['used', '_sup', '_o', 'events']);

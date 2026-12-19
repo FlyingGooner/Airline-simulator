@@ -115,7 +115,7 @@ function seasonBars(season, cur) {
 export function rivalTable(rivals, d) {
   return el('ul', { class: 'rivals' }, rivals.map(({ al, r }) => {
     const svc = ['minimal', 'låg', 'normal', 'hög', 'högsta'][al.inv.service];
-    const classes = [r.p.E ? 'Eko ' + fare(r.p.E) : null, hasClass(al, r, 'B') ? 'Business ' + fare(r.p.B) : null, hasClass(al, r, 'F') ? 'Första ' + fare(r.p.F) : null].filter(Boolean);
+    const classes = [r.p.E ? 'Eko ' + fare(r.p.E) : null, hasClass(al, r, 'W') ? 'Premium eko ' + fare(r.p.W || r.p.E * 1.45) : null, hasClass(al, r, 'B') ? 'Business ' + fare(r.p.B) : null, hasClass(al, r, 'F') ? 'Första ' + fare(r.p.F) : null].filter(Boolean);
     return el('li', { class: al.id === 'P' ? 'me' : '' }, logo(al, 24),
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: al.name }), el('small', { text: r.freq + ' turer/v · service ' + svc + (r.st ? ' · ' + pct(r.st.load) + ' fullt' : '') }), el('small', { text: classes.join(' · ') })));
   }));
