@@ -141,7 +141,8 @@ function onAct(ev) {
   const a = t.dataset.act;
   if (a === 'reload') { location.reload(); return; }
   if (a === 'close') { back(); return; }
-  const fn = ACTS[a];
+  // segmentknappar: handlingen seg_<namn> i någon av vyerna (kartans lägen ligger i hub.js)
+  const fn = a === 'seg' && ACTS['seg_' + t.dataset.name] ? ACTS['seg_' + t.dataset.name] : ACTS[a];
   if (fn) { ev.preventDefault(); fn(t, ctx, ev); }
 }
 for (const host of [app, dlg, dlg2, document.getElementById('playbar')]) host.addEventListener('click', onAct);

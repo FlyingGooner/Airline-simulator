@@ -3,7 +3,7 @@ import { W } from '../sim.js';
 import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spark } from '../ui.js';
 import { newsText } from './company.js';
 import { saveSettings } from '../store.js';
-import { fleetValue } from '../sim.js';
+import { fleetValue, predecessor, fuelPerSeat } from '../sim.js';
 
 const FF = [[1, '1 mån'], [3, '3 mån'], [6, '6 mån'], [12, '1 år'], [24, '2 år'], [60, '5 år']];
 // Knappraden ovanför menyn: datum, kassa, hur långt och Spela.
@@ -35,11 +35,32 @@ export function render() {
   if (rs.length) out.push(el('h3', { class: 'sub-h', text: n === 1 ? 'Linjerna' : 'Linjerna sista månaden' }), el('ul', { class: 'rows' }, rs.map((x) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': x.id },
     el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) }), el('small', { text: int(x.st.pax) + ' resenärer · ' + pct(x.st.load) })),
     el('span', { class: 'amt ' + (x.st.profit >= 0 ? 'pos' : 'neg'), text: money(x.st.profit, { sign: true }) }))))));
+  // Nya plantyper: jämförelse med föregångaren, så att fördelarna syns
+  for (const e of r.events.filter((x) => x.kind === 'launch' && W.types[x.t])) out.push(launchCard(W.types[e.t], true));
   // Händelser
-  const ev = r.events.filter((e) => e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop());
+  const ev = r.events.filter((e) => e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
   if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
   out.push(el('div', { class: 'dlg-actions' }, btn('Fortsätt', 'close', { class: 'btn primary' })));
   return out;
+}
+// Kort för ett nytt plan: platser, räckvidd, fart, bränsle per plats, bana och pris mot föregångaren.
+export function launchCard(t, heading = false) {
+  const o = predecessor(t), f = fuelPerSeat(t);
+  const diff = (a, b, more) => { if (!b) return ''; const d = Math.round((a / b - 1) * 100); return d === 0 ? ' (samma)' : ' (' + (d > 0 ? '+' : '−') + Math.abs(d) + ' %' + (more == null ? '' : (d > 0) === more ? ', bättre' : ', sämre') + ')'; };
+  const row = (label, val, cls) => kv(label, val, cls);
+  const better = o && f < fuelPerSeat(o) * 0.97;
+  return el('div', { class: 'launch' },
+    heading ? el('h3', { class: 'sub-h', text: 'Nytt plan på marknaden' }) : null,
+    heading ? el('b', { class: 'launch-name', 'data-no-tr': '', text: typeName(t.id) }) : null,
+    el('p', { class: 'muted', text: o ? 'Jämfört med ' + typeName(o.id) + ', den senaste typen i samma storlek.' : 'En helt ny storleksklass.' }),
+    el('div', { class: 'est' },
+      row('Platser', int(t.seats) + diff(t.seats, o && o.seats, null)),
+      row('Räckvidd', int(t.range) + ' km' + diff(t.range, o && o.range, true)),
+      row('Fart', int(t.speed) + ' km/h' + diff(t.speed, o && o.speed, true)),
+      row('Bränsle per plats och 1 000 km', f.toFixed(1).replace('.', ',') + ' kg' + diff(f, o && fuelPerSeat(o), false), better ? 'pos' : ''),
+      row('Banlängd', int(t.runway) + ' m' + diff(t.runway, o && o.runway, false)),
+      row('Pris nytt', money(t.price) + diff(t.price, o && o.price, false))),
+    heading ? el('p', { class: 'muted', text: 'Kan köpas under Flotta → Köp nytt plan.' }) : null);
 }
 function eventText(e) {
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);

@@ -133,5 +133,5 @@ export const ACTS = {
   loanok: (t, c) => { const P = me(), amt = Math.round(bankLimit(S.g, P) * S.sheet.share); if (takeLoan(S.g, P, amt, 'bank', S.sheet.years)) { S.sheet = null; c.persist(); c.render(); c.toast('Lånet är utbetalt'); } },
   repay: (t, c) => { if (repayLoan(S.g, me(), t.dataset.id)) { c.persist(); c.render(); c.toast('Lånet är löst'); } else c.toast('Kassan räcker inte'); },
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
-  ...Object.fromEntries(INV.map(([k]) => ['seg_inv_' + k, (t, c) => { me().inv[k] = +t.dataset.v; c.render(); }])),
+  ...Object.fromEntries(INV.map(([k]) => ['seg_inv_' + k, (t, c) => { me().inv[k] = +t.dataset.v; c.persist(); c.render(); }])),
 };

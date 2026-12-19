@@ -135,3 +135,17 @@ T.test('validate: begagnatutbudet släpper okända typer och datum i framtiden',
   T.eq(v.usedPool.map((u) => u.id), ['z']);
   T.ok(v.usedPool[0].since <= v.m && v.usedPool[0].built <= v.m, 'datum');
 });
+T.test('validate: beslut och nav från redigerade filer låser eller förstör inte spelet', () => {
+  const g = game(1990, 2);
+  const raw = JSON.parse(ST.pack(g)), t = W.typeList[0].id;
+  raw.pending = [{ kind: 'accident', id: 'a', m: 1, t, a: 'BMA', b: 'LHR' }, { kind: 'accident', id: 'b', m: 1, t }, { kind: 'typefault', id: 'c', m: 1, t }, { kind: 'strike', id: 'd', m: 1 }];
+  raw.al.P.hubs = [{ ap: 'CDG', since: 1 }, { ap: 'CDG', since: 2 }];
+  raw.al.P.last = { rev: 1 };
+  const v = ST.validate(raw);
+  T.eq(v.pending.map((d) => d.id), ['a', 'd']);
+  T.eq(v.pending[0].a, 'ARN');
+  T.eq(v.al.P.hubs.length, 1);
+  const c = S.choices(v, v.al.P, v.pending[1]);
+  T.ok(Number.isFinite(c.A.cost) && Number.isFinite(c.B.cost), 'strejk utan crew ger tal');
+  T.ok(Number.isFinite(S.choices(v, v.al.P, { kind: 'typefault', t }).A.cost), 'typfel utan n ger tal');
+});

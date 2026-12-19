@@ -157,7 +157,8 @@ const stepper = (label, value, act) => el('div', { class: 'stepper' }, el('span'
 
 export const SHEETS = { airport: airportSheet, hubq: hubConfirm };
 export const ACTS = {
-  seg: (t, c) => { if (t.dataset.name === 'mapmode') { S.set.view = t.dataset.v; c.render(); } else if (t.dataset.name === 'mapzoom') { S.set.zoom = t.dataset.v; c.render(); } else if (ACTS['seg_' + t.dataset.name]) ACTS['seg_' + t.dataset.name](t, c); },
+  seg_mapmode: (t, c) => { S.set.view = t.dataset.v; c.render(); },
+  seg_mapzoom: (t, c) => { S.set.zoom = t.dataset.v; c.render(); },
   airport: (t, c) => { if (t.dataset.id === hubOf()) return; S.sheet = { kind: 'airport', id: t.dataset.id }; S.sheet2 = null; c.render(); },
   apsearch: (t) => { S.q = t.value; document.getElementById('ap-search')?.replaceChildren(...searchHits(S.q, yearOf(S.g.m))); },
   gofleet: (t, c) => { S.sheet = null; c.go('fleet'); },

@@ -77,7 +77,7 @@ function vAirline(a) {
   for (const r of o.routes) r.planes = r.planes.filter((x) => pl.has(x));
   for (const x of o.fleet) if (x.r && !rt.has(x.r)) x.r = null;
   // Nav, störningar och säkerhet (0.2)
-  if (Array.isArray(a.hubs)) o.hubs = a.hubs.filter((h) => isObj(h) && apId(h.ap) && apId(h.ap) !== o.home).slice(0, 6).map((h) => ({ ap: apId(h.ap), since: int(h.since, 0, 30000) }));
+  if (Array.isArray(a.hubs)) o.hubs = a.hubs.filter((h) => isObj(h) && apId(h.ap) && apId(h.ap) !== o.home).map((h) => ({ ap: apId(h.ap), since: int(h.since, 0, 30000) })).filter((h, i, all) => all.findIndex((x) => x.ap === h.ap) === i).slice(0, 6);
   if (isObj(a.hubStat)) o.hubStat = vMap(a.hubStat, (v) => int(v, 0, 1e9, null), 10);
   if (isObj(a.ground)) { o.ground = {}; for (const [k, v] of Object.entries(a.ground).slice(0, 40)) if (typeId(k)) o.ground[k] = int(v, 0, 99999); }
   if (isObj(a.risk) && typeId(a.risk.t)) o.risk = { t: a.risk.t, until: int(a.risk.until, 0, 30000) };
@@ -111,15 +111,16 @@ export function validate(g) {
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
   const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
-  out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 3).map((d) => {
+  out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 10).map((d) => {
     const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };
     if (CAUSES.includes(d.cause)) x.cause = d.cause;
     if (id(d.r)) x.r = d.r;
     if (typeId(d.t)) x.t = d.t;
     for (const k of ['pax', 'fare', 'n']) if (d[k] != null) x[k] = int(d[k], 0, 1e7);
-    if (apId(d.a) && apId(d.b)) { x.a = d.a; x.b = d.b; }
+    const a = apId(d.a), b = apId(d.b);
+    if (a && b) { x.a = a; x.b = b; }
     return x;
-  }).filter((d) => (d.kind !== 'typefault' && d.kind !== 'accident') || d.t);
+  }).filter((d) => (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b))).slice(0, 3);
   out.log = (Array.isArray(g.log) ? g.log : []).filter((l) => isObj(l) && KINDS.includes(l.kind)).slice(-40).map((l) => ({ m: int(l.m, 0, 30000), kind: l.kind, cause: CAUSES.includes(l.cause) ? l.cause : undefined, k: ['A', 'B', 'C'].includes(l.k) ? l.k : 'B', auto: !!l.auto, cost: num(l.cost, 0, BIG, 0) }));
   // Begagnatutbudet: bara plantyper som finns, och inga datum efter spelets månad (säkerhetsgranskning 2026-12-19).
   out.usedPool = (Array.isArray(g.usedPool) ? g.usedPool : []).filter((u) => isObj(u) && typeId(u.t)).slice(-200)

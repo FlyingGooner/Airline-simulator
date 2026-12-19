@@ -1,5 +1,6 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
 import { W, yearOf, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
+import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg } from '../ui.js';
 
 const CAB_NAME = { max: 'Tät, bara ekonomi', eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -44,7 +45,7 @@ function buySheet(sh) {
   const out = [el('h2', { class: 'sheet-title', text: 'Köp nytt plan' }), el('p', { class: 'muted', text: 'Kassa ' + money(P.cash) + ' · kreditbetyg ' + rating(g, P) })];
   if (!sh.t || !types.some((t) => t.id === sh.t)) {
     out.push(el('ul', { class: 'rows' }, types.map((t) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'pickt', 'data-id': t.id },
-      planeIcon(t), el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(t.id) }),
+      planeIcon(t), el('span', { class: 'row-main' }, el('b', {}, el('span', { 'data-no-tr': '', text: typeName(t.id) }), t.from >= y - 1 ? el('span', { class: 'tag-new', text: 'Nyhet' }) : null),
         el('small', { text: t.seats + ' platser · ' + int(t.range) + ' km · ' + SIZE[t.size] }),
         el('small', { text: 'bränsle ' + fuelSeat(t, y) + ' per plats och timme · ' + money(newPlanePrice(t)) })))))),
       el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' })));
@@ -54,11 +55,12 @@ function buySheet(sh) {
   sh.n = sh.n || 1; sh.preset = sh.preset || 'std'; sh.pay = sh.pay || 'loan';
   const price = newPlanePrice(t, sh.n) * sh.n, down = sh.pay === 'loan' ? price * 0.2 : price, cab = cabinSeats(t, sh.preset, y);
   out.push(el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h3', { 'data-no-tr': '', text: typeName(t.id) }), el('p', { class: 'muted', text: 'Tillverkas till ' + t.to + ' · bana ' + int(t.runway) + ' m · ' + int(t.speed) + ' km/h' }))),
+    launchCard(t),
     el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']], String(sh.n)),
     el('h3', { class: 'sub-h', text: 'Kabin' }), seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
     el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : '') }),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Flygplanslån 80 %'], ['cash', 'Kontant']], sh.pay),
-    el('div', { class: 'est' }, kv('Pris', money(price)), kv('Från kassan nu', money(down)), sh.pay === 'loan' ? kv('Lån på 12 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
+    el('div', { class: 'est' }, kv('Pris', money(price)), kv('Från kassan nu', money(down)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
     el('div', { class: 'dlg-actions' }, btn('Köp', 'buyok', { class: 'btn primary' }), btn('Tillbaka', 'pickt', { class: 'btn', 'data-id': '' })));
   return out;
 }

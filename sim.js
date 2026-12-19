@@ -848,7 +848,7 @@ function detachPlaneById(g, al, p) {
 // De tre valen för ett beslut: kostnad (USD) och ungefärlig effekt på ryktet. Orsaken spelar roll.
 export function choices(g, al, d) {
   const y = yearOf(g.m), pax = d.pax || 100, fare = d.fare || refFare(800, y), yi = yieldIdx(y), own = d.cause !== 'weather', strict = y >= 2005;
-  const crewM = al.last ? al.last.crew : 1e5, rev = al.last ? al.last.rev : 1e6;
+  const crewM = (al.last && al.last.crew) || 1e5, rev = (al.last && al.last.rev) || 1e6;
   switch (d.kind) {
     case 'cancel': return {
       A: { cost: pax * fare * (own ? 1.4 : 1.2), rep: own ? 2 : 1.5 },
@@ -857,7 +857,7 @@ export function choices(g, al, d) {
     case 'delay': return { A: { cost: fare * 60, rep: 1 }, B: { cost: pax * 25 * yi, rep: 0 }, C: { cost: 0, rep: own ? -2 : -1 } };
     case 'overbook': return { A: { cost: 15 * 300 * yi, rep: 0 }, B: { cost: 15 * 20 * yi, rep: 1 }, C: { cost: 15 * 150 * yi, rep: -2 } };
     case 'strike': return { A: { cost: crewM * 0.1 * 24, rep: 1 }, B: { cost: crewM * 0.7, rep: 0 }, C: { cost: 0, rep: -5 } };
-    case 'typefault': { const n = Math.min(d.n, 30); return { A: { cost: n * 50000 * yi, rep: 2 }, B: { cost: n * 20000 * yi, rep: 0 }, C: { cost: 0, rep: -2 } }; }
+    case 'typefault': { const n = Math.min(d.n || 1, 30); return { A: { cost: n * 50000 * yi, rep: 2 }, B: { cost: n * 20000 * yi, rep: 0 }, C: { cost: 0, rep: -2 } }; }
     case 'accident': { const fine = d.cause === 'other' ? 0 : rev * 12 * 0.02; return {
       A: { cost: 3e6 * yi + fine, rep: -9 }, B: { cost: 1.2e6 * yi + fine, rep: -14 }, C: { cost: 0.3e6 * yi + fine, rep: -22 } }; }
     default: return { A: { cost: 0, rep: 0 }, B: { cost: 0, rep: 0 }, C: { cost: 0, rep: 0 } };
@@ -1061,12 +1061,22 @@ function monthEvents(g, me) {
   const ev = [];
   for (const p of me.fleet) if (p.del === g.m + 1) ev.push({ kind: 'delivery', t: p.t });
   if (me.cash < 0) ev.push({ kind: 'cashLow' });
+  // nya plantyper lanseras i januari det år de kommer ut
+  if (monthOf(g.m + 1) === 0) for (const t of W.typeList) if (t.from === yearOf(g.m + 1)) ev.push({ kind: 'launch', t: t.id, m: g.m + 1 });
   for (const r of me.routes) if (r.loss === 3) ev.push({ kind: 'loss', a: r.a, b: r.b });
   for (const n of (g.news || []).filter((x) => x.m === g.m)) ev.push(n);
   for (const l of (g.log || []).filter((x) => x.m === g.m && x.auto)) ev.push({ kind: 'auto', d: l.kind, k: l.k, cost: l.cost });
   if (g.news && g.news.length > 60) g.news = g.news.slice(-60);
   return ev;
 }
+
+// Föregångaren till en ny plantyp: den senaste typen i samma storleksklass med närmast antal platser, att jämföra med.
+export function predecessor(t) {
+  return W.typeList.filter((x) => x.size === t.size && x.from < t.from && x.id !== t.id)
+    .sort((a, b) => b.from - a.from || Math.abs(a.seats - t.seats) - Math.abs(b.seats - t.seats))[0] || null;
+}
+// Bränsle per plats och 1 000 km (kg), för att jämföra typer.
+export const fuelPerSeat = (t) => t.burn / t.speed / t.seats * 1000;
 
 /* ---------- Statistik för vyerna ---------- */
 // Underlag för en möjlig linje mellan två flygplatser: efterfrågan per månad och segment, utbud och konkurrenter.

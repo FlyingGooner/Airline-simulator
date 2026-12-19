@@ -247,3 +247,7 @@ html, body { overflow-x: clip; }
 .map-card .segs { margin: 0 0 10px; }
 .map-dot.far circle:not(.map-hit) { fill: color-mix(in srgb, var(--on-surface-variant) 75%, transparent); }
 .map.world { aspect-ratio: 360 / 140; }
+.launch { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 12%, var(--surface-container)); }
+.launch .sub-h { margin-top: 0; }
+.launch-name { display: block; font-size: 1.15rem; margin-bottom: 2px; }
+.tag-new { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: var(--primary); color: var(--on-primary); vertical-align: 2px; }
