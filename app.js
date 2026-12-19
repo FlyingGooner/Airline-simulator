@@ -261,7 +261,7 @@ async function play(n) {
 }
 function stops(evs) {
   const s = S.g.stop;
-  return evs.some((e) => (e.kind === 'delivery' && s.delivery) || (e.kind === 'cashLow' && s.cashLow) || (e.kind === 'loss' && s.loss) || ((e.kind === 'bankrupt' || e.kind === 'new') && s.events));
+  return evs.some((e) => (e.kind === 'delivery' && s.delivery) || (e.kind === 'cashLow' && s.cashLow) || (e.kind === 'loss' && s.loss) || ((e.kind === 'bankrupt' || e.kind === 'new' || e.kind === 'milestone') && s.events));
 }
 
 /* ---------- Start ---------- */

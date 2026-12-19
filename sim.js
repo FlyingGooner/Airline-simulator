@@ -208,6 +208,7 @@ export function invCost(al, k, level) {
   if (k === 'service') return cur > 0 ? L.service / SERVICE_PAX[cur] * SERVICE_PAX[level] : L.pax * SERVICE_PAX[level] * 0.9;
   if (k === 'maint') return L.maint / MAINT_MULT[cur] * MAINT_MULT[level];
   if (k === 'staff') return L.crew / STAFF_MULT[cur] * STAFF_MULT[level];
+  if (k === 'admin') return L.admin / ADMIN_MULT[cur ?? 2] * ADMIN_MULT[level];
   return null;
 }
 export function costPerTrip(t, d, a, b, y, al, age) {   // en tur och retur, utan avgifter per resenär
@@ -608,7 +609,10 @@ export function stepMonth(g) {
   // 6. Händelser och nästa månad
   const me = g.al[g.me];
   const report = me.last;
+  if (me.last && me.hist.length) { const tot = live.reduce((s, a) => s + (a.last && !a.dead ? a.last.pax : 0), 0); me.hist[me.hist.length - 1].sh = tot ? me.last.pax / tot : 0; }
   g.events = monthEvents(g, me);
+  if (!me.dead) for (const k of milestones(g, me)) g.events.push({ kind: 'milestone', k, m: g.m });
+  if (!me.dead) advise(g, me, y);
   g.m++;
   if (me.dead) g.over = { m: g.m, why: 'bankrupt' };
   else if (yearOf(g.m) > LAST_YEAR) g.over = { m: g.m, why: 'end' };
@@ -702,12 +706,14 @@ export function setFfp(g, al, level) {
   return true;
 }
 const ADMIN_BASE = 60000;
+// Administration som satsning: högre nivå kostar mer men ger råd (se advise()).
+export const ADMIN_MULT = [0.8, 0.9, 1, 1.2, 1.45];
 // Försäljning och biljetter (byråer, bokningssystem) som andel av intäkten; nätet sänker den från slutet av 1990-talet.
 export const salesShare = (y) => (y < 1997 ? 0.11 : y < 2006 ? 0.11 - (y - 1997) * 0.006 : 0.055);
 function closeMonth(g, al, a, y) {
   // administration efter flottans storlek i platser (ett plan med 150 platser = 1), så att små plan inte bär lika mycket som stora
   const fleetN = al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + Math.pow(W.types[p.t].seats / 150, 0.8), 0);
-  const admin = costLevel(al) * ADMIN_BASE * (1 + fleetN * 0.9) * (0.5 + 0.5 * Math.min(1.5, countryWealth(W.airports[al.home].cc, y) / 40));
+  const admin = ADMIN_MULT[al.inv.admin ?? 2] * costLevel(al) * ADMIN_BASE * (1 + fleetN * 0.9) * (0.5 + 0.5 * Math.min(1.5, countryWealth(W.airports[al.home].cc, y) / 40));
   const marketing = a.rev * MARKETING_SHARE[al.inv.marketing] + (al.promoCost || 0);
   const ffpCost = a.rev * FFP_COST[al.ffp || 0];
   const sales = a.rev * salesShare(y);
@@ -1323,6 +1329,80 @@ function monthEvents(g, me) {
   return ev;
 }
 
+/* ---------- Råd från administrationen ----------
+   Nivå Normal: ett råd ibland, Hög: varje månad, Högsta: upp till två och skarpare. Varje råd kan genomföras med ett tryck.
+   g.advice = [{ id, kind, m, r?, al?, p?, n? }] (högst 4, gamla försvinner efter 3 månader). */
+const ADV_CHANCE = [0, 0, 0.3, 0.7, 1];
+export function advise(g, me, y) {
+  g.advice = (g.advice || []).filter((a) => g.m - a.m < 3 && adviceValid(g, me, a));
+  const lvl = me.inv.admin ?? 2;
+  if (!ADV_CHANCE[lvl] || rng(g) > ADV_CHANCE[lvl]) return;
+  const have = new Set(g.advice.map((a) => a.kind + (a.r || '')));
+  const c = [];
+  const mo = monthOf(g.m);
+  for (const r of me.routes) {
+    if (!r.st || r.st.m !== g.m) continue;
+    const A = W.airports[r.a], B = W.airports[r.b];
+    // konkurrent med högre pris men fler resenärer: matcha pris och service
+    for (const a of Object.values(g.al)) {
+      if (a.id === me.id || a.dead) continue;
+      const z = a.routes.find((x) => x.st && mkKey(x.a, x.b) === mkKey(r.a, r.b));
+      if (z && z.p.E > r.p.E * 1.1 && z.st.pax > r.st.pax * 1.1) { c.push({ kind: 'match', r: r.id, al: a.id, p: z.p.E, n: a.inv.service, w: 3 }); break; }
+    }
+    if (r.st.load > 0.96 && !(r.promo && r.promo.until > g.m)) c.push({ kind: 'raise', r: r.id, w: 2 });
+    if (r.st.load < 0.5 && r.loss >= 2 && r.freq > 1) c.push({ kind: 'cut', r: r.id, w: 2 });
+    const summer = (W.cities[A.city].summer || W.cities[B.city].summer) && !r.sea;
+    if (summer && r.st.profit < 0 && (mo >= 10 || mo <= 2)) c.push({ kind: 'season', r: r.id, w: 2 });
+  }
+  const dev = fuelNow(g) / fuelPrice(y + mo / 12) - 1;
+  if (!(me.hedge && me.hedge.until > g.m) && dev < -0.06) c.push({ kind: 'hedge', w: lvl >= 4 ? 3 : 1 });
+  if (y >= FFP_YEAR && !me.ffp && me.routes.length >= 8) {
+    const big = Object.values(g.al).filter((a) => a.ai && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 10);
+    if (big.filter((a) => a.ffp).length >= 5) c.push({ kind: 'ffp', w: 1 });
+  }
+  const fresh = c.filter((a) => !have.has(a.kind + (a.r || '')));
+  if (!fresh.length) return;
+  fresh.sort((a, b) => b.w - a.w || rng(g) - 0.5);
+  for (const a of fresh.slice(0, lvl >= 4 ? 2 : 1)) { delete a.w; a.id = nid(g, 'a'); a.m = g.m; g.advice.push(a); }
+  g.advice = g.advice.slice(-4);
+}
+function adviceValid(g, me, a) {
+  if (a.r && !me.routes.some((r) => r.id === a.r)) return false;
+  if (a.al && (!g.al[a.al] || g.al[a.al].dead)) return false;
+  return true;
+}
+export function applyAdvice(g, id) {
+  const me = g.al[g.me], a = (g.advice || []).find((x) => x.id === id);
+  if (!a) return false;
+  const r = a.r && me.routes.find((x) => x.id === a.r), d = r ? distKm(W.airports[r.a], W.airports[r.b]) : 0;
+  if (a.kind === 'match' && r) { r.p.E = Math.round(a.p * 0.98); r.p.W = Math.round(r.p.E * CLASS_MULT.W); r.p.B = Math.round(r.p.E * classMult('B', d)); r.p.F = Math.round(r.p.E * CLASS_MULT.F); me.inv.service = Math.max(me.inv.service, a.n); }
+  else if (a.kind === 'raise' && r) for (const c of CLS) { if (r.p[c]) r.p[c] = Math.round(r.p[c] * 1.08); }
+  else if (a.kind === 'cut' && r) r.freq = Math.max(1, Math.round(r.freq * 0.7));
+  else if (a.kind === 'season' && r) r.sea = SEASONS.summer.slice();
+  else if (a.kind === 'hedge') hedgeFuel(g, me, 12);
+  else if (a.kind === 'ffp') setFfp(g, me, 1);
+  g.advice = g.advice.filter((x) => x.id !== id);
+  return true;
+}
+export function dismissAdvice(g, id) { g.advice = (g.advice || []).filter((x) => x.id !== id); }
+// Milstolpar (SPEC: Mål och avslut): datum när de nåddes sparas i g.ms; returnerar de som nåddes nu.
+export const MILESTONES = ['jet', 'long', 'routes10', 'pax1m', 'home', 'region', 'world'];
+function milestones(g, me) {
+  const ms = g.ms = g.ms || {}, now = [];
+  const live = Object.values(g.al).filter((a) => !a.dead && a.last && a.id !== me.id), mine = me.last ? me.last.pax : 0, cc = W.airports[me.home].cc;
+  const biggest = (f) => mine > 0 && live.filter(f).every((a) => a.last.pax < mine);
+  const test = {
+    jet: () => me.fleet.some((p) => !(p.del > g.m) && ['jet', 'wide', 'jumbo'].includes(W.types[p.t].size)),
+    long: () => me.routes.some((r) => r.st && distKm(W.airports[r.a], W.airports[r.b]) >= 5000),
+    routes10: () => me.routes.length >= 10,
+    pax1m: () => me.hist.slice(-12).reduce((s, h) => s + h.pax, 0) >= 1e6,
+    home: () => biggest((a) => W.airports[a.home].cc === cc) && live.some((a) => W.airports[a.home].cc === cc),
+    region: () => biggest((a) => regionOf(W.airports[a.home].cc) === regionOf(cc)),
+    world: () => biggest(() => true),
+  };
+  for (const k of MILESTONES) if (!ms[k] && test[k]()) { ms[k] = g.m; now.push(k); }
+  return now;
+}
 // Föregångaren till en ny plantyp: den senaste typen i samma storleksklass med närmast antal platser, att jämföra med.
 export function predecessor(t) {
   return W.typeList.filter((x) => x.size === t.size && x.from < t.from && x.id !== t.id)

@@ -234,3 +234,16 @@ T.test('0.3: premium ekonomi från 1992, säsongslinje, bränslesäkring och bon
   T.eq(back.al.P.ffp, 2, 'ffp sparas'); T.ok(back.al.P.hedge && back.al.P.hedge.until === g.m + 12, 'säkringen sparas');
   const g2 = game(1970); T.ok(!S.setFfp(g2, g2.al.P, 1), 'inget bonusprogram före 1981');
 });
+
+T.test('0.3: administration ger råd som kan genomföras, milstolpar sparas', () => {
+  const g = game(1995, 3), P = g.al.P;
+  P.inv.admin = 4;
+  for (let i = 0; i < 4; i++) S.stepMonth(g);
+  g.advice = [{ id: 'aX', kind: 'hedge', m: g.m }];
+  T.ok(S.applyAdvice(g, 'aX') && P.hedge && !g.advice.length, 'rådet genomförs');
+  g.ms = { jet: g.m };
+  const back = ST.validate(JSON.parse(ST.pack(g)));
+  T.eq(back.ms.jet, g.m, 'milstolpe sparas'); T.eq(back.al.P.inv.admin, 4, 'administrationsnivå sparas');
+  const cost = (lvl) => { const h = ST.validate(JSON.parse(ST.pack(g))); h.al.P.inv.admin = lvl; S.stepMonth(h); return h.al.P.last.admin; };
+  T.ok(cost(4) > cost(0), 'högre nivå kostar mer');
+});

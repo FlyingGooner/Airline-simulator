@@ -71,11 +71,11 @@ function vAirline(a) {
     loans: (Array.isArray(a.loans) ? a.loans : []).filter(isObj).slice(0, 100).map((l) => ({ id: id(l.id) || 'l0', kind: l.kind === 'plane' ? 'plane' : 'bank', bal: num(l.bal, 0, BIG, 0), amt: num(l.amt, 0, BIG, 0), rate: num(l.rate, 0, 40, 5), left: int(l.left, 0, 600), fixed: true })),
     rep: num(a.rep, 0, 100, 50), aware: vMap(a.aware, (v) => num(v, 0, 1, null)),
     loyal: vMap(a.loyal, (v) => (Array.isArray(v) && v.length === 2 ? [num(v[0], 0, 100, 0), num(v[1], 0, 100, 0)] : null), 1000),
-    inv: { service: int(inv.service, 0, 4, 2), marketing: int(inv.marketing, 0, 4, 2), maint: int(inv.maint, 0, 4, 2), staff: int(inv.staff, 0, 4, 2) },
+    inv: { service: int(inv.service, 0, 4, 2), marketing: int(inv.marketing, 0, 4, 2), maint: int(inv.maint, 0, 4, 2), staff: int(inv.staff, 0, 4, 2), admin: int(inv.admin, 0, 4, 2) },
     fleet: (Array.isArray(a.fleet) ? a.fleet : []).slice(0, 3000).map(vPlane).filter(Boolean),
     routes: (Array.isArray(a.routes) ? a.routes : []).slice(0, 1500).map(vRoute).filter(Boolean),
     neg: int(a.neg, 0, 999), dead: int(a.dead, 0, 30000), founded: int(a.founded, 0, 3000), last: null, promoCost: 0,
-    hist: (Array.isArray(a.hist) ? a.hist : []).filter(isObj).slice(-960).map((h) => ({ m: int(h.m, 0, 30000), rev: num(h.rev, -BIG, BIG, 0), profit: num(h.profit, -BIG, BIG, 0), ebitda: num(h.ebitda, -BIG, BIG, 0), pax: num(h.pax, 0, BIG, 0), cash: num(h.cash, -BIG, BIG, 0) })) };
+    hist: (Array.isArray(a.hist) ? a.hist : []).filter(isObj).slice(-960).map((h) => ({ m: int(h.m, 0, 30000), rev: num(h.rev, -BIG, BIG, 0), profit: num(h.profit, -BIG, BIG, 0), ebitda: num(h.ebitda, -BIG, BIG, 0), pax: num(h.pax, 0, BIG, 0), cash: num(h.cash, -BIG, BIG, 0), ...(h.sh != null ? { sh: num(h.sh, 0, 1, 0) } : {}) })) };
   // Plan och linjer måste peka på varandra; det som pekar fel släpps.
   const pl = new Set(o.fleet.map((x) => x.id)), rt = new Set(o.routes.map((x) => x.id));
   for (const r of o.routes) r.planes = r.planes.filter((x) => pl.has(x));
@@ -123,6 +123,13 @@ export function validate(g) {
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
   out.fx = num(g.fx, 0.75, 1.35, 1);
+  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp'].includes(a.kind)).slice(-4).map((a) => {
+    const x = { id: str(a.id, 20) || 'a', kind: a.kind, m: int(a.m, 0, 30000) };
+    if (id(a.r)) x.r = a.r; if (id(a.al) && al[a.al]) x.al = a.al;
+    if (a.p != null) x.p = int(a.p, 0, 1e6); if (a.n != null) x.n = int(a.n, 0, 4);
+    return x;
+  }).filter((a) => a.kind !== 'match' || (a.al && a.r && a.p));
+  if (isObj(g.ms)) { out.ms = {}; for (const k of ['jet', 'long', 'routes10', 'pax1m', 'home', 'region', 'world']) if (g.ms[k] != null) out.ms[k] = int(g.ms[k], 0, 30000); }
   const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
   out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 10).map((d) => {
     const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };

@@ -1,7 +1,7 @@
 // views/report.js – rapporten efter en spelad period (en månad eller framspolning) och knappraden Spela.
 import { W } from '../sim.js';
 import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spark } from '../ui.js';
-import { newsText } from './company.js';
+import { newsText, adviceList, MS_NAME } from './company.js';
 import { saveSettings } from '../store.js';
 import { fleetValue, predecessor, fuelPerSeat } from '../sim.js';
 
@@ -40,6 +40,8 @@ export function render() {
   // Händelser
   const ev = r.events.filter((e) => e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
   if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
+  const adv = adviceList(S.g);
+  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
   out.push(el('div', { class: 'dlg-actions' }, btn('Fortsätt', 'close', { class: 'btn primary' })));
   return out;
 }
@@ -63,6 +65,7 @@ export function launchCard(t, heading = false) {
     heading ? el('p', { class: 'muted', text: 'Kan köpas under Flotta → Köp nytt plan.' }) : null);
 }
 function eventText(e) {
+  if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';
   if (e.kind === 'loss') return 'Linjen ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' har gått med förlust i tre månader';

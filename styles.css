@@ -317,3 +317,10 @@ html[data-theme="dark"] body .tabbar { background: rgba(22, 24, 34, .94) !import
 body .playbar { background: rgba(255, 255, 255, .93); box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body .playbar { background: rgba(22, 24, 34, .94); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000; } }
 :root[data-theme="dark"] body .playbar { background: rgba(22, 24, 34, .94); }
+
+/* Råd från administrationen och grafen (0.2.14) */
+.advice { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.advice li { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.advice li small { color: var(--on-surface-variant); }
+.advice .btn-row { margin-top: 4px; }
+.graph-x { display: flex; justify-content: space-between; margin-top: -6px; color: var(--on-surface-variant); }
