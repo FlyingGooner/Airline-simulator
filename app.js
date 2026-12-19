@@ -32,7 +32,12 @@ const SLIDE = {
   slide: (t) => { const f = ACTS[t.dataset.set]; if (!f) return; const txt = f(+t.value, t); const v = t.closest('.slider')?.querySelector('.sl-val'); if (v && txt != null) v.textContent = txt; },
   slidedone: (t, c) => { const f = ACTS[t.dataset.set]; if (f) { f(+t.value, t); c.render(); } },
 };
-const ACTS = { ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS, ...staff.ACTS };
+function foldAct(t, c) {   // fäll ut eller ihop ett kort (fold() i ui.js)
+  const k = t.dataset.k;
+  if (S.fold.has(k)) S.fold.delete(k); else S.fold.add(k);
+  c.render();
+}
+const ACTS = { fold: foldAct, ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS, ...staff.ACTS };
 
 /* ---------- Ritning ---------- */
 function safe(fn, ...a) {

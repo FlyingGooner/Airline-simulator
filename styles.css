@@ -355,3 +355,15 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: 0 0 0 1.5px va
 .stars { color: var(--warn); letter-spacing: 1px; flex-shrink: 0; }
 .hub-chief { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
 .hub-chief .chip b { font-weight: 700; margin-left: 2px; }
+
+/* Ihopfällda kort (fold() i ui.js) */
+.fold-h2 { margin: 0; font-size: inherit; }
+.fold-h { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; cursor: pointer; font-size: 1.15rem; font-weight: 700; }
+.fold-h:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+.fold-t { flex: 1 1 auto; min-width: 0; }
+.fold-s { display: flex; flex-direction: column; align-items: flex-end; font-size: .8rem; font-weight: 400; color: var(--on-surface-variant); text-align: right; }
+.fold-s b { font-size: .95rem; color: inherit; font-weight: 700; } .fold-s { color: var(--on-surface-variant); } .fold-s b:not(.pos):not(.neg) { color: var(--on-surface); }
+.fold-s b.pos { color: var(--pos, inherit); } .fold-s b.neg { color: var(--neg, inherit); }
+.fold-c { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 4px; opacity: .6; transition: transform .2s; flex: none; }
+.fold.open .fold-c { transform: rotate(-135deg); margin-bottom: -4px; }
+.fold:not(.open) > :not(.fold-h2):not(.keep) { display: none; }

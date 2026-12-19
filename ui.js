@@ -4,6 +4,7 @@ import { loadSettings } from './store.js';
 
 export const S = {
   g: null,            // spelet som spelas (null = startskärmen)
+  fold: new Set(),    // utfällda kort (id), bara under sessionen
   slot: 0,            // sparplatsen för spelet
   set: loadSettings(),
   view: 'map',        // flik: map, routes, fleet, company, settings
@@ -97,6 +98,20 @@ export function hideToast() { const t = document.getElementById('snackbar'); if 
 
 /* ---------- Byggstenar ---------- */
 export const card = (cls, ...kids) => el('section', { class: 'card' + (cls ? ' ' + cls : '') }, ...kids);
+// Ihopfällt kort: rubriken blir en knapp med en sammanfattning (etikett och värde). Ihopfällt syns bara rubriken
+// och barn med klassen keep; utfällt allt. fold('id', card(...), ['Resultat', '+2 mn', 'pos']).
+export function fold(id, c, sum) {
+  if (!c) return c;
+  const open = S.fold.has(id), h = c.querySelector(':scope > h2');
+  if (!h) return c;
+  const t = el('span', { class: 'fold-t', text: h.textContent }); if (h.hasAttribute('data-no-tr')) t.setAttribute('data-no-tr', '');
+  const head = el('button', { type: 'button', class: 'fold-h', 'data-act': 'fold', 'data-k': id, 'aria-expanded': String(open) }, t,
+    sum ? el('span', { class: 'fold-s' }, sum[0] ? el('span', { text: sum[0] }) : null, el('b', { class: sum[2] || '', text: sum[1] })) : null,
+    el('span', { class: 'fold-c', 'aria-hidden': 'true' }));
+  h.replaceWith(el('h2', { class: 'fold-h2' }, head));
+  c.classList.add('fold'); if (open) c.classList.add('open');
+  return c;
+}
 export const kv = (k, v, cls) => el('div', { class: 'kv' + (cls ? ' ' + cls : '') }, el('span', { text: k }), el('b', { text: v }));
 export const stat = (n, label, cls) => el('div', { class: 'stat' + (cls ? ' ' + cls : '') }, el('b', { class: 'stat-n', text: n }), el('span', { text: label }));
 export const tone = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
