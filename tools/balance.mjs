@@ -3,6 +3,7 @@
 // Kör: node tools/balance.mjs [--diff normal] [--year 1960] [--pack region] [--seed 1] [--to 2040] [--style klok|snal|passiv] [--quiet]
 globalThis.self = globalThis;
 await import('../data/world.js');
+await import('../data/names.js');
 await import('../data/fleet.js');
 const S = await import('../sim.js');
 const { startGame, suggestHome } = await import('../packs.js');

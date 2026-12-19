@@ -11,9 +11,11 @@ import * as hub from './views/hub.js';
 import * as routes from './views/routes.js';
 import * as fleet from './views/fleet.js';
 import * as company from './views/company.js';
+import * as people from './views/people.js';
 import * as settings from './views/settings.js';
 import * as report from './views/report.js';
 import * as decide from './views/decide.js';
+import * as staff from './views/staff.js';
 
 const CONFIG = {
   startView: 'map',
@@ -23,14 +25,14 @@ const CONFIG = {
 
 const app = document.getElementById('app'), tabbar = document.querySelector('.tabbar'), sceneHost = document.getElementById('scene');
 const dlg = document.getElementById('sheet'), dlg2 = document.getElementById('sheet2');
-const VIEWS = { map: hub.render, routes: routes.render, fleet: fleet.render, company: company.render, settings: settings.render };
-const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, ...decide.SHEETS, report: report.render };
+const VIEWS = { map: hub.render, routes: routes.render, fleet: fleet.render, people: people.render, company: company.render, settings: settings.render };
+const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, ...decide.SHEETS, ...staff.SHEETS, report: report.render };
 const SLIDE = {
   // reglage: medan man drar uppdateras bara texten, när man släpper ritas vyn om
   slide: (t) => { const f = ACTS[t.dataset.set]; if (!f) return; const txt = f(+t.value, t); const v = t.closest('.slider')?.querySelector('.sl-val'); if (v && txt != null) v.textContent = txt; },
   slidedone: (t, c) => { const f = ACTS[t.dataset.set]; if (f) { f(+t.value, t); c.render(); } },
 };
-const ACTS = { ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS };
+const ACTS = { ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS, ...staff.ACTS };
 
 /* ---------- Ritning ---------- */
 function safe(fn, ...a) {

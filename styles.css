@@ -345,3 +345,13 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: 0 0 0 1.5px va
 .afford.ok { color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
 .afford.mid { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .afford.no { color: var(--neg); background: color-mix(in srgb, var(--neg) 14%, transparent); }
+.rival-price { margin: -4px 0 12px; font-size: .85rem; }
+.cands { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.cand { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--surface-container-high); }
+.cand-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.cand-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cand small { color: var(--on-surface-variant); } .cand small.pos { color: var(--pos); }
+.cand-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+.stars { color: var(--warn); letter-spacing: 1px; flex-shrink: 0; }
+.hub-chief { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.hub-chief .chip b { font-weight: 700; margin-left: 2px; }

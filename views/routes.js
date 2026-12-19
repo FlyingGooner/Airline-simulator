@@ -1,7 +1,8 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, mgrCost, asstRouteCost } from '../sim.js';
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
+import { routeStaff } from './staff.js';
 
 export function render() {
   const P = me(), hs = hubsOf(P), cur = hs.includes(S.hub) ? S.hub : P.home, all = S.rhub === 'all' && hs.length > 1;
@@ -46,7 +47,7 @@ export const CAUSE = {
 CAUSE.price.refText = 'Dyrt mot referenspriset';
 function analysis(g, P, r) {
   const out = [el('h3', { class: 'sub-h', text: 'Administrationens analys' })];
-  if ((P.inv.admin ?? 2) < 2) return [...out, el('p', { class: 'muted', text: 'Med administration Normal eller högre (under Bolaget → Satsningar) analyseras linjen: varför beläggningen är låg och hur många turer som passar.' })];
+  if ((P.inv.admin ?? 2) < 2) return [...out, el('p', { class: 'muted', text: 'Med administration Normal eller högre (under Personal) analyseras linjen: varför beläggningen är låg och hur många turer som passar.' })];
   if (!r.st) return [...out, el('p', { class: 'muted', text: 'Analysen kommer efter första månaden.' })];
   const bf = bestFreq(g, P, r);
   out.push(el('div', { class: 'est' }, kv('Bästa turtäthet för 80 % beläggning', bf + ' turer/v'), bf !== r.freq ? null : kv('Nu', 'rätt antal turer', 'pos')));
@@ -58,23 +59,11 @@ function analysis(g, P, r) {
   }
   return out;
 }
-// Vem sköter linjen: du själv, assistenterna (Hög) eller en linjeansvarig med strategi (Högsta).
-const STRAT = { bal: 'Balans: turer och pris mot ungefär 80 % beläggning.', agg: 'Aggressiv: pris strax under konkurrenterna och minst lika täta turer. Vinner resenärer men ger lägre marginal, och konkurrensmyndigheten kan reagera om ni säljer under kostnad.',
-  prof: 'Vinst: högre pris när planen är fulla och färre, fullare turer.' };
-function whoCard(g, P, r, y) {
-  const lvl = P.inv.admin ?? 2;
-  if (lvl < 3) return [];
-  const opts = [['me', 'Jag']]; if (P.asst !== false) opts.push(['asst', 'Assistenterna']); if (lvl >= 4) opts.push(['mgr', 'Linjeansvarig']);
-  const v = r.mgr && lvl >= 4 ? 'mgr' : r.manual || P.asst === false ? 'me' : 'asst';
-  const out = [el('h3', { class: 'sub-h', text: 'Vem sköter linjen' }), seg('rwho', opts, v)];
-  if (v === 'mgr') out.push(seg('rstrat', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], r.mgr), el('p', { class: 'muted', text: STRAT[r.mgr] }),
-    el('div', { class: 'est' }, kv('Kostnad per månad', money(mgrCost(r, y)))),
-    el('p', { class: 'muted', text: 'Den linjeansvarige sköter turer och pris varje månad med enkla regler. Du gör det oftast bättre själv på de viktigaste linjerna.' }));
-  else if (v === 'asst') out.push(el('div', { class: 'est' }, kv('Assistenterna, per månad', money(asstRouteCost(r, y))), lvl >= 4 ? kv('En linjeansvarig skulle kosta', money(mgrCost(r, y))) : null),
-    el('p', { class: 'muted', text: 'Assistenterna gör små ändringar när de hinner.' }));
-  else if (lvl >= 4) out.push(el('div', { class: 'est' }, kv('En linjeansvarig skulle kosta', money(mgrCost(r, y)))), el('p', { class: 'muted', text: 'När du sköter linjen själv kostar den inget extra.' }));
-  if (lvl === 3) out.push(el('p', { class: 'muted', text: 'Med administration Högsta kan en linjeansvarig sköta linjen själv efter en strategi du väljer.' }));
-  return out;
+// Konkurrenternas pris i en klass på sträckan (inte dina dotterbolag): snitt och lägsta.
+function rivalPrices(g, P, r, c) {
+  const xs = marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== P.id && x.al.owner !== P.id && x.r.p[c] > 0).map((x) => x.r.p[c]);
+  if (!xs.length) return null;
+  return { avg: xs.reduce((t, v) => t + v, 0) / xs.length, min: Math.min(...xs), n: xs.length };
 }
 function routeSheet(sh) {
   const g = S.g, P = me(), r = P.routes.find((x) => x.id === sh.id);
@@ -104,9 +93,15 @@ function routeSheet(sh) {
     const refC = ref * classMult(c, d), name = { E: 'Ekonomi', W: 'Premium ekonomi', B: 'Business', F: 'Första klass' }[c];
     out.push(slider({ label: name + ' · referens ' + fare(refC), act: 'rprice', value: Math.round(r.p[c] / refC * 100), min: 40, max: 200, text: priceText(r.p[c], refC),
       marks: [[70, 'Lågt'], [100, 'Referens'], [130, 'Högt']], data: { c } }));
+    const rp = rivalPrices(g, P, r, c);
+    if (rp) { const dv = Math.round((r.p[c] / rp.avg - 1) * 100), line = 'Konkurrenterna: snitt ' + fare(rp.avg) + ', lägst ' + fare(rp.min) + ' · du ' + (dv === 0 ? '±0' : (dv > 0 ? '+' : '−') + Math.abs(dv)) + ' %';
+      out.push(el('p', { class: 'rival-price ' + (dv > 10 ? 'neg' : dv < -10 ? 'pos' : 'muted'), text: line })); }
   }
   out.push(slider({ label: 'Turer per vecka (högst ' + mx + ' med planen)', act: 'rfreq', value: r.freq, min: 1, max: Math.max(1, mx), text: String(r.freq) }));
-  out.push(...whoCard(g, P, r, y));
+  out.push(...routeStaff(g, P, r));
+  if (lineChief(P, r.id)) out.push(el('h3', { class: 'sub-h', text: 'Pris mot konkurrenterna' }),
+    seg('scomp', [['off', 'Fritt'], ['-15', '−15 %'], ['-5', '−5 %'], ['0', 'Lika'], ['5', '+5 %'], ['15', '+15 %']], r.cr == null ? 'off' : String(r.cr)),
+    el('p', { class: 'muted', text: rivalPrices(g, P, r, 'E') ? 'Linjechefen håller ekonomipriset så här mot konkurrenternas snittpris. Fritt: strategin bestämmer.' : 'Inga konkurrenter på sträckan just nu. Linjechefen följer strategin.' }));
   out.push(...analysis(g, P, r));
   // Säsong (SPEC: Säsongslinjer): linjen går bara vissa månader, planen hyrs ut som charter resten av året
   const seaK = !r.sea ? 'all' : r.sea[0] === SEASONS.summer[0] && r.sea[1] === SEASONS.summer[1] ? 'summer' : 'winter';
@@ -153,8 +148,7 @@ export const ACTS = {
   rdetach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.dataset.id); if (!p || r.planes.length < 2) return; p.r = null; r.planes = r.planes.filter((x) => x !== p.id); r.freq = Math.min(r.freq, routeMaxFreq(S.g, me(), r)); c.render(); },
   rattach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.value); if (!p) return; p.r = r.id; r.planes.push(p.id); c.render(); },
   rbest: (t, c) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), +t.dataset.n)); c.persist(); c.render(); },
-  seg_rwho: (t, c) => { const r = cur(), v = t.dataset.v; delete r.manual; if (v !== 'mgr') delete r.mgr; if (v === 'me') r.manual = 1; if (v === 'mgr') r.mgr = r.mgr || 'bal'; c.persist(); c.render(); },
-  seg_rstrat: (t, c) => { cur().mgr = t.dataset.v; c.persist(); c.render(); },
+  seg_scomp: (t, c) => { const r = cur(); if (t.dataset.v === 'off') delete r.cr; else r.cr = +t.dataset.v; c.persist(); c.render(); },
   seg_rsea: (t, c) => { const r = cur(), v = SEASONS[t.dataset.v]; if (v) r.sea = v.slice(); else delete r.sea; c.persist(); c.render(); },
   seg_ppct: (t, c) => { S.sheet.pct = +t.dataset.v; c.render(); },
   seg_pmo: (t, c) => { S.sheet.mo = +t.dataset.v; c.render(); },

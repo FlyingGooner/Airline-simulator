@@ -27,9 +27,11 @@
   <link rel="modulepreload" href="views/routes.js">
   <link rel="modulepreload" href="views/fleet.js">
   <link rel="modulepreload" href="views/company.js">
+  <link rel="modulepreload" href="views/people.js">
   <link rel="modulepreload" href="views/settings.js">
   <link rel="modulepreload" href="views/report.js">
   <link rel="modulepreload" href="views/decide.js">
+  <link rel="modulepreload" href="views/staff.js">
   <link rel="modulepreload" href="packs.js">
   <script defer blocking="render" src="boot-guard.js" data-prefix="ab"></script>
   <script defer blocking="render" src="i18n.js"></script>
@@ -41,6 +43,7 @@
   <script defer blocking="render" src="apps.js"></script>
   <script defer blocking="render" src="backup.js"></script>
   <script defer blocking="render" src="data/world.js"></script>
+  <script defer src="data/names.js"></script>
   <script defer blocking="render" src="data/fleet.js"></script>
   <script type="module" blocking="render" src="app.js"></script>
 </head>
@@ -57,6 +60,7 @@
     <a class="tab" href="#map" data-view="map" data-icon="map"><span aria-hidden="true">🗺️</span>Karta</a>
     <a class="tab" href="#routes" data-view="routes" data-icon="list"><span aria-hidden="true">🛫</span>Linjer</a>
     <a class="tab" href="#fleet" data-view="fleet" data-icon="archive"><span aria-hidden="true">✈️</span>Flotta</a>
+    <a class="tab" href="#people" data-view="people" data-icon="user"><span aria-hidden="true">👤</span>Personal</a>
     <a class="tab" href="#company" data-view="company" data-icon="bars"><span aria-hidden="true">🏢</span>Bolaget</a>
     <a class="tab" href="#settings" data-view="settings"><span aria-hidden="true">⚙️</span>Inst.</a>
   </nav>

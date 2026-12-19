@@ -3,6 +3,7 @@ import { W } from '../sim.js';
 import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spark } from '../ui.js';
 import { newsText, adviceList, propsList, whatText, MS_NAME } from './company.js';
 import { CAUSE } from './routes.js';
+import { STATE, ROLE, placeOf } from './staff.js';
 import { saveSettings } from '../store.js';
 import { fleetValue, predecessor, fuelPerSeat, companyValue } from '../sim.js';
 // Dotterbolagens värde räknas in i slutbokslutet.
@@ -43,10 +44,17 @@ export function render() {
   // Händelser
   // Assistenterna: vad de ändrade
   const as = r.events.filter((e) => e.kind === 'asst').flatMap((e) => e.list);
-  if (as.length) out.push(el('h3', { class: 'sub-h', text: 'Assistenterna' }), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
+  // hubbchefernas kvartalsrapport om linjecheferna
+  for (const e of r.events.filter((x) => x.kind === 'perf')) {
+    const P = me(), h = (P.staff || []).find((p) => p.id === e.s);
+    if (!h) continue;
+    out.push(el('h3', { class: 'sub-h', text: 'Hubbchefen rapporterar' }), el('p', { class: 'muted', 'data-no-tr': '', text: h.n + ' · ' + placeOf(P, h) }),
+      el('ul', { class: 'news' }, e.list.map((x) => { const p = (P.staff || []).find((z) => z.id === x.s); return p ? el('li', {}, el('span', { 'data-no-tr': '', text: p.n + ' (' + placeOf(P, p) + '): ' }), el('span', { class: x.st === 'top' || x.st === 'good' ? 'pos' : x.st === 'weak' || x.st === 'unhappy' ? 'neg' : '', text: STATE[x.st] })) : null; })));
+  }
+  if (as.length) out.push(el('h3', { class: 'sub-h', text: 'Chefernas ändringar' }), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
     el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: whatText(x) }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
     as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null);
-  const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
+  const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'perf' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
   if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
   const adv = adviceList(S.g);
   if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
@@ -78,6 +86,9 @@ function eventText(e) {
   if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
   if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
+  if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
+  if (e.kind === 'quit') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
+  if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';
   if (e.kind === 'loss') return 'Linjen ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' har gått med förlust i tre månader';

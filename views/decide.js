@@ -1,11 +1,14 @@
 // views/decide.js – beslut vid störningar och olyckor: tre val med kostnad och effekt på ryktet (docs/SPEC.md, Beslut vid störningar).
-import { W, choices, resolve, relOf } from '../sim.js';
-import { S, el, btn, money, int, me, cityName, typeName } from '../ui.js';
+import { W, choices, resolve, relOf, yearOf, ageOf, marketPay } from '../sim.js';
+import { S, el, btn, money, int, pct, fare, me, kv, cityName, typeName } from '../ui.js';
+import { whatText } from './company.js';
+import { ROLE, placeOf, stars } from './staff.js';
 
 const TITLE = {
   cancel: { tech: 'Inställt flyg: tekniskt fel', staff: 'Inställt flyg: personalen räcker inte', weather: 'Inställt flyg: storm och snö' },
   delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka',
   strand: 'De ber om hjälp med strandade resenärer', lend: 'De vill låna ett plan', recruit: 'Ett bolag i kris', share: 'De vill hyra plats på ert nav', bidme: 'Bud på ert bolag',
+  salary: 'Lönerevision', poach: 'En konkurrent vill anställa er chef', complaint: 'Klagomål på en linjechef', chiefq: 'Er chef ber om ett beslut',
 };
 const ACC_TITLE = { minor: 'Olycka: planet skadat', hull: 'Allvarlig olycka: planet förstört', fatal: 'Katastrof: dödsolycka' };
 const LABEL = {
@@ -20,6 +23,10 @@ const LABEL = {
   recruit: ['Värva många av deras piloter och kabinpersonal', 'Värva några', 'Låt bli'],
   share: ['Hyr ut mot fullt pris', 'Hyr ut till vänpris', 'Neka'],
   bidme: ['Sälj bolaget', 'Tacka nej', 'Begär 20 % mer'],
+  salary: ['Ge alla det de begär', 'Ge halva höjningen', 'Ingen höjning i år'],
+  poach: ['Matcha deras bud', 'Låt hen gå', 'Möt hen halvvägs'],
+  complaint: ['Stå bakom chefen', 'Varna chefen', 'Utred vad som hänt'],
+  chiefq: ['', 'Låt det vara som det är', ''],
 };
 const NOTE = {
   strike: ['Lönerna höjs 10 % i två år. Strejken slutar direkt.', 'Kostar nu, ryktet påverkas inte.', 'Strejken pågår i två månader med färre turer.'],
@@ -29,6 +36,10 @@ const NOTE = {
   recruit: ['Besättningen blir 6 % billigare i ett år. Deras service blir sämre.', 'Besättningen blir 3 % billigare i ett år.', 'De uppskattar det.'],
   share: ['Hyra varje månad i ett år.', 'Halva hyran, men en bättre relation.', ''],
   bidme: ['Spelet slutar och budet blir er poäng.', 'Ni spelar vidare.', 'Ungefär varannan gång går de med på det, annars drar de sig ur.'],
+  salary: ['Alla blir nöjdare.', 'Lite missnöje. Yngre som är missnöjda kan sluta.', 'Missnöje. De som ville ha mycket kan sluta.'],
+  poach: ['Lönen höjs till deras bud.', 'Hen börjar hos dem. Platsen står tom tills du anställer.', 'Ungefär varannan gång stannar hen.'],
+  complaint: ['Chefen blir nöjdare, personalen mindre. Ryktet sjunker lite.', 'Humöret sjunker, men chefen skärper sig.', 'Kostar två månadslöner. Ungefär varannan gång är det chefens fel och hen får en varning.'],
+  chiefq: ['Att gå på chefens förslag bygger självförtroende. Nya chefer har inte alltid rätt.', 'Chefen får lite mindre självförtroende.', ''],
 };
 const SEV_TXT = {
   minor: 'Ingen omkom. Planet är skadat och står på verkstad i två månader. Linjen får klara sig utan det under tiden.',
@@ -37,9 +48,10 @@ const SEV_TXT = {
 };
 const routeTxt = (d) => { const r = d.r && me().routes.find((x) => x.id === d.r); return r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : ''; };
 const relTxt = (v) => (v > 0 ? 'relation +' + v : 'relation −' + Math.abs(v));
+const CHIEFQ = { full: 'Planen är nästan fulla.', low: 'Beläggningen är låg.', dear: 'Vi är klart dyrare än konkurrenterna.', cheap: 'Vi är klart billigare än konkurrenterna och planen är ganska fulla.' };
 export const repText = (v) => (v > 0 ? 'rykte +' + v : v < 0 ? 'rykte −' + Math.abs(v) : 'ryktet påverkas inte');
 
-const them = (d) => (['strand', 'lend', 'recruit', 'share', 'bidme'].includes(d.kind) ? S.g.al[d.al] : null);
+const them = (d) => (['strand', 'lend', 'recruit', 'share', 'bidme', 'poach'].includes(d.kind) ? S.g.al[d.al] : null);
 const themName = (d) => el('span', { 'data-no-tr': '', text: them(d) ? them(d).name : '' });
 function body(d) {
   const out = [];
@@ -50,6 +62,23 @@ function body(d) {
     el('p', { class: 'muted', text: 'De saknar kapacitet och har sett att ni har ett plan som står still. De blir starkare med det.' }));
   if (d.kind === 'bidme') out.push(el('p', {}, el('span', { text: 'Bud: ' }), el('b', { text: money(d.amt) })),
     el('p', { class: 'muted', text: 'Bolaget har gått med förlust länge. En större konkurrent vill köpa det. Säljer ni slutar spelet, och budet räknas som bolagets värde.' }));
+  const sp = d.s && (me().staff || []).find((p) => p.id === d.s), y = yearOf(S.g.m);
+  const who = (p) => el('p', {}, el('b', { 'data-no-tr': '', text: p.n }), el('span', { text: ' · ' + ROLE[p.role] }), el('span', { 'data-no-tr': '', text: ' · ' + placeOf(me(), p) }));
+  if (d.kind === 'salary') {
+    const rows = (d.list || []).map(([sid, ask]) => { const p = (me().staff || []).find((x) => x.id === sid); return p ? { p, ask } : null; }).filter(Boolean);
+    const inc = rows.reduce((t, x) => t + x.ask - x.p.sal, 0);
+    out.push(el('p', { class: 'muted', text: 'Nytt år: cheferna vill ha högre lön. Yngre och de som utvecklats begär mer.' }),
+      el('div', { class: 'est' }, rows.slice(0, 12).map((x) => kv(x.p.n, money(x.p.sal) + ' → ' + money(x.ask))), kv('Alla höjningar per månad', money(inc, { sign: true }), 'neg')));
+  }
+  if (d.kind === 'poach' && sp) out.push(who(sp), el('div', { class: 'est' }, kv('Lön nu', money(sp.sal)), kv('Deras bud', money(d.amt)), kv('Marknadslön', money(marketPay(sp.role, sp.sk, sp.cc, y)))),
+    el('p', { class: 'muted', text: 'Bra chefer med låg lön lockas oftare.' }));
+  if (d.kind === 'complaint' && sp) out.push(who(sp), el('p', { class: 'muted', text: 'Personalen på linjen har gått till hubbchefen, som tar det vidare till dig: chefen sägs inte bry sig längre och skyller på andra.' }));
+  if (d.kind === 'chiefq' && sp) {
+    const r = me().routes.find((x) => x.id === d.r);
+    out.push(who(sp), r ? el('p', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }) : null,
+      r && r.st ? el('div', { class: 'est' }, kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'), kv('Turer per vecka', String(r.freq)), kv('Pris ekonomi', fare(r.p.E))) : null,
+      el('p', { class: 'muted', text: CHIEFQ[d.why] || '' }), el('div', { class: 'est' }, kv('Kompetens', stars(sp.sk)), kv('Självförtroende', pct((sp.cf ?? 50) / 100))));
+  }
   if (d.kind === 'recruit') out.push(el('p', { class: 'muted', text: 'Bolaget har slut på pengar och personalen är orolig. Ni kan erbjuda dem jobb.' }));
   if (d.kind === 'share') out.push(el('p', {}, el('span', { text: 'Nav: ' }), el('span', { 'data-no-tr': '', text: W.airports[d.ap].name })),
     el('p', { class: 'muted', text: 'De vill hyra incheckning, gater och marktjänst på ert nav i ett år.' }));
@@ -77,10 +106,10 @@ function decide() {
   const c = choices(g, P, d), t = d.kind === 'accident' ? ACC_TITLE[d.sev || 'hull'] : TITLE[d.kind], title = typeof t === 'string' ? t : t[d.cause] || t.tech;
   return [el('h2', { class: 'sheet-title', text: title }), ...body(d),
     el('div', { class: 'choices' }, ['A', 'B', 'C'].map((k, i) => el('button', { type: 'button', class: 'choice', 'data-act': 'decide', 'data-k': k },
-      el('b', { text: LABEL[d.kind][i] }),
-      d.kind === 'bidme' ? null : el('small', { text: (c[k].cost > 0 ? money(c[k].cost) : c[k].cost < 0 ? 'Intäkt ' + money(-c[k].cost) : 'Ingen kostnad') + ' · ' + repText(c[k].rep) + (c[k].rel ? ' · ' + relTxt(c[k].rel) : '') }),
+      d.kind === 'chiefq' && k !== 'B' ? el('b', {}, el('span', { text: k === 'A' ? 'Chefens förslag: ' : 'Hellre: ' }), el('span', { text: whatText(k === 'A' ? d.qa : d.qc) })) : el('b', { text: LABEL[d.kind][i] }),
+      ['bidme', 'salary', 'poach', 'chiefq'].includes(d.kind) ? null : el('small', { text: (c[k].cost > 0 ? money(c[k].cost) : c[k].cost < 0 ? 'Intäkt ' + money(-c[k].cost) : 'Ingen kostnad') + ' · ' + repText(c[k].rep) + (c[k].rel ? ' · ' + relTxt(c[k].rel) : '') }),
       NOTE[d.kind] && NOTE[d.kind][i] ? el('small', { class: 'muted', text: NOTE[d.kind][i] }) : null))),
-    d.kind === 'bidme' ? null : el('p', { class: 'muted', text: them(d) ? 'Relationen påverkar om de säljer till er, hjälper er och undviker priskrig.' : 'Kostnaden dras nästa månad. Välj för att spela vidare.' })];
+    ['bidme', 'salary', 'poach', 'chiefq', 'complaint'].includes(d.kind) ? null : el('p', { class: 'muted', text: them(d) ? 'Relationen påverkar om de säljer till er, hjälper er och undviker priskrig.' : 'Kostnaden dras nästa månad. Välj för att spela vidare.' })];
 }
 export const SHEETS = { decide };
 export const ACTS = {
@@ -88,6 +117,9 @@ export const ACTS = {
     const d = (S.g.pending || [])[0];
     if (!resolve(S.g, t.dataset.k)) return;
     S.sheet2 = S.g.pending.length && !S.g.over ? { kind: 'decide' } : null; c.persist(); c.render();
+    if (d && d.kind === 'salary' && d.res) c.toast(d.res === 1 ? 'En chef sa upp sig' : d.res + ' chefer sa upp sig');
+    if (d && d.kind === 'poach') c.toast(d.res === 'stay' ? 'Chefen stannar' : 'Chefen går till konkurrenten');
+    if (d && d.kind === 'complaint' && d.res) c.toast(d.res === 'fault' ? 'Utredningen: chefens fel, hen får en varning' : 'Utredningen: inget fel hos chefen');
     if (d && d.kind === 'bidme') c.toast(d.res === 'sold' ? 'Bolaget är sålt' : d.res === 'withdrew' ? 'De drar tillbaka budet' : 'Ni tackade nej');
   },
 };

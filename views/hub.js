@@ -2,6 +2,8 @@
 import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, canFly, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
+import { hubChief } from '../sim.js';
+import { stateChip } from './staff.js';
 
 const myRouteTo = (P, a, b) => P.routes.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
 const hubOf = () => (S.hub && hubsOf(me()).includes(S.hub) ? S.hub : me().home);
@@ -20,6 +22,10 @@ export function render() {
   const out = [head];
   const hs = hubsOf(P);
   if (hs.length > 1) out.push(el('div', { class: 'hub-chips', role: 'group', 'aria-label': 'Nav' }, hs.map((h) => btn(W.airports[h].id, 'sethub', { class: 'chip' + (h === hub ? ' on' : ''), 'data-id': h, 'data-no-tr': '', title: W.airports[h].name }))));
+  // navets hubbchef: öppna kortet eller anställ
+  const hc = hubChief(P, hub);
+  out.push(el('div', { class: 'hub-chief' }, hc ? el('button', { type: 'button', class: 'chip on', 'data-act': 'staff', 'data-id': hc.id }, el('span', { text: 'Hubbchef: ' }), el('b', { 'data-no-tr': '', text: hc.n }))
+    : btn('Anställ hubbchef', 'hire', { class: 'chip', 'data-role': 'hub', 'data-at': hub }), hc ? stateChip(S.g, P, hc) : null));
   if (P.hubStat && P.hubStat[hub]) out.push(el('p', { class: 'muted hub-xfer', text: 'Bytesresenärer här förra månaden: ' + int(P.hubStat[hub]) }));
   if (S.set.view === 'map') {
     const world = S.set.zoom === 'world';
