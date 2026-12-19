@@ -1,7 +1,7 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
+import { W, yearOf, leaseFee, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
 import { launchCard } from './report.js';
-import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg } from '../ui.js';
+import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
 const CAB_NAME = { max: 'Tät, bara ekonomi', eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
 const cabText = (cab) => [cab.F ? cab.F + ' F' : null, cab.B ? cab.B + ' B' : null, cab.E + ' E'].filter(Boolean).join(' · ');
@@ -59,8 +59,10 @@ function buySheet(sh) {
     el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']], String(sh.n)),
     el('h3', { class: 'sub-h', text: 'Kabin' }), seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
     el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : '') }),
-    el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Flygplanslån 80 %'], ['cash', 'Kontant']], sh.pay),
+    el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], sh.pay),
+    sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Hyra per månad', money(leaseFee(t, sh.n, y) * sh.n)), kv('Från kassan nu', money(0)), kv('Avtal', '8 år'), kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')) :
     el('div', { class: 'est' }, kv('Pris', money(price)), kv('Från kassan nu', money(down)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
+    el('p', { class: 'muted', text: sh.pay === 'lease' ? 'Leasing: ingen skuld och inget värde i bolaget. Hyran går som en kostnad varje månad. Kan lämnas tillbaka i förtid mot tre månaders hyra.' : sh.pay === 'loan' ? 'Lån: planet blir ditt, men skulden och räntan tynger kassan i 15 år.' : 'Kontant: billigast i längden men tar mycket av kassan.' }),
     el('div', { class: 'dlg-actions' }, btn('Köp', 'buyok', { class: 'btn primary' }), btn('Tillbaka', 'pickt', { class: 'btn', 'data-id': '' })));
   return out;
 }
@@ -81,19 +83,20 @@ function planeSheet(sh) {
   if (!p) return [el('p', { text: 'Planet finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
   const t = W.types[p.t], v = planeValue(p, t, g.m), r = p.r && P.routes.find((x) => x.id === p.r);
   const out = [el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h2', { class: 'sheet-title', 'data-no-tr': '', text: typeName(p.t) }), el('p', { class: 'muted', text: SIZE[t.size] + ' · ' + int(t.range) + ' km' }))),
-    el('div', { class: 'est' }, kv('Ålder', Math.max(0, Math.round((g.m - p.built) / 12)) + ' år'), kv('Skick', pct(p.cond)), kv('Värde', money(v)), kv('Kabin', cabText(p.cab)),
+    el('div', { class: 'est' }, kv('Ålder', Math.max(0, Math.round((g.m - p.built) / 12)) + ' år'), kv('Skick', pct(p.cond)), p.lease ? kv('Leasat', money(p.lease.fee) + '/mån till ' + monthName(p.lease.until)) : kv('Värde', money(v)), kv('Kabin', cabText(p.cab)),
       kv('Linje', r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : p.del > g.m ? 'levereras om ' + (p.del - g.m) + ' mån' : 'ledigt'))];
   out.push(el('h3', { class: 'sub-h', text: 'Byt kabin' }), seg('pcab', CABINS.map((c) => [c, CAB_NAME[c]]), p.preset),
     el('p', { class: 'muted', text: 'Ombyggnad kostar ' + money(t.price * 0.01) + '.' }));
   if (r) out.push(btn('Visa linjen', 'route', { class: 'btn', 'data-id': r.id }));
   else if (!(p.del > g.m)) out.push(el('p', { class: 'muted', text: 'Ett ledigt plan sätter du in på en ny linje under Karta eller på en linje du redan har under Linjer.' }));
-  out.push(el('div', { class: 'dlg-actions' }, p.del > g.m ? null : btn('Sälj för ' + money(v * 0.95), 'sellq', { class: 'btn danger' }), btn('Stäng', 'close', { class: 'btn' })));
+  out.push(el('div', { class: 'dlg-actions' }, p.del > g.m ? null : p.lease ? btn(p.lease.until > g.m ? 'Lämna tillbaka (' + money(p.lease.fee * 3) + ')' : 'Lämna tillbaka', 'sellq', { class: 'btn danger' }) : btn('Sälj för ' + money(v * 0.95), 'sellq', { class: 'btn danger' }), btn('Stäng', 'close', { class: 'btn' })));
   return out;
 }
 export const SHEETS = {
   buy: buySheet, used: usedSheet, plane: planeSheet,
-  sellq: (sh) => [el('h2', { text: 'Sälja planet?' }), el('p', { text: 'Planet säljs på begagnatmarknaden. Har det en linje får linjen färre turer.' }),
-    el('div', { class: 'dlg-actions' }, btn('Sälj', 'sellok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))],
+  sellq: (sh) => { const p = me().fleet.find((x) => x.id === sh.id), lease = p && p.lease;
+    return [el('h2', { text: lease ? 'Lämna tillbaka planet?' : 'Sälja planet?' }), el('p', { text: lease ? (lease.until > S.g.m ? 'Avtalet bryts i förtid: du betalar tre månaders hyra.' : 'Avtalet har gått ut.') : 'Planet säljs på begagnatmarknaden.' }), el('p', { text: 'Har det en linje får linjen färre turer.' }),
+      el('div', { class: 'dlg-actions' }, btn(lease ? 'Lämna tillbaka' : 'Sälj', 'sellok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))]; },
 };
 const fail = { cash: 'Kassan räcker inte', credit: 'Banken lånar inte ut till dig just nu', notavail: 'Typen tillverkas inte längre', gone: 'Planet är redan sålt' };
 export const ACTS = {
@@ -117,5 +120,5 @@ export const ACTS = {
   },
   seg_pcab: (t, c) => { if (setCabin(S.g, me(), S.sheet.id, t.dataset.v)) c.render(); },
   sellq: (t, c) => { S.sheet2 = { kind: 'sellq', id: S.sheet.id }; c.render(); },
-  sellok: (t, c) => { const v = sellPlane(S.g, me(), t.dataset.id); S.sheet2 = null; S.sheet = null; c.persist(); c.render(); c.toast('Sålt för ' + money(v)); },
+  sellok: (t, c) => { const v = sellPlane(S.g, me(), t.dataset.id); S.sheet2 = null; S.sheet = null; c.persist(); c.render(); c.toast(v < 0 ? 'Planet är tillbakalämnat (' + money(-v) + ')' : v === 0 ? 'Planet är tillbakalämnat' : 'Sålt för ' + money(v)); },
 };

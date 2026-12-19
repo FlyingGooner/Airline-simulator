@@ -360,7 +360,7 @@ export function annualEbitda(al) {
   if (!h.length) return 0;
   return h.reduce((s, x) => s + x.ebitda, 0) * (12 / h.length);
 }
-export function fleetValue(g, al) { return al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + planeValue(p, W.types[p.t], g.m), 0); }
+export function fleetValue(g, al) { return al.fleet.filter((p) => !(p.del > g.m) && !p.lease).reduce((s, p) => s + planeValue(p, W.types[p.t], g.m), 0); }
 const DIFF_SPREAD = { easy: -0.5, normal: 0, hard: 0.7, expert: 1 };
 export function loanRate(g, al, kind) {
   return Math.max(1, baseRate(yearOf(g.m)) + SPREAD[rating(g, al)] * (kind === 'plane' ? 0.6 : 1) + (al.ai ? 0 : DIFF_SPREAD[g.diff] || 0));
@@ -396,10 +396,21 @@ export function deliveryMonths(g, t) {   // högst ett år för typer som tillve
   return Math.min(12, 3 + Math.floor(q / 3));
 }
 // Köp nytt: pay 'cash' eller 'loan' (80 % flygplanslån). Returnerar planen eller en felkod.
+export const LEASE_MONTHS = 96;
+// Månadshyra för ett leasat nytt plan, låst när avtalet skrivs: värdeminskning (6,5 %), årets ränta och leasingbolagets marginal.
+// Lite dyrare per år än att köpa på lån, men utan kontantinsats, skuld eller risk för värdet; man äger inget efteråt.
+export const leaseFee = (t, n = 1, y = 2000) => Math.round(newPlanePrice(t, n) * (0.065 + baseRate(y) / 100 * 0.9 + 0.015) / 12);
 export function buyNew(g, al, t, n, preset, pay) {
   const y = yearOf(g.m);
   if (!typeAvail(t, y)) return 'notavail';
   const price = newPlanePrice(t, n) * n;
+  if (pay === 'lease') {
+    // leasing: ingen kontantinsats och ingen skuld, en månadshyra per plan i 8 år (kan lämnas tillbaka tidigare mot tre månaders hyra)
+    if (rating(g, al) === 'CCC') return 'credit';
+    const del = g.m + deliveryMonths(g, t), fee = leaseFee(t, n, y), out = [];
+    for (let i = 0; i < n; i++) { const p = newPlane(g, al, t, g.m, preset, { del, built: del }); p.lease = { fee, until: del + LEASE_MONTHS }; out.push(p); }
+    return out;
+  }
   const down = pay === 'loan' ? Math.round(price * 0.2) : price;
   if (al.cash < down) return 'cash';
   if (pay === 'loan' && rating(g, al) === 'CCC') return 'credit';
@@ -442,7 +453,8 @@ export function buyUsed(g, al, uid, pay) {
 export function sellPlane(g, al, pid) {
   const p = al.fleet.find((x) => x.id === pid);
   if (!p || p.del > g.m) return 0;
-  const v = Math.round(planeValue(p, W.types[p.t], g.m) * 0.95);
+  // leasat plan lämnas tillbaka: tre månaders hyra om avtalet inte har gått ut
+  const v = p.lease ? -(p.lease.until > g.m ? p.lease.fee * 3 : 0) : Math.round(planeValue(p, W.types[p.t], g.m) * 0.95);
   detachPlane(g, al, p);
   al.fleet = al.fleet.filter((x) => x !== p);
   al.cash += v;
@@ -639,15 +651,16 @@ function closeMonth(g, al, a, y) {
   }
   al.loans = al.loans.filter((l) => l.bal > 1 && l.left > 0);
   const hub = hubMonthly(al, y), ins = insurance(g, al, y), disr = al.xcost || 0;
+  const lease = al.fleet.reduce((s, p) => s + (p.lease && !(p.del > g.m) ? p.lease.fee : 0), 0);
   al.xcost = 0;
-  const opex = a.fuel + a.crew + a.maint + a.fees + a.service + marketing + sales + admin + hub + ins + disr;
+  const opex = a.fuel + a.crew + a.maint + a.fees + a.service + marketing + sales + admin + hub + ins + disr + lease;
   const ebitda = a.rev - opex;
   // avskrivning: planens värde minskar ca 7 % om året (samma kurva som planeValue)
-  const dep = al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + planeValue(p, W.types[p.t], g.m) * 0.006, 0);
+  const dep = al.fleet.filter((p) => !(p.del > g.m) && !p.lease).reduce((s, p) => s + planeValue(p, W.types[p.t], g.m) * 0.006, 0);
   const profit = ebitda - interest - dep;
   al.cash += a.rev - opex - interest - amort;
   al.last = { m: g.m, rev: Math.round(a.rev), fuel: Math.round(a.fuel), crew: Math.round(a.crew), maint: Math.round(a.maint), fees: Math.round(a.fees), service: Math.round(a.service),
-    marketing: Math.round(marketing), sales: Math.round(sales), admin: Math.round(admin), interest: Math.round(interest), dep: Math.round(dep), hub: Math.round(hub), ins: Math.round(ins), disr: Math.round(disr), xfer: Math.round(a.xfer || 0), amort: Math.round(amort), ebitda: Math.round(ebitda), profit: Math.round(profit),
+    marketing: Math.round(marketing), sales: Math.round(sales), admin: Math.round(admin), interest: Math.round(interest), dep: Math.round(dep), hub: Math.round(hub), lease: Math.round(lease), ins: Math.round(ins), disr: Math.round(disr), xfer: Math.round(a.xfer || 0), amort: Math.round(amort), ebitda: Math.round(ebitda), profit: Math.round(profit),
     pax: Math.round(a.pax), cash: Math.round(al.cash) };
   al.hist.push({ m: g.m, rev: al.last.rev, profit: al.last.profit, ebitda: al.last.ebitda, pax: al.last.pax, cash: al.last.cash });
   if (al.hist.length > (al.ai ? 12 : 960)) al.hist.shift();
@@ -830,7 +843,7 @@ function accident(g, al, r, p, y) {
   const t = W.types[p.t], v = planeValue(p, t, g.m);
   detachPlaneById(g, al, p);
   al.fleet = al.fleet.filter((x) => x !== p);
-  al.cash += v * 0.7;   // försäkringen
+  if (!p.lease) al.cash += v * 0.7;   // försäkringen (ett leasat plan ägs av leasingbolaget)
   (al.accY = al.accY || []).push(g.m);
   const cause = al.inv.maint <= 1 ? 'maint' : al.inv.staff <= 1 ? 'staff' : 'other';
   const ev = { kind: 'accident', id: 'a' + g.m, m: g.m, t: p.t, a: r.a, b: r.b, cause, al: al.id, name: al.name };

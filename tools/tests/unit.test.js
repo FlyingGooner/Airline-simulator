@@ -149,3 +149,19 @@ T.test('validate: beslut och nav från redigerade filer låser eller förstör i
   T.ok(Number.isFinite(c.A.cost) && Number.isFinite(c.B.cost), 'strejk utan crew ger tal');
   T.ok(Number.isFinite(S.choices(v, v.al.P, { kind: 'typefault', t }).A.cost), 'typfel utan n ger tal');
 });
+T.test('leasing: ingen skuld, hyra varje månad, tillbakalämning i förtid kostar tre månader', () => {
+  const g = game(1990, 2), P = g.al.P, t = W.typeList.find((x) => S.typeAvail(x, 1990) && x.size === 'jet');
+  const cash0 = P.cash, debt0 = P.loans.length;
+  const out = S.buyNew(g, P, t, 1, 'std', 'lease');
+  T.ok(Array.isArray(out) && out[0].lease && out[0].lease.fee > 0, 'leasat');
+  T.eq(P.cash, cash0); T.eq(P.loans.length, debt0);
+  while (out[0].del > g.m) S.stepMonth(g);
+  S.stepMonth(g);
+  T.ok(P.last.lease === out[0].lease.fee, 'hyran dras');
+  const vl = S.fleetValue(g, P), L = out[0].lease; delete out[0].lease; const vo = S.fleetValue(g, P); out[0].lease = L;
+  T.ok(vo > vl, 'räknas inte i flottans värde');
+  const raw = JSON.parse(ST.pack(g)), v = ST.validate(raw);
+  T.ok(v.al.P.fleet.find((p) => p.id === out[0].id).lease.fee === out[0].lease.fee, 'sparas');
+  const c1 = P.cash, back = S.sellPlane(g, P, out[0].id);
+  T.eq(back, -out[0].lease.fee * 3); T.eq(P.cash, c1 - out[0].lease.fee * 3);
+});
