@@ -852,6 +852,7 @@ T.test('konkurrera, stanna eller skifta: hubbchefen flyttar plan till en full li
   const t0 = W.typeList.find((x) => S.typeAvail(x, 1995) && x.size === 'jet'), rs = [];
   for (const b of dests) { if (rs.length >= 2) break; if (!S.canFly(t0, W.airports[P.home], W.airports[b], 1995)) continue; rs.push(S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t0, g.m - 12, 'std').id, S.newPlane(g, P, t0, g.m - 12, 'std').id], 4, S.suggestPrices(P.home, b, 1995))); }
   const [w, f] = rs; w.since = f.since = g.m - 24;
+  for (let i = 0; i < 2; i++) { const o = S.newPlane(g, P, t0, g.m - 12, 'std'); o.r = w.id; w.planes.push(o.id); }   // fyra plan: ett kan gå utan att linjen blir full
   const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 36;
   f.freq = S.routeMaxFreq(g, P, f);
   w.st = { load: 0.6, profit: 1e4, rev: 5e5, seats: 4000, pax: 2400, m: g.m }; f.st = { load: 0.98, profit: 2e5, rev: 9e5, seats: 4000, pax: 3920, m: g.m };
@@ -862,7 +863,7 @@ T.test('konkurrera, stanna eller skifta: hubbchefen flyttar plan till en full li
   T.ok(x && x.kind === 'shift' && x.r === w.id && x.to === f.id && x.pl && ['comp', 'shift'].includes(x.rec), 'förslag: flytta ett plan från den halvtomma till den fulla');
   const n0 = f.planes.length, pE = w.p.E;
   T.ok(S.doShift(g, P, x, 'comp') && w.p.E < pE, 'konkurrera: lägre pris');
-  T.ok(S.doShift(g, P, x, 'shift') && f.planes.length === n0 + 1 && w.planes.length === (t1 ? 2 : 1), 'skifta: planet flyttat');
+  T.ok(S.doShift(g, P, x, 'shift') && f.planes.length === n0 + 1 && w.planes.length === (t1 ? 4 : 3), 'skifta: planet flyttat');
   // förlustlinje: läggs om till en bättre linje med samma plan, linjechefen följer med
   const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', w.id), 'bal');
   w.loss = 6; w.st = { load: 0.3, profit: -9e5, rev: 1e5, seats: 4000, pax: 1200, m: g.m }; f.st.load = 0.8;

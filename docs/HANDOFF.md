@@ -162,3 +162,11 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   4. **Lägga om en förlustlinje:** stänga linjen och öppna den bästa nya linjen från navet med samma plan. Linjechefen följer med (`b`, `f`, `pr` = hubbchefens kalkyl; en sämre hubbchef räknar fel).
 - **Hubbchefen sköter linjecheferna** (`h.ah`): hen gör sin rekommendation själv varannan månad och rapporterar (`hubshift`).
 - **Ersätt plan:** planen är grupperade per typ (tryck markerar hela typen, pilen visar planen), snabbvalen har jämn stil och listan med ersättare visar de 3 bästa.
+
+## 0.2.36 (2026-12-19) – snabbtest av skiften
+- **Snabbtest:** 3 frön × 48 månader, med "jag godkänner" och "hubbchefen sköter". Inga fel, och sparfilen validerades varje månad.
+- **Bugg som hittades:** plan pendlade mellan linjer (Milano → Stockholm → Milano samma år).
+- **Rättning:**
+  - Ett plan flyttas bara om källan beräknas ligga under 85 % efteråt och den fulla linjen över 60 %.
+  - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
+- **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.

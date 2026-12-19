@@ -2077,7 +2077,7 @@ export function shiftIdea(g, me, h) {
   const y = yearOf(g.m), mo = monthOf(g.m), q = staffQ(g, me, h);
   const rs = me.routes.filter((r) => routeHub(me, r) === h.at && r.st && r.st.m >= g.m - 1 && !offSeason(r, mo) && g.m - r.since >= 4);
   const comp = (r) => { const top = diagnose(g, me, r)[0]; return !!top && ['price', 'aware', 'rep', 'service'].includes(top.k); };
-  const full = rs.filter((r) => r.st.load >= 0.95 && r.st.profit > 0 && r.freq >= routeMaxFreq(g, me, r)).sort((a, b) => b.st.load - a.st.load);
+  const full = rs.filter((r) => r.st.load >= 0.95 && r.st.profit > 0 && r.freq >= routeMaxFreq(g, me, r) && !(r.nm > g.m)).sort((a, b) => b.st.load - a.st.load);
   // lågsäsong (användaren 2026-12-19): en pausad säsongslinje eller en linje under 85 % av årssnittet lånar ut ett plan
   const low = (r) => { if (offSeason(r, mo)) return true; const s = marketInfo(g, r.a, r.b).season; return s[mo] < s.reduce((t, v) => t + v, 0) / 12 * 0.85; };
   const paused = me.routes.filter((r) => routeHub(me, r) === h.at && offSeason(r, mo) && r.planes.length >= 2);
@@ -2092,6 +2092,10 @@ export function shiftIdea(g, me, h) {
       const ok = me.fleet.filter((x) => x.r === w.id && !(x.del > g.m) && !(x.lent > g.m) && canFly(W.types[x.t], W.airports[s.a], W.airports[s.b], y));
       const p = ok.find((x) => types.has(x.t)) || ok[0];
       if (!p) continue;
+      // ingen pendling (snabbtest 2026-12-19): källan ska ha plats kvar efteråt och den fulla linjen inte bli halvtom
+      const seat = (r) => me.fleet.filter((x) => x.r === r.id && !(x.del > g.m)).reduce((t, x) => t + W.types[x.t].seats, 0), ps = W.types[p.t].seats;
+      const after = w.st && !offSeason(w, mo) ? w.st.load * seat(w) / Math.max(1, seat(w) - ps) : 0, there = s.st.load * seat(s) / (seat(s) + ps);
+      if (after > 0.85 || there < 0.6) continue;
       const sea = low(w), c = pk ? 'peak' : sea ? 'season' : null;
       return { kind: 'shift', r: w.id, to: s.id, pl: p.id, n: w.st ? Math.round(w.st.load * 100) : 0, f: Math.round(s.st.load * 100), rec: !sea && !pk && comp(w) ? 'comp' : 'shift', ...(c ? { c } : {}), by: h.id };
     }
@@ -2121,7 +2125,7 @@ export function doShift(g, me, a, how) {
     const s = me.routes.find((x) => x.id === a.to), p = me.fleet.find((x) => x.id === a.pl && x.r === r.id);
     if (!s || !p || !canFly(W.types[p.t], W.airports[s.a], W.airports[s.b], y)) return null;
     detachPlane(g, me, p); allocPlane(g, me, p, s);
-    if (me.routes.includes(r)) r.freq = Math.max(1, Math.min(r.freq, bestFreq(g, me, r)));
+    if (me.routes.includes(r)) { r.freq = Math.max(1, Math.min(r.freq, bestFreq(g, me, r))); r.nm = g.m + 6; }   // källan ber inte om planet tillbaka på ett halvår
     return true;
   }
   if (!a.b || me.routes.some((x) => (x.a === routeHub(me, r) && x.b === a.b) || (x.b === routeHub(me, r) && x.a === a.b))) return null;
