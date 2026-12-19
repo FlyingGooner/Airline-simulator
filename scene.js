@@ -41,14 +41,24 @@ export function drawScene(host, apId, m) {
   last = key;
   const dry = look === 'desert';
   const s = svg('svg', { viewBox: '0 0 400 800', preserveAspectRatio: 'xMidYMax slice', class: 'scene look-' + look + ' ' + (dry ? 'g-dry' : GROUND[season]), 'aria-hidden': 'true' });
+  // Anime-himmel: flera färgtoner, varmt ljus vid horisonten, solsken med strålar och reflexer (dag) eller måne, stjärnor och stjärnfall (natt).
   s.append(
     svg('defs', {},
-      svg('linearGradient', { id: 'sky', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'sky-top' }), svg('stop', { offset: 1, class: 'sky-low' })),
-      svg('linearGradient', { id: 'grd', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'grd-far' }), svg('stop', { offset: 1, class: 'grd-near' }))),
+      svg('linearGradient', { id: 'sky', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'sky-top' }), svg('stop', { offset: 0.38, class: 'sky-mid' }), svg('stop', { offset: 0.6, class: 'sky-low' }), svg('stop', { offset: 0.68, class: 'sky-hor' })),
+      svg('linearGradient', { id: 'grd', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'grd-far' }), svg('stop', { offset: 1, class: 'grd-near' })),
+      svg('radialGradient', { id: 'glow' }, svg('stop', { offset: 0, class: 'glow-in' }), svg('stop', { offset: 1, class: 'glow-out' })),
+      svg('linearGradient', { id: 'ray', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'ray-in' }), svg('stop', { offset: 1, class: 'ray-out' })),
+      svg('linearGradient', { id: 'haze', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'haze-in' }), svg('stop', { offset: 1, class: 'haze-out' }))),
     svg('rect', { x: 0, y: 0, width: 400, height: 800, fill: 'url(#sky)' }),
+    svg('g', { class: 'rays' }, [[-30, 90], [10, 70], [55, 110], [95, 60]].map(([a, w]) => svg('path', { d: `M318 120 L${318 + Math.cos((a + 90) * Math.PI / 180) * 900} ${120 + Math.sin((a + 90) * Math.PI / 180) * 900} l${w} 0 Z`, fill: 'url(#ray)' }))),
+    svg('circle', { cx: 318, cy: 120, r: 120, fill: 'url(#glow)', class: 'glow' }),
+    svg('g', { class: 'stars' }, [[40, 60], [120, 110], [210, 50], [260, 150], [350, 70], [80, 190], [300, 230], [170, 210], [20, 300], [380, 320], [140, 280], [240, 330], [90, 30], [330, 20]].map(([x, y], i) => svg('circle', { cx: x, cy: y, r: i % 3 ? 1.2 : 1.8, class: 'tw tw' + (i % 4) }))),
+    svg('g', { class: 'sparks' }, [[70, 120, 1], [230, 250, 0.7], [370, 190, 0.8], [150, 60, 0.6], [36, 250, 0.9]].map(([x, y, k], i) => svg('path', { d: `M${x} ${y - 9 * k} Q${x + 1.4 * k} ${y - 1.4 * k} ${x + 9 * k} ${y} Q${x + 1.4 * k} ${y + 1.4 * k} ${x} ${y + 9 * k} Q${x - 1.4 * k} ${y + 1.4 * k} ${x - 9 * k} ${y} Q${x - 1.4 * k} ${y - 1.4 * k} ${x} ${y - 9 * k} Z`, class: 'tw tw' + (i % 4) }))),
+    svg('path', { d: 'M0 0 l46 -14', class: 'shoot' }),
     svg('circle', { cx: 318, cy: 120, r: 26, class: 'sun' }),
-    svg('g', { class: 'stars' }, [[40, 60], [120, 110], [210, 50], [260, 150], [350, 70], [80, 190], [300, 230], [170, 210]].map(([x, y]) => svg('circle', { cx: x, cy: y, r: 1.4 }))),
-    cloud(60, 150, 1), cloud(240, 90, 0.8, 'c2'), cloud(330, 230, 0.6, 'c3'),
+    svg('g', { class: 'flare' }, svg('circle', { cx: 262, cy: 190, r: 9 }), svg('circle', { cx: 228, cy: 232, r: 4 }), svg('circle', { cx: 196, cy: 272, r: 14 })),
+    svg('g', { class: 'contrail' }, svg('path', { d: 'M-20 250 Q140 214 300 186', class: 'trail' }), svg('path', { d: 'M300 186 l9 -2 l-3 -3 z M300 186 l2 3 l3 -2 z', class: 'tiny' })),
+    cloud(70, 170, 1.15), cloud(250, 100, 0.85, 'c2'), cloud(340, 260, 0.7, 'c3'), cloud(-40, 330, 0.9, 'c4'),
   );
   // bakgrund: berg, hav eller stad efter landskapet
   s.append(hills(look));
@@ -56,12 +66,16 @@ export function drawScene(host, apId, m) {
   s.append(svg('rect', { x: 0, y: 520, width: 400, height: 280, fill: 'url(#grd)' }));
   s.append(svg('path', { d: 'M-40 640 L440 596 L440 628 L-40 690 Z', class: 'runway' }),
     svg('path', { d: 'M0 664 L400 612', class: 'runway-line' }),
-    svg('path', { d: 'M-20 720 L420 668 L420 676 L-20 730 Z', class: 'taxiway' }));
+    svg('path', { d: 'M-20 720 L420 668 L420 676 L-20 730 Z', class: 'taxiway' }),
+    // banljus längs kanterna och solsken på marken
+    svg('g', { class: 'rwl' }, Array.from({ length: 12 }, (_, i) => [svg('circle', { cx: i * 38, cy: 637 - i * 3.6, r: 1.8 }), svg('circle', { cx: i * 38, cy: 688 - i * 4.2, r: 1.8 })]).flat()),
+    svg('path', { d: 'M0 520 L400 520 L400 548 Q200 536 0 556 Z', class: 'grd-lit' }));
   // terminal och torn, större flygplatser har längre terminal
   const tw = 90 + sizeK * 35;
   s.append(svg('g', { class: 'terminal' },
     svg('rect', { x: 20, y: 560 - 8 * sizeK, width: tw, height: 30 + 8 * sizeK, rx: 3, class: 'bld' }),
     svg('rect', { x: 26, y: 566 - 8 * sizeK, width: tw - 12, height: 8, class: 'win' }),
+    svg('path', { d: `M${40} ${574 - 8 * sizeK} l8 -8 M${56} ${574 - 8 * sizeK} l4 -8 M${tw - 20} ${574 - 8 * sizeK} l8 -8`, class: 'glint' }),
     look === 'eastasia' ? svg('path', { d: `M12 ${560 - 8 * sizeK} Q${20 + tw / 2} ${540 - 8 * sizeK} ${28 + tw} ${560 - 8 * sizeK} Z`, class: 'roof' }) : null,
     svg('rect', { x: 30 + tw, y: 490, width: 10, height: 100, class: 'bld' }),
     svg('rect', { x: 24 + tw, y: 478, width: 22, height: 16, rx: 3, class: 'tower' })));
@@ -76,12 +90,19 @@ export function drawScene(host, apId, m) {
   host.replaceChildren(s);
 }
 function cloud(x, y, k, cls = '') {
+  // stackmoln: blåskuggad platt undersida, vita bollar ovanpå och en ljus kant
   return svg('g', { class: 'cloud ' + cls, transform: `translate(${x} ${y}) scale(${k})` },
-    svg('ellipse', { cx: 0, cy: 0, rx: 46, ry: 16 }), svg('ellipse', { cx: -18, cy: -10, rx: 22, ry: 16 }), svg('ellipse', { cx: 14, cy: -14, rx: 24, ry: 18 }));
+    svg('path', { d: 'M-62 10 Q-64 -6 -44 -6 L48 -6 Q66 -4 64 10 Z', class: 'cl-shade' }),
+    svg('circle', { cx: -34, cy: -8, r: 20, class: 'cl-body' }), svg('circle', { cx: -6, cy: -22, r: 28, class: 'cl-body' }), svg('circle', { cx: 26, cy: -12, r: 22, class: 'cl-body' }), svg('circle', { cx: 46, cy: -2, r: 14, class: 'cl-body' }),
+    svg('path', { d: 'M-56 4 Q-30 12 0 8 Q30 12 58 4 L60 10 L-60 10 Z', class: 'cl-shade' }),
+    svg('path', { d: 'M-24 -40 Q-8 -52 12 -44', class: 'cl-rim' }));
 }
 function hills(look) {
   const g = svg('g', { class: 'far' });
+  // ett disigt lager längst bort (luftperspektiv) och dis vid horisonten
+  g.append(svg('path', { d: 'M0 500 L50 452 L90 470 L140 428 L200 466 L250 440 L320 476 L370 446 L400 460 L400 530 L0 530 Z', class: 'mtn-far' }));
   if (look === 'alps' || look === 'nordic' || look === 'na') g.append(svg('path', { d: 'M0 520 L60 430 L100 470 L170 380 L230 460 L290 400 L360 470 L400 440 L400 530 L0 530 Z', class: 'mtn' }),
+    svg('path', { d: 'M60 430 L0 520 L60 530 Z M170 380 L100 470 L130 530 L170 530 Z M290 400 L230 460 L250 530 L290 530 Z', class: 'mtn-shade' }),
     look !== 'na' ? svg('path', { d: 'M150 405 L170 380 L188 402 L178 398 L170 408 L160 398 Z M272 418 L290 400 L306 420 L296 416 Z', class: 'cap' }) : null);
   else if (look === 'med' || look === 'tropic' || look === 'oz') g.append(svg('rect', { x: 0, y: 490, width: 400, height: 34, class: 'sea' }), svg('path', { d: 'M0 492 Q80 470 160 490 T400 486 L400 494 L0 494 Z', class: 'mtn' }));
   else if (look === 'desert') g.append(svg('path', { d: 'M0 520 Q70 480 140 512 T280 500 T400 506 L400 530 L0 530 Z', class: 'dune' }));
@@ -90,7 +111,7 @@ function hills(look) {
   // stadssiluett långt bort
   const city = svg('g', { class: 'skyline' });
   [[250, 30], [262, 52], [276, 38], [290, 64], [304, 44], [318, 30], [330, 48]].forEach(([x, h]) => city.append(svg('rect', { x, y: 520 - h, width: 12, height: h })));
-  g.append(city);
+  g.append(city, svg('rect', { x: 0, y: 470, width: 400, height: 70, fill: 'url(#haze)' }));
   return g;
 }
 // Små tecken för land och världsdel, utan varumärken.
