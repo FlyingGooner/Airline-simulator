@@ -106,17 +106,28 @@ export function drawScene(host, apId, m, opt = {}) {
       svg('rect', { x: tx - 11, y: 471, width: 22, height: 5, class: 'roofline' }),
       svg('path', { d: `M${tx} 471 L${tx} 462`, class: 'antenna' }),
       svg('circle', { cx: tx, cy: 461, r: 2, class: 'beacon' })));
-  // parkerade plan vid gaterna, med bryggor
-  const gates = Math.max(1, Math.min(sizeK + 1, Math.floor((tw - 10) / 52)));
-  const parked = busy === 1 ? 1 : busy === 2 ? Math.max(1, gates - 1) : gates;   // litet fält: ett plan står parkerat
+  // gaterna: bryggor på större flygplatser, trappor på små. En gate (och på de största en fjärrplats med buss) hålls ledig
+  // för planen som landar på närmre banan: de taxar in, passagerarna går av och på, pushback och taxning ut.
+  const gates = Math.max(1, Math.min(sizeK + 1, Math.floor((tw - 10) / 52))), stairs = sizeK <= 1, moving = !still();
+  const P = busy >= 3 ? 100 : busy === 2 ? 110 : 200, rot = busy >= 3 ? [0, 25] : [0];
+  const remote = rot.length > 1 ? { x: tx + 52, y: 603 } : null;
+  const rotGate = gates - 1;
+  const parked = busy === 1 ? 1 : gates;   // litet fält: ett plan står parkerat
+  const gateLayer = svg('g', {}), paxLayer = svg('g', {});
+  let rotTube = null;
   for (let i = 0; i < gates; i++) {
-    const x = 52 + i * 52, y = 606 - i * 0.6, right = i % 2 === 0, door = x + (right ? 14 : -14);
-    // brygga: rotunda vid terminalen, rör ner till planets främre dörr, ett ben under
-    s.append(svg('g', { class: 'ink' }, svg('rect', { x: x - 3, y: tb - 3, width: 6, height: 5, class: 'bridge' }),
-      svg('path', { d: `M${x - 1.8} ${tb} L${x + 1.8} ${tb} L${door + 1.8} ${y - 5} L${door - 1.8} ${y - 5} Z`, class: 'bridge' }),
-      svg('path', { d: `M${door} ${y - 1} L${door} ${y + 5}`, class: 'antenna' })),
-      i < parked ? svg('g', { class: 'pl-gate' }, plane(x, y, 0.42, right, L(i), true, T(i + 6), true)) : null);
+    const x = 52 + i * 52, y = 606 - i * 0.6, mine = i === rotGate && moving, right = mine || i % 2 === 0, t = T(i + 6), door = x + (right ? 1 : -1) * doorOff(mine ? T(2) : t);
+    if (stairs) paxLayer.append(stairsAt(door, y, right));
+    else {
+      // brygga: rotunda vid terminalen, rör ner till planets främre dörr, ett ben under (dras in när gaten är ledig)
+      const tube = svg('g', {}, svg('path', { d: `M${x - 1.8} ${tb} L${x + 1.8} ${tb} L${door + 1.8} ${y - 5} L${door - 1.8} ${y - 5} Z`, class: 'bridge' }), svg('path', { d: `M${door} ${y - 1} L${door} ${y + 5}`, class: 'antenna' }));
+      gateLayer.append(svg('g', { class: 'ink' }, svg('rect', { x: x - 3, y: tb - 3, width: 6, height: 5, class: 'bridge' }), tube));
+      if (mine) rotTube = { node: tube, x, y: tb };
+    }
+    if (!mine && (i < parked || i === rotGate)) gateLayer.append(svg('g', { class: 'pl-gate' }, plane(x, y, 0.42, right, L(i), true, t, true)));
   }
+  if (remote) paxLayer.append(stairsAt(remote.x + doorOff(T(6)), remote.y, true));
+  s.append(gateLayer);
   // bagagetåg som kör fram och tillbaka på plattan
   s.append(run(svg('g', { class: 'mv ink' }, svg('rect', { x: 0, y: -6, width: 10, height: 6, rx: 1.5, class: 'tug-car' }), svg('rect', { x: 12, y: -5, width: 8, height: 5, class: 'cart' }), svg('rect', { x: 22, y: -5, width: 8, height: 5, class: 'cart' })), TUG, busy === 1 ? 90 : 40, ph));
   // taxibana och närmre banan
@@ -127,17 +138,16 @@ export function drawScene(host, apId, m, opt = {}) {
     svg('g', { class: 'rlights' }, Array.from({ length: 15 }, (_, i) => { const x = -10 + i * 30; return [svg('circle', { cx: x, cy: 656.3 - 0.0917 * x, r: 1.3 }), svg('circle', { cx: x, cy: 706.8 - 0.129 * x, r: 1.6 })]; }).flat()));
   s.append(svg('g', { class: 'windsock ink', transform: 'translate(352 700)' }, svg('path', { d: 'M0 0 L0 -26', class: 'pole' }), svg('path', { d: 'M0 -26 L16 -23 L16 -19 L0 -18 Z', class: 'sock' })));
   s.append(props(look, season));
-  // rörelse: taxar ut, startar och landar (samma takt så att banan aldrig används av två samtidigt)
-  // Närmre banan: varje "rotation" är en landning som taxar in till gaterna och en avgång som taxar ut och startar.
+  // rörelse: landar, taxar in till gaten, vänder, taxar ut och startar (samma plan hela vägen).
   // Rotationerna förskjuts så att banan aldrig används av två plan samtidigt (landning ca 22 s, start ca 16 s på banan).
-  const P = busy >= 3 ? 100 : busy === 2 ? 110 : 200, rot = busy >= 3 ? [0, 25] : [0];
   rot.forEach((o, j) => {
-    const t0 = ph + o, i = j * 4;
-    s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.42, true, L(i + 2), true, T(i + 2), true)), TAXI_IN, P, t0 + 21),
-      run(svg('g', { class: 'mv' }, plane(0, 0, 0.42, false, L(i + 1), true, T(i + 1), true)), TAXI_OUT, P, t0 + P / 2 - 33),
-      run(svg('g', { class: 'mv' }, plane(0, 0, 0.55, true, L(i + 1), true, T(i + 1))), TAKEOFF, P, t0 + P / 2),
-      run(svg('g', { class: 'mv' }, plane(0, 0, 0.55, false, L(i + 2), true, T(i + 2))), LAND, P, t0));
+    const t0 = ph + o, i = j * 4, liv = L(i + 2), typ = T(i + 2), tk = P / 2;
+    const g = j === 0 ? { x: 52 + rotGate * 52, y: 606 - rotGate * 0.6, bridge: !stairs, tube: rotTube } : { x: remote.x, y: remote.y, bus: true };
+    if (moving) turnaround(s, paxLayer, g, { t0, tk, P, liv, typ, tb, tx, stairs });
+    s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.55, true, liv, true, typ)), TAKEOFF, P, t0 + tk),
+      run(svg('g', { class: 'mv' }, plane(0, 0, 0.55, false, liv, true, typ)), LAND, P, t0));
   });
+  s.append(paxLayer);
   if (season === 0 && !dry && look !== 'tropic' && look !== 'savanna' && look !== 'sunbelt') s.append(svg('g', { class: 'snow' }, Array.from({ length: 26 }, (_, i) => svg('circle', { cx: (i * 53) % 400, cy: (i * 97) % 520, r: 1.6 }))));
   if (look === 'gb') s.append(svg('g', { class: 'rain' }, Array.from({ length: 18 }, (_, i) => svg('path', { d: `M${(i * 71) % 400} ${(i * 43) % 300 + 100}l-4 12` }))));
   host.replaceChildren(s);
@@ -148,8 +158,53 @@ const LAND = [[0, 600, 540, 1, 'linear'], [13, 270, 643, 1, 'ease-out'], [14.2, 
 const TAKEOFF = [[0, -70, 683.3, -6.3, 'ease-out'], [2.5, -15, 677.3, -6.3, 'linear'], [6, -15, 677.3, -6.3, 'cubic-bezier(.55,0,.85,.55)'], [14, 250, 648, -6.3, 'ease-out'], [15.5, 300, 637, -15, 'linear'], [24, 600, 470, -16, null, 0.8]];
 const LAND_FAR = [[0, 560, 500, 0, 'linear'], [11, 330, 530.2, 2, 'ease-out'], [12.2, 305, 530.9, -1.6, 'cubic-bezier(.15,.6,.35,1)'], [18, 120, 536, -1.6]];
 const TAKEOFF_FAR = [[0, 120, 536, -1.6, 'linear'], [3, 120, 536, -1.6, 'cubic-bezier(.55,0,.85,.55)'], [11, 280, 531.6, -1.6, 'ease-out'], [12.5, 330, 527, -12, 'linear'], [20, 560, 470, -13, null, 0.85]];
-const TAXI_OUT = [[0, 450, 597.7, 0, 'linear'], [13, 220, 614.3, 0, 'linear'], [17, 220, 614.3, 0, 'linear'], [32, -70, 635.1, 0]];
-const TAXI_IN = [[0, -70, 627, 0, 'linear'], [30, 450, 589.7, 0]];
+// Taxning: in längs y = 627 − 0,0717·(x + 70), ut längs y = 614,3 + 0,0717·(220 − x). Fart ca 17 px/s.
+const laneIn = (x) => 627 - 0.0717 * (x + 70), laneOut = (x) => 614.3 + 0.0717 * (220 - x), V = 17, NPAX = 5, GAP = 0.9;
+const fOf = (t) => Math.max(0.72, Math.min(1.6, 0.68 + (t ? t.seats : 150) / 380));
+const doorOff = (t) => Math.max(8, (54 * fOf(t) - 20) * 0.42);
+// Ett varv vid gaten. Tider räknas från att planet dyker upp på taxibanan (A = t0 + 21, när landningen rullat ut ur bilden).
+// Planet ritas två gånger med perioden 2P: varvet kan vara längre än P (det står kvar medan nästa landar), gaten används en gång per P.
+function turnaround(s, pax, g, o) {
+  const { t0, tk, P, liv, typ, tb, tx } = o, A = t0 + 21, f = fOf(typ), door = g.x + doorOff(typ), nose = 54 * f * 0.42, tail = 50 * f * 0.42 + 3;
+  const xs = g.x - 26, t1 = (xs + 70) / V, G = t1 + 4, xb = g.x - 30, yb = laneOut(xb), D = 8.5 + (xb + 70) / V;
+  let Dp = tk - 1 - 21 - D;
+  while (Dp < G + 30) Dp += P;
+  const pts = [[0, -70, 627, 0, 'linear'], [t1, xs, laneIn(xs), 0, 'ease-out'], [G, g.x, g.y, 0, 'linear'], [Dp, g.x, g.y, 0, 'ease-in-out'],
+    [Dp + 7, xb, yb, 0, 'ease-in-out'], [Dp + 8.5, xb, yb, 0, 'linear', -1], [Dp + D, -70, 635.1, 0, null, -1]];
+  for (const k of [0, P]) s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.42, true, liv, true, typ, true)), pts, 2 * P, A + k));
+  // tryckbil: kör fram till nosen, trycker planet bakåt, kör iväg innan planet svänger
+  s.append(run(svg('g', { class: 'mv ink' }, svg('rect', { x: 0, y: -4, width: 8, height: 4, rx: 1.2, class: 'tug-car' })),
+    [[0, g.x + nose + 26, g.y + 4, 0, 'ease-out'], [3, g.x + nose + 2, g.y + 4, 0, 'linear'], [3.4, g.x + nose + 2, g.y + 4, 0, 'ease-in-out'], [10.4, xb + nose + 2, yb + 4, 0, 'ease-in'], [15, xb + nose + 40, yb - 4, 0]], P, A + Dp - 3.4));
+  // passagerarna: via bryggan, eller nerför trappan och runt stjärten till terminalen (små fält), eller till bussen (fjärrplats)
+  const top = [door, g.y - 3], foot = [door - 7, g.y + 6], busAt = [g.x - tail - 14, g.y + 9], busHome = [tx - 34, 597];
+  const route = g.bridge ? [[door, g.y - 5], [g.x, tb - 1]] : g.bus ? [top, foot, [g.x - tail, g.y + 8], [busAt[0] + 6, busAt[1] - 1]] : [top, foot, [g.x - tail, g.y + 7], [g.x - tail - 4, tb + 1]];
+  const walk = (r) => { const out = [[0, r[0][0], r[0][1], 0, 'linear']]; let t = 0; for (let k = 1; k < r.length; k++) { t += Math.hypot(r[k][0] - r[k - 1][0], r[k][1] - r[k - 1][1]) / 7; out.push([t, r[k][0], r[k][1], 0, 'linear']); } return out; };
+  const off = walk(route), on = walk(route.slice().reverse()), dur = off[off.length - 1][0];
+  const C = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#8e24aa', '#fb8c00'];
+  const person = (k) => { const n = svg('g', { class: 'mv pax' }, svg('rect', { x: -1, y: -3.6, width: 2, height: 3.2, rx: 0.8 }), svg('circle', { cx: 0, cy: -4.6, r: 1.05, class: 'head' })); n.firstChild.style.fill = C[k % C.length]; return n; };
+  const offAt = G + (g.bus ? 8 : 2), onEnd = Dp - 2;
+  for (let k = 0; k < NPAX; k++) {
+    pax.append(run(person(k), off, P, A + offAt + k * GAP), run(person(k + 2), on, P, A + onEnd - dur - (NPAX - 1 - k) * GAP));
+  }
+  // bryggan: utfälld från att planet stannat tills pushback, indragen annars (period P, gaten används en gång per P)
+  if (g.tube && typeof g.tube.node.animate === 'function') {
+    const n = g.tube.node, ext = 'scale(1)', ret = 'scale(0.5)', r = Dp % P, wrap = Dp >= P;
+    n.style.transformBox = 'view-box'; n.style.transformOrigin = `${g.tube.x}px ${g.tube.y}px`;
+    const fr = wrap ? [[0, ext], [r, ext], [r + 2, ret], [G - 2, ret], [G, ext], [P, ext]] : [[0, ret], [G - 2, ret], [G, ext], [r, ext], [r + 2, ret], [P, ret]];
+    n.animate(fr.map(([t, tf]) => ({ offset: t / P, transform: tf, easing: 'ease-in-out' })), { duration: P * 1000, iterations: Infinity, delay: -(((P - A) % P + P) % P) * 1000 });
+  }
+  if (g.bus) {
+    const busNode = () => svg('g', { class: 'mv ink' }, svg('rect', { x: -9, y: -6, width: 18, height: 6, rx: 1.5, class: 'apron-bus' }), svg('path', { d: 'M-7 -4.2 L7 -4.2', class: 'bus-win' }));
+    const trip = (wait) => [[0, busHome[0], busHome[1], 0, 'ease-in-out'], [6, busAt[0], busAt[1], 0, 'linear'], [6 + wait, busAt[0], busAt[1], 0, 'ease-in-out'], [12 + wait, busHome[0], busHome[1], 0]];
+    const w = (NPAX - 1) * GAP + dur + 1.5;
+    s.append(run(busNode(), trip(offAt - G + w - 2), P, A + G - 4), run(busNode(), trip(w + 1), P, A + onEnd - dur - (NPAX - 1) * GAP - 7));
+  }
+}
+function stairsAt(door, y, right) {
+  const d = right ? -1 : 1;
+  return svg('g', { class: 'ink' }, svg('path', { d: `M${door} ${y - 3} L${door + d * 2} ${y - 3} L${door + d * 10} ${y + 6} L${door + d * 7} ${y + 6} Z`, class: 'stairs' }),
+    svg('path', { d: `M${door + d * 1} ${y - 5} L${door + d * 9} ${y + 4}`, class: 'rail' }));
+}
 const CRUISE = [[0, -60, 214, 0, 'linear'], [80, 560, 186, 0]];
 const TUG = [[0, 330, 600, 0, 'ease-in-out'], [16, 70, 611, 0, 'linear'], [19, 70, 611, 0, null, -1], [35, 330, 600, 0, null, -1]];
 const still = () => document.documentElement.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;

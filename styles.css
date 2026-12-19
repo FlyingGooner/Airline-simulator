@@ -73,6 +73,7 @@ main input, main select { user-select: text; }
 .gear { stroke: #4a4f57; stroke-width: 2.4; fill: none; } .eng { fill: #c4cbd4; } .prop { fill: #6b7380; opacity: .45; } .hump { stroke: none; } .cheat { stroke: var(--primary); stroke-width: 2.4; opacity: .9; } .tail-tip { stroke: #fff; stroke-width: 3; }
 .contrail { stroke: #fff; stroke-width: 1.6; opacity: .45; stroke-linecap: round; }
 .tug-car { fill: #f2b233; } .cart { fill: #8d99a6; }
+.stairs { fill: #e8ecf1; } .rail { stroke: #7d8794; stroke-width: .8; fill: none; } .apron-bus { fill: #2f86c9; } .bus-win { stroke: #cfe3f5; stroke-width: 1.6; } .pax .head { fill: #f1c9a5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rlights circle { fill: #ffe9a8; opacity: 1; } :root:not([data-theme="light"]) .eng { fill: #9aa3ae; } :root:not([data-theme="light"]) .contrail { opacity: .18; } :root:not([data-theme="light"]) .beacon { animation: beacon 2.4s steps(1) infinite; } }
 :root[data-theme="dark"] .rlights circle { fill: #ffe9a8; opacity: 1; } :root[data-theme="dark"] .beacon { animation: beacon 2.4s steps(1) infinite; }
 @keyframes beacon { 0% { opacity: 1; } 40% { opacity: .25; } }
