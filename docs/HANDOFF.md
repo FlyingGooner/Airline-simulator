@@ -152,3 +152,13 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Verkställ (`setLineChiefs()`): sänkt antal säger upp de svagaste (en svag hubbchef tar ibland fel person); höjt antal anställer nya till de största linjerna. Sedan fördelas alla navets linjer om, tyngst först till chefen med minst att göra.
   - Målet sparas som `h.lc`. När hubbchefen sköter linjecheferna anställer hen inte över målet, och linjerna fördelas på de chefer som finns.
 - Svar på frågan: färre chefer betyder att var och en får fler linjer. Över 2 i belastning hinner de bara en del av linjerna varje månad (`lineReach`). Hälften så många chefer på linjer med konkurrens hinner alltså ungefär hälften så mycket.
+
+## 0.2.35 (2026-12-19) – konkurrera, stanna eller skifta
+- **Linjechefernas arbete följer säsongen:** `routeWork` ger en pausad linje 0,05 och en linje i lågsäsong (under 85 % av årssnittet) 60 %. Cheferna hinner då mer på de andra linjerna.
+- **Hubbchefen föreslår skiften** (`shiftIdea`, råd av slaget `shift`, `doShift`). Varje förslag har tre val: **Konkurrera** (priset −8 %, linjechefen blir aggressiv), **Stanna** (avfärda) och **Skifta**. Hubbchefen rekommenderar Konkurrera när linjens främsta orsak är pris, kännedom, rykte eller service, annars Skifta.
+  1. **Flytta ett plan:** från en halvtom linje (under 75 %, minst två plan) till en full linje (95 %, max turer, vinst).
+  2. **Lågsäsong:** en pausad säsongslinje, eller en linje i lågsäsong under 80 %, lånar ut ett plan (`c: 'season'`).
+  3. **Säsong igen:** en full linje i högsäsong (eller en säsongslinje) får tillbaka ett plan från linjen med lägst beläggning, helst av samma typ som den flyger (`c: 'peak'`).
+  4. **Lägga om en förlustlinje:** stänga linjen och öppna den bästa nya linjen från navet med samma plan. Linjechefen följer med (`b`, `f`, `pr` = hubbchefens kalkyl; en sämre hubbchef räknar fel).
+- **Hubbchefen sköter linjecheferna** (`h.ah`): hen gör sin rekommendation själv varannan månad och rapporterar (`hubshift`).
+- **Ersätt plan:** planen är grupperade per typ (tryck markerar hela typen, pilen visar planen), snabbvalen har jämn stil och listan med ersättare visar de 3 bästa.

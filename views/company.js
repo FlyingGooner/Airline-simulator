@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreTypes, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge } from '../sim.js';
+import { lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreTypes, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
@@ -31,9 +31,10 @@ const ADV = {
   low: ['Låg beläggning', ''],
   inv: ['', ''],
   alloc: ['Linjen är full och ett plan står ledigt', 'Får vi sätta in planet på linjen?'],
-  more: ['Linjen är full och behöver ett plan till', 'Beställa ett till? Samma typ, inredning och betalning som linjens plan. Det sätts in på linjen när det kommer.'],
+  more: ['Linjen är full och behöver ett plan till', 'Beställa ett till? Samma typ, inredning och betalning som linjens plan. Det sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
+  shift: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -114,6 +115,19 @@ export function adviceList(g) {
     }
     if (a.kind === 'close' && r && r.st) rows.push(kv('Förlust i följd', int(a.n) + ' mån', 'neg'), kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
     if ((a.kind === 'raise' || a.kind === 'cut') && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
+    let choice = null;   // konkurrera, stanna eller skifta (användaren 2026-12-19)
+    if (a.kind === 'shift' && r) {
+      const to = a.to && P.routes.find((x) => x.id === a.to), pl = a.pl && P.fleet.find((p) => p.id === a.pl), lc = lineChief(P, r.id), hub = routeHub(P, r);
+      const line = (x) => cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city);
+      iq = to ? [a.c === 'peak' ? 'Säsong igen: flytta tillbaka ett plan' : a.c === 'season' ? 'Lågsäsong: flytta ett plan till en full linje' : 'Flytta ett plan till en full linje', ''] : ['Lägga om linjen', ''];
+      if (to) rows.push(kv('Till', line(to)), kv('Beläggning här', pct(a.n / 100)), kv('Beläggning där', pct(a.f / 100)), pl ? kv('Plan', typeName(pl.t)) : null);
+      else rows.push(kv('Ny linje', cityName(W.airports[hub].city) + ' – ' + cityName(W.airports[a.b].city)), kv('Beläggning nu', pct(a.n / 100)),
+        r.st ? kv('Resultat nu', money(r.st.profit, { sign: true }) + '/mån', r.st.profit >= 0 ? 'pos' : 'neg') : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
+      const said = a.rec === 'comp' ? 'det finns marknadsandelar att ta här med lägre pris.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
+      iq[1] = (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
+      choice = el('div', { class: 'btn-row choice3' }, btn('Konkurrera', 'advok', { class: 'btn' + (a.rec === 'comp' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'comp' }),
+        btn('Stanna', 'advno', { class: 'btn', 'data-id': a.id }), btn('Skifta', 'advok', { class: 'btn' + (a.rec === 'shift' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'shift' }));
+    }
     const by = a.by && (P.staff || []).find((p) => p.id === a.by), self = a.kind === 'hire' || a.kind === 'replace';
     const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });
     return el('li', {}, from, el('b', { text: iq ? iq[0] : title }),
@@ -121,7 +135,7 @@ export function adviceList(g) {
       sp ? el('small', { 'data-no-tr': '', text: sp.n }) : null,
       rows.length ? el('div', { class: 'est' }, rows.filter(Boolean)) : null, gain ? el('p', { class: 'muted', text: gain }) : null, el('p', { text: iq ? iq[1] : a.kind === 'low' ? LOW_Q[a.c] : q }),
       picks ? el('p', { class: 'muted', text: 'Linjen har flera typer. Välj vilken:' }) : null,
-      el('div', { class: 'btn-row' }, picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
+      choice || el('div', { class: 'btn-row' }, picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
         self ? btn('Välj själv', 'hire', { class: 'btn', 'data-role': a.role || (sp && sp.role), 'data-at': a.kind === 'hire' ? (a.role === 'hub' ? a.ap : a.r) : sp && sp.at }) : null,
         btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id })));
   }).concat(list.length > 1 ? [el('li', { class: 'adv-all' }, el('div', { class: 'btn-row' }, btn('Gör alla', 'advall', { class: 'btn primary' }), btn('Avfärda alla', 'advnone', { class: 'btn' })))] : []));
@@ -401,10 +415,11 @@ export const ACTS = {
   advok: (t, c) => {
     const a = (S.g.advice || []).find((x) => x.id === t.dataset.id);
     if (a && a.kind === 'more') { if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast('Det nya planet flyger redan på linjen'); } else c.toast('Kassan räcker inte'); return; }
+    if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'alloc') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet flyger på linjen från nästa månad'); } else c.toast('Planet kan inte sättas in längre'); return; }
     if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); }
   },
-  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['close', 'more'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
+  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['close', 'more', 'shift'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
   advnone: (t, c) => { S.g.advice = []; c.persist(); c.render(); },
   propok: (t, c) => { approveProps(S.g, [t.dataset.id]); c.persist(); c.render(); },
   propno: (t, c) => { dropProps(S.g, [t.dataset.id]); c.persist(); c.render(); },

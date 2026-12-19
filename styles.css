@@ -108,6 +108,13 @@ h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 8px; }
 .row.static { cursor: default; }
 .row.pick .mk { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--outline, #8a8f98); display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
 .row.pick.on .mk { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.row.pick.part .mk { border-color: var(--primary); color: var(--primary); }
+.mrep-chips .chip { min-height: 34px; padding: 0 12px; font-size: .875rem; border: 0; border-radius: 999px; background: var(--surface-container-high); color: var(--on-surface); }
+.choice3 { flex-wrap: nowrap; }
+.btn-row.choice3 .btn { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+.mrep-type { display: flex; align-items: center; gap: 4px; }
+.mrep-type .row { flex: 1; }
+.mrep-plane .row { padding-left: 28px; min-height: 48px; }
 .row-main { display: grid; flex: 1; min-width: 0; }
 .row-main b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-main small { color: var(--on-surface-variant); font-size: .8125rem; }

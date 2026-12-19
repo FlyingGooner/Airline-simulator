@@ -179,14 +179,25 @@ function mrepSheet(sh) {
   const on = new Set(sh.ids), ages = (p) => Math.round((g.m - p.built) / 12);
   const where = (p) => { const r = P.routes.find((x) => x.id === p.r); return cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city); };
   const sizes = [...new Set(ps.map((p) => W.types[p.t].size))], nOld = ps.filter((p) => oldOrWorn(g, p)).length;
+  // grupperat per typ (användaren 2026-12-19: snyggare): tryck på typen markerar alla, pilen visar planen ett och ett
+  const groups = [...new Set(ps.map((p) => p.t))].map((t) => ({ t, list: ps.filter((p) => p.t === t) })), open = sh.open || (sh.open = []);
+  const span = (a, b) => (a === b ? String(a) : a + '–' + b);
   const out = [el('h2', { class: 'sheet-title', text: 'Ersätt plan' }), el('p', { class: 'muted', text: 'Markera planen som ska bytas. Ersättaren måste klara alla deras linjer.' }),
-    el('div', { class: 'chips' }, nOld ? btn(`Gamla och slitna (${nOld})`, 'mall', { class: 'chip', 'data-k': 'old' }) : null,
+    el('div', { class: 'chips mrep-chips' }, nOld ? btn(`Gamla och slitna (${nOld})`, 'mall', { class: 'chip', 'data-k': 'old' }) : null,
       sizes.map((z) => btn(`Alla ${SIZE[z]} (${ps.filter((p) => W.types[p.t].size === z).length})`, 'mall', { class: 'chip', 'data-k': z })),
       on.size ? btn('Avmarkera', 'mall', { class: 'chip', 'data-k': 'none' }) : null),
-    el('ul', { class: 'rows' }, ps.map((p) => el('li', {}, el('button', { type: 'button', class: 'row pick' + (on.has(p.id) ? ' on' : ''), 'data-act': 'msel', 'data-id': p.id, 'aria-pressed': on.has(p.id) ? 'true' : 'false' },
-      el('span', { class: 'mk', 'aria-hidden': 'true', text: on.has(p.id) ? '✓' : '' }),
-      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: where(p) }),
-        el('small', { class: oldOrWorn(g, p) ? 'neg' : null }, el('span', { 'data-no-tr': '', text: typeName(p.t) }), el('span', { text: ' · ' + ages(p) + ' år · skick ' + pct(p.cond) })))))))];
+    el('ul', { class: 'rows mrep-list' }, groups.flatMap(({ t, list }) => {
+      const n = list.filter((p) => on.has(p.id)).length, all = n === list.length, isOpen = open.includes(t), A = list.map(ages), C = list.map((p) => Math.round(p.cond * 100));
+      const head = el('li', { class: 'mrep-type' }, el('button', { type: 'button', class: 'row pick' + (all ? ' on' : n ? ' part' : ''), 'data-act': 'mtsel', 'data-t': t, 'aria-pressed': all ? 'true' : n ? 'mixed' : 'false' },
+        el('span', { class: 'mk', 'aria-hidden': 'true', text: all ? '✓' : n ? '–' : '' }),
+        el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(t) }),
+          el('small', { text: (n ? `${n} av ${list.length} markerade` : `${list.length} plan`) + ' · ' + span(Math.min(...A), Math.max(...A)) + ' år · skick ' + span(Math.min(...C), Math.max(...C)) + ' %' }))),
+        el('button', { type: 'button', class: 'icon-btn', 'data-act': 'mtopen', 'data-t': t, 'aria-expanded': isOpen ? 'true' : 'false', 'aria-label': isOpen ? 'Dölj planen' : 'Visa planen', text: isOpen ? '▾' : '›' }));
+      return [head, ...(isOpen ? list.map((p) => el('li', { class: 'mrep-plane' }, el('button', { type: 'button', class: 'row pick' + (on.has(p.id) ? ' on' : ''), 'data-act': 'msel', 'data-id': p.id, 'aria-pressed': on.has(p.id) ? 'true' : 'false' },
+        el('span', { class: 'mk', 'aria-hidden': 'true', text: on.has(p.id) ? '✓' : '' }),
+        el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: where(p) }),
+          el('small', { class: oldOrWorn(g, p) ? 'neg' : null, text: ages(p) + ' år · skick ' + pct(p.cond) }))))) : [])];
+    }))];
   if (!on.size) return [...out, el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
   const types = commonTypes(g, P, sh.ids);
   if (!types.length) return [...out, el('p', { class: 'pay-msg neg', text: 'Inget plan som går att köpa klarar alla de här linjerna. Markera färre.' }), el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
@@ -194,7 +205,7 @@ function mrepSheet(sh) {
   const t = W.types[sh.t], n = on.size, pay = sh.pay || 'loan', rs = sh.rs || 'sell', credit = rating(g, P) !== 'CCC';
   const price = newPlanePrice(t) * n, down = pay === 'loan' ? price * 0.2 : pay === 'lease' ? 0 : price;
   out.push(el('h3', { class: 'sub-h', text: `Ersättare för ${n} plan` }),
-    el('ul', { class: 'rows' }, types.slice(0, 4).map((x) => el('li', {}, el('button', { type: 'button', class: 'row pick' + (x.id === t.id ? ' on' : ''), 'data-act': 'mtype', 'data-id': x.id, 'aria-pressed': x.id === t.id ? 'true' : 'false' },
+    el('ul', { class: 'rows' }, types.slice(0, 3).map((x) => el('li', {}, el('button', { type: 'button', class: 'row pick' + (x.id === t.id ? ' on' : ''), 'data-act': 'mtype', 'data-id': x.id, 'aria-pressed': x.id === t.id ? 'true' : 'false' },
       el('span', { class: 'mk', 'aria-hidden': 'true', text: x.id === t.id ? '✓' : '' }), planeIcon(x),
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(x.id) }), el('small', { text: x.seats + ' platser · ' + int(x.range) + ' km · ' + money(newPlanePrice(x)) })))))),
     seg('mrs', [['sell', 'Sälj de gamla'], ['keep', 'Behåll de gamla']], rs),
@@ -272,6 +283,9 @@ export const ACTS = {
     S.sheet = { kind: 'mrep', ids: (old.length ? old : all).map((p) => p.id) }; c.render();
   },
   mrep: (t, c) => { S.sheet = { kind: 'mrep', ids: [] }; c.render(); },
+  mtsel: (t, c) => { const sh = S.sheet, ids = replaceablePlanes(S.g, me()).filter((p) => p.t === t.dataset.t).map((p) => p.id), all = ids.every((id) => sh.ids.includes(id));
+    sh.ids = all ? sh.ids.filter((id) => !ids.includes(id)) : [...new Set([...sh.ids, ...ids])]; sh.t = null; c.render(); },
+  mtopen: (t, c) => { const o = S.sheet.open || (S.sheet.open = []), i = o.indexOf(t.dataset.t); if (i < 0) o.push(t.dataset.t); else o.splice(i, 1); c.render(); },
   msel: (t, c) => { const sh = S.sheet, id = t.dataset.id, i = sh.ids.indexOf(id); if (i < 0) sh.ids.push(id); else sh.ids.splice(i, 1); sh.t = null; c.render(); },
   mall: (t, c) => {   // snabbval: alla av en storlek, alla gamla och slitna, eller ingen
     const sh = S.sheet, g = S.g, k = t.dataset.k, ps = replaceablePlanes(g, me());

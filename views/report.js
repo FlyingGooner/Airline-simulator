@@ -87,6 +87,11 @@ function eventText(e) {
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
   if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
   if (e.kind === 'admhire') return 'Administrationen anställde ' + e.n + ' som hubbchef i ' + cityName(W.airports[e.ap].city);
+  if (e.kind === 'hubshift') {
+    const ln = (a, b) => cityName(W.airports[a].city) + ' – ' + cityName(W.airports[b].city);
+    return e.how === 'comp' ? `Hubbchefen ${e.h} sänkte priset på ${ln(e.fa, e.fb)} för att ta marknadsandelar`
+      : e.nw ? `Hubbchefen ${e.h} lade om ${ln(e.fa, e.fb)} till ${ln(e.ta, e.tb)} med samma plan` : `Hubbchefen ${e.h} flyttade ett plan från ${ln(e.fa, e.fb)} till ${ln(e.ta, e.tb)}`;
+  }
   if (e.kind === 'hubhire') return 'Hubbchefen ' + e.h + ' anställde ' + e.n + ' som linjechef för ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city);
   if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';
   if (e.kind === 'idearep') return 'Hubbchefen ' + e.n + ' om ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ': kalkyl ' + money(e.fc, { sign: true }) + ', utfall ' + money(e.act, { sign: true }) + ' per månad' + (e.act >= e.fc * 0.8 ? ' – som väntat' : ' – sämre än väntat');

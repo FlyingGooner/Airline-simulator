@@ -1493,7 +1493,9 @@ function adviceValid(g, me, a) {
   if (a.ap && !hubsOf(me).includes(a.ap)) return false;
   if (a.kind === 'hire' && (a.role === 'hub' ? hubChief(me, a.ap) : lineChief(me, a.r))) return false;
   if (a.pl && !me.fleet.some((p) => p.id === a.pl)) return false;
+  if (a.kind === 'shift' && a.b) { const r = me.routes.find((x) => x.id === a.r), hub = r && routeHub(me, r); if (me.routes.some((x) => (x.a === hub && x.b === a.b) || (x.b === hub && x.a === a.b))) return false; }
   if (a.kind === 'more' && me.fleet.some((p) => p.for === a.r)) return false;
+  if (a.kind === 'shift' && a.to && (!me.routes.some((r) => r.id === a.to) || !me.fleet.some((p) => p.id === a.pl && p.r === a.r))) return false;
   if (a.kind === 'alloc' && !allocOk(g, me, me.fleet.find((p) => p.id === a.pl), me.routes.find((r) => r.id === a.r))) return false;
   return true;
 }
@@ -1522,6 +1524,7 @@ export function applyAdvice(g, id, pick) {
   else if (a.kind === 'more') { if (!r || typeof orderMore(g, me, r, pick) === 'string') return false; }
   else if (a.kind === 'alloc') { const p = me.fleet.find((x) => x.id === a.pl); if (!r || !p || !allocOk(g, me, p, r)) return false; allocPlane(g, me, p, r); }
   else if (a.kind === 'close' && r) closeRoute(g, me, r.id);
+  else if (a.kind === 'shift') { if (!doShift(g, me, a, pick === 'comp' || pick === 'shift' ? pick : a.rec)) return false; }
   else if (a.kind === 'pay') { const p = me.staff.find((x) => x.id === a.s); if (p) { p.sal = a.amt; p.mor = Math.min(100, p.mor + 10); p.rv = g.m; } }
   g.advice = g.advice.filter((x) => x.id !== id);
   return true;
@@ -1575,9 +1578,13 @@ export function staffQ(g, al, p) {
 }
 // Linjechefens arbetsbörda (användaren 2026-12-19): en linje med konkurrenter kräver bevakning (priser, turer), en linje utan konkurrens nästan ingen.
 // Vikt per linje: 0,3 utan konkurrens, 1 med en konkurrent, upp till 1,5 med många. Över 2 hinner chefen inte med alla linjer varje månad.
+// Säsong (användaren 2026-12-19): en pausad linje kräver nästan inget, en linje i lågsäsong (under 85 % av årssnittet) 60 %.
 export function routeWork(g, al, r) {
-  const n = marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== al.id && x.al.owner !== al.id).length;
-  return n ? Math.min(1.5, 0.75 + 0.25 * n) : 0.3;
+  const mo = monthOf(g.m);
+  if (offSeason(r, mo)) return 0.05;
+  const info = marketInfo(g, r.a, r.b), n = info.rivals.filter((x) => x.al.id !== al.id && x.al.owner !== al.id).length;
+  const avg = info.season.reduce((s, x) => s + x, 0) / 12, low = info.season[mo] < avg * 0.85 ? 0.6 : 1;
+  return (n ? Math.min(1.5, 0.75 + 0.25 * n) : 0.3) * low;
 }
 export function lineWork(g, al, p) {
   return routesOf(p).reduce((t, id) => { const r = al.routes.find((x) => x.id === id); return t + (r ? routeWork(g, al, r) : 0); }, 0);
@@ -1754,6 +1761,7 @@ function hubAdvice(g, me, h, y, c, force = false) {
       if (st === 'top' && lc.sal < mkt * 0.95) c.push({ kind: 'pay', s: lc.id, r: r.id, amt: Math.round(mkt * 1.02), w: 1.5, by: h.id });
     }
   }
+  if (!h.ah) { const x = shiftIdea(g, me, h); if (x) c.push({ ...x, w: 3 }); }   // sköter hubbchefen linjecheferna gör hen det själv (staffMonth)
 }
 // Hubbchefen om reservplan: många inställda turer på navet och inga plan i reserv.
 // Order från dig till en hubbchef (fliken Personal). Svaret beror på hur bra hen är: en ny eller svag hubbchef
@@ -2060,6 +2068,70 @@ export function orderReplacements(g, me, t, n, pay, sell, from = null) {
   for (const p of replaceable(g, me, t, from).slice(0, n)) { const r = orderReplacement(g, me, p.id, pay, sell); if (typeof r === 'string') return out.length ? out : r; out.push(r); }
   return out;
 }
+// Konkurrera, stanna eller skifta (användaren 2026-12-19): hubbchefen går igenom navets linjer med linjecheferna.
+//   1. En halvtom linje och en full linje: flytta ett plan till den fulla.
+//   2. En linje som går med förlust: lägga ned den och öppna en bättre från navet med samma plan; linjechefen följer med.
+// Kan linjen ta marknadsandelar med priset (främsta orsaken är pris, kännedom, rykte eller service) rekommenderas Konkurrera
+// (sänk priset 8 %), annars Skifta. Stanna = gör ingenting. En sämre hubbchef räknar fel på den nya linjens vinst.
+export function shiftIdea(g, me, h) {
+  const y = yearOf(g.m), mo = monthOf(g.m), q = staffQ(g, me, h);
+  const rs = me.routes.filter((r) => routeHub(me, r) === h.at && r.st && r.st.m >= g.m - 1 && !offSeason(r, mo) && g.m - r.since >= 4);
+  const comp = (r) => { const top = diagnose(g, me, r)[0]; return !!top && ['price', 'aware', 'rep', 'service'].includes(top.k); };
+  const full = rs.filter((r) => r.st.load >= 0.95 && r.st.profit > 0 && r.freq >= routeMaxFreq(g, me, r)).sort((a, b) => b.st.load - a.st.load);
+  // lågsäsong (användaren 2026-12-19): en pausad säsongslinje eller en linje under 85 % av årssnittet lånar ut ett plan
+  const low = (r) => { if (offSeason(r, mo)) return true; const s = marketInfo(g, r.a, r.b).season; return s[mo] < s.reduce((t, v) => t + v, 0) / 12 * 0.85; };
+  const paused = me.routes.filter((r) => routeHub(me, r) === h.at && offSeason(r, mo) && r.planes.length >= 2);
+  // säsong igen (användaren 2026-12-19): en full linje i högsäsong får tillbaka ett plan från linjen med lägst beläggning,
+  // helst av samma typ som linjen flyger (det som lånades ut)
+  const peak = (r) => { const s = marketInfo(g, r.a, r.b).season; return !!r.sea || s[mo] > s.reduce((t, v) => t + v, 0) / 12 * 1.1; };
+  const weak = [...paused, ...rs.filter((r) => r.planes.length >= 2 && (r.st.load < 0.75 || (r.st.load < 0.8 && low(r))))].sort((a, b) => (a.st ? a.st.load : 0) - (b.st ? b.st.load : 0));
+  for (const s of full) {
+    const pk = peak(s), types = new Set(me.fleet.filter((x) => x.r === s.id).map((x) => x.t));
+    const from = pk ? [...weak, ...rs.filter((r) => r !== s && r.planes.length >= 2 && r.st.load < 0.8 && !weak.includes(r)).sort((a, b) => a.st.load - b.st.load)] : weak;
+    for (const w of from) {
+      const ok = me.fleet.filter((x) => x.r === w.id && !(x.del > g.m) && !(x.lent > g.m) && canFly(W.types[x.t], W.airports[s.a], W.airports[s.b], y));
+      const p = ok.find((x) => types.has(x.t)) || ok[0];
+      if (!p) continue;
+      const sea = low(w), c = pk ? 'peak' : sea ? 'season' : null;
+      return { kind: 'shift', r: w.id, to: s.id, pl: p.id, n: w.st ? Math.round(w.st.load * 100) : 0, f: Math.round(s.st.load * 100), rec: !sea && !pk && comp(w) ? 'comp' : 'shift', ...(c ? { c } : {}), by: h.id };
+    }
+  }
+  const bad = rs.filter((r) => r.loss >= 3 && r.st.load < 0.65 && g.m - r.since >= 12).sort((a, b) => a.st.profit - b.st.profit)[0];
+  const planes = bad ? me.fleet.filter((x) => x.r === bad.id && !(x.del > g.m)) : [];
+  if (!planes.length) return null;
+  const t = W.types[planes[0].t], A = W.airports[h.at];
+  let best = null;
+  for (const c of routeCandidates(g, me, h.at, 8)) {
+    const B = W.airports[c.ap];
+    if (!planes.every((p) => canFly(W.types[p.t], A, B, y)) || me.routes.some((r) => (r.a === h.at && r.b === c.ap) || (r.b === h.at && r.a === c.ap))) continue;
+    const prices = suggestPrices(h.at, c.ap, y), per = maxTrips(distKm(A, B), t, y) * planes.length;
+    for (let f = 1; f <= Math.min(per, 40); f++) { const e = routeEstimate(g, me, h.at, c.ap, t.id, planes[0].preset || 'std', f, prices); if (!best || e.profit > best.pr) best = { b: c.ap, f, pr: e.profit }; }
+  }
+  if (!best || best.pr <= Math.max(0, bad.st.profit) + Math.abs(bad.st.profit) * 0.5) return null;   // tydligt bättre
+  const err = 1 + (rng(g) - 0.45) * 0.6 * (1 - q);
+  return { kind: 'shift', r: bad.id, b: best.b, f: best.f, pr: Math.round(best.pr * err), n: Math.round(bad.st.load * 100), rec: comp(bad) ? 'comp' : 'shift', by: h.id };
+}
+// Genomför valet: comp sänker priset, shift flyttar planet eller lägger om linjen. Ger den nya linjen, true eller null.
+export function doShift(g, me, a, how) {
+  const r = me.routes.find((x) => x.id === a.r), y = yearOf(g.m);
+  if (!r) return null;
+  if (how === 'comp') { for (const c of CLS) if (r.p[c]) r.p[c] = Math.round(r.p[c] * 0.92); if (lineChief(me, r.id)) r.mgr = 'agg'; return true; }
+  if (how !== 'shift') return null;
+  if (a.to) {
+    const s = me.routes.find((x) => x.id === a.to), p = me.fleet.find((x) => x.id === a.pl && x.r === r.id);
+    if (!s || !p || !canFly(W.types[p.t], W.airports[s.a], W.airports[s.b], y)) return null;
+    detachPlane(g, me, p); allocPlane(g, me, p, s);
+    if (me.routes.includes(r)) r.freq = Math.max(1, Math.min(r.freq, bestFreq(g, me, r)));
+    return true;
+  }
+  if (!a.b || me.routes.some((x) => (x.a === routeHub(me, r) && x.b === a.b) || (x.b === routeHub(me, r) && x.a === a.b))) return null;
+  const hub = routeHub(me, r), ids = me.fleet.filter((x) => x.r === r.id).map((x) => x.id), lc = lineChief(me, r.id), mgr = r.mgr;
+  closeRoute(g, me, r.id);
+  const nr = addRoute(g, me, hub, a.b, ids, a.f || 1, suggestPrices(hub, a.b, y));
+  if (!nr) return null;
+  if (lc) { if (lc.at === r.id) lc.at = nr.id; else if (lc.xr) lc.xr = lc.xr.map((x) => (x === r.id ? nr.id : x)); nr.mgr = mgr || 'bal'; }
+  return nr;
+}
 // Ersätt flera markerade plan (användaren 2026-12-19, Flotta): typer som går att köpa och klarar allas linjer
 // (räckvidd och bana för den svåraste linjen), närmast planens platser först.
 export function commonTypes(g, me, ids) {
@@ -2252,6 +2324,11 @@ function staffMonth(g, me, y) {
     const hq = staffQ(g, me, h);
     if (rng(g) < 0.4 + 0.5 * hq) hubOrder(g, me, h.id, 'spread', h.lc ? 6 : h.sp || 3);   // med ett mål (h.lc) fördelas linjerna på de chefer som finns   // linjer utan linjechef läggs på linjecheferna (högst tre var, fler efter en nedskärning)
     overseeAll(hq, me.staff.filter((x) => x.role === 'line' && led(x) === h), 'line');
+    if (mo % 2 === 0 && rng(g) < 0.3 + 0.6 * hq) {   // konkurrera eller skifta: hubbchefen gör sin rekommendation själv och berättar
+      const x = shiftIdea(g, me, h), r = x && me.routes.find((z) => z.id === x.r), to = x && x.to && me.routes.find((z) => z.id === x.to);
+      const e = r && { kind: 'hubshift', h: h.n, how: x.rec, fa: r.a, fb: r.b, ...(to ? { ta: to.a, tb: to.b } : x.b ? { ta: routeHub(me, r), tb: x.b, nw: 1 } : {}), m: g.m };
+      if (e && doShift(g, me, x, x.rec)) ev.push(e);
+    }
   }
   if (me.autoHub) { const ac = admChief(me); overseeAll(ac ? staffQ(g, me, ac) : 0.3, me.staff.filter((x) => x.role === 'hub'), 'hub'); }
   // administrationen anställer alltid hubbchefer till nav som saknar (me.autoHub), en i månaden; den administrativa chefen väljer
