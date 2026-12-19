@@ -132,6 +132,7 @@ function vAirline(a) {
     if (p.lw != null) x.lw = int(p.lw, 0, 30000);
     if (role === 'hub' && ['m', 'n', 'h'].includes(p.hd)) x.hd = p.hd;
     if (role === 'hub' && [4, 5, 6].includes(p.sp)) x.sp = p.sp;
+    if (role === 'hub' && Number.isInteger(p.lc) && p.lc >= 1 && p.lc <= 500) x.lc = p.lc;   // mål för antal linjechefer
     return x;
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;

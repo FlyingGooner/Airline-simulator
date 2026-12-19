@@ -1,5 +1,5 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrderHire, hubOrder, admOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote } from '../sim.js';
+import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
@@ -37,7 +37,6 @@ export function admOrders(g, P) {
     el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }));
 }
 export function orders(g, P, h, nLines) {
-  const toHire = h.ah ? [] : hubOrderHire(g, P, h), nLc = (P.staff || []).filter((p) => p.role === 'line' && routeHub(P, P.routes.find((r) => r.id === p.at) || {}) === h.at).length;
   return el('div', { class: 'keep orders', 'data-hub': h.id },
     el('h3', { class: 'sub-h', text: 'Order till hubbchefen' }),
     el('div', { class: 'btn-row' }, btn('Se över linjerna nu', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'review' }), btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
@@ -45,12 +44,24 @@ export function orders(g, P, h, nLines) {
     el('h3', { class: 'sub-h', text: 'Linjecheferna' }),
     seg('hauto', [['on', 'Hubbchefen sköter dem'], ['off', 'Jag sköter dem']], h.ah ? 'on' : 'off'),
     el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, också när någon går i pension, fördelar linjer efter belastning, väljer strategi och höjer lönen för bra chefer under marknadslön.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
-    !h.ah && toHire.length ? el('div', { class: 'btn-row' }, btn('Anställ linjechefer', 'hordhire', { class: 'btn', 'data-id': h.id })) : null,
-    !h.ah && nLines && P.routes.some((r) => routeHub(P, r) === h.at && !lineChief(P, r.id) && !r.manual) ? el('div', { class: 'btn-row' }, btn('Fördela linjer utan linjechef', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'spread' })) : null,
+    P.routes.some((r) => routeHub(P, r) === h.at && !r.manual) ? lcBox(g, P, h) : null,
     !h.ah && nLines ? el('p', { class: 'muted', text: 'Strategi för navets linjechefer' }) : null,
     !h.ah && nLines ? seg('hstrat_all', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || '') : null,
-    nLc >= 2 ? el('div', { class: 'btn-row' }, btn('Säg upp hälften av linjecheferna', 'hcutq', { class: 'btn', 'data-id': h.id })) : null,
-    h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
+    !h.lc && h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
+}
+// Antal linjechefer (användaren 2026-12-19): reglaget visar vad ett annat antal ger; Verkställ säger upp de svagaste eller anställer nya.
+function lcBox(g, P, h) {
+  const cur = lineChiefPlan(g, P, h, 1).cur, max = P.routes.filter((r) => routeHub(P, r) === h.at && !r.manual).length;
+  const want = Math.max(1, Math.min(max, (S.lcWant && S.lcWant[h.id]) || cur || 1)), pl = lineChiefPlan(g, P, h, want), pc = (v) => Math.round(v * 100) + ' %';
+  return el('div', { class: 'lc-box' },
+    el('label', { class: 'field' }, el('span', { text: `Antal linjechefer: ${want} för ${max} linjer` }),
+      el('input', { type: 'range', min: 1, max, step: 1, value: want, 'data-on': 'lcwant', 'data-id': h.id, 'aria-label': 'Antal linjechefer' })),
+    el('div', { class: 'est' }, kv('Belastning per chef', pl.work.toFixed(1).replace('.', ',')), kv('Hinner med', pc(pl.reach) + ' av linjerna varje månad', pl.reach < 1 ? 'neg' : ''),
+      pl.cover < max ? kv('Utan linjechef', String(max - pl.cover), 'neg') : null,
+      pl.fire ? kv('Sägs upp', `${pl.fire} · vederlag ${money(pl.sev)}`, 'neg') : null, pl.fire ? kv('Sparar i lön', money(pl.save) + '/mån', 'pos') : null,
+      pl.hire ? kv('Anställs', `${pl.hire} · ca ${money(pl.pay)}/mån`, 'neg') : null),
+    want !== cur ? el('div', { class: 'btn-row' }, btn(want < cur ? `Säg upp ${cur - want}` : `Anställ ${want - cur}`, 'lcset', { class: 'btn' + (want < cur ? ' danger' : ' primary'), 'data-id': h.id, 'data-n': want })) : null,
+    el('p', { class: 'muted', text: 'Färre chefer sparar lön men var och en får fler linjer. Över 2 i belastning hinner de inte alla linjer varje månad. Hubbchefen säger upp de svagaste och fördelar om alla linjer.' }));
 }
 // Linjechefens linjer och belastning (arbete: linjer med konkurrens väger tungt, utan konkurrens lätt): lägga till och ta bort linjer.
 function lineLoad(g, P, p) {
@@ -141,6 +152,12 @@ export const SHEETS = { staff: staffSheet, hire: hireSheet, firestaffq: fireQ };
 const top = () => S.sheet2 || S.sheet;
 const routeOfSheet = () => { const sh = top(), P = me(); if (!sh) return null; if (sh.kind === 'route') return P.routes.find((r) => r.id === sh.id); if (sh.kind === 'staff') { const p = (P.staff || []).find((x) => x.id === sh.id); return p && p.role === 'line' ? P.routes.find((r) => r.id === p.at) : null; } return null; };
 export const ACTS = {
+  lcwant: (t, c) => { (S.lcWant = S.lcWant || {})[t.dataset.id] = +t.value; c.render(); },
+  lcset: (t, c) => {
+    const P = me(), h = (P.staff || []).find((p) => p.id === t.dataset.id); if (!h) return;
+    const out = setLineChiefs(S.g, P, h, +t.dataset.n); delete S.lcWant[h.id]; c.persist(); c.render();
+    c.toast(out.fired.length ? `${out.fired.length} linjechefer uppsagda, linjerna omfördelade` : `${out.hired.length} linjechefer anställda, linjerna omfördelade`);
+  },
   seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
   aord: (t, c) => { const n = admOrder(S.g, me(), 'review'); c.persist(); c.render(); c.toast(n ? n + ' nya råd från administrationen' : 'Inget nytt att föreslå just nu'); },
   seg_admauto: (t, c) => { const P = me(); if (t.dataset.v === 'on') P.autoHub = true; else delete P.autoHub; c.persist(); c.render(); },

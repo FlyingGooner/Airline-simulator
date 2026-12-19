@@ -1969,6 +1969,45 @@ export function cutLines(g, me, h) {
   h.sp = Math.min(6, Math.max(3, Math.ceil(Math.max(...left.map((p) => lineWork(g, me, p))))));
   return out;
 }
+// Antal linjechefer på navet (användaren 2026-12-19, reglage under Personal): sänks det säger hubbchefen upp de svagaste
+// (en svag hubbchef tar ibland fel person), höjs det anställer hen nya. Sedan fördelas alla navets linjer om efter arbete,
+// tyngst först till chefen med minst att göra (högst sex linjer var). h.lc = målet, som hubbchefen håller sig till.
+const hubLines = (me, h) => me.routes.filter((r) => routeHub(me, r) === h.at && !r.manual);
+const hubChiefsOf = (me, h) => me.staff.filter((p) => p.role === 'line' && routeHub(me, me.routes.find((r) => r.id === p.at) || {}) === h.at);
+export function lineChiefPlan(g, me, h, n) {
+  const rs = hubLines(me, h), ls = hubChiefsOf(me, h), y = yearOf(g.m), wk = rs.reduce((t, r) => t + routeWork(g, me, r), 0);
+  n = Math.max(1, Math.min(rs.length, n));
+  const k = Math.max(0, ls.length - n), weak = ls.slice().sort((a, b) => staffQ(g, me, a) - staffQ(g, me, b)).slice(0, k);
+  const hire = Math.max(0, n - ls.length), pay = rs.length ? marketPay('line', 3, W.airports[rs[0].a].cc, y) : 0;
+  return { cur: ls.length, n, routes: rs.length, fire: k, hire, work: wk / n, reach: lineReach(wk / n), cover: Math.min(rs.length, n * 6),
+    sev: weak.reduce((t, p) => t + p.sal * 3, 0), pay: hire * pay, save: weak.reduce((t, p) => t + p.sal, 0) };
+}
+export function setLineChiefs(g, me, h, n) {
+  const p0 = lineChiefPlan(g, me, h, n), q = staffQ(g, me, h), out = { fired: [], hired: [] };
+  n = p0.n;
+  let ls = hubChiefsOf(me, h);
+  if (ls.length > n) {
+    const order = ls.slice().sort((a, b) => staffQ(g, me, a) - staffQ(g, me, b)), k = ls.length - n;
+    if (rng(g) < (1 - q) * 0.4 && order.length > k) { const i = Math.floor(rng(g) * k), j = k + Math.floor(rng(g) * (order.length - k)); [order[i], order[j]] = [order[j], order[i]]; }   // misstag
+    for (const p of order.slice(0, k)) { fireStaff(g, me, p.id); out.fired.push(p); }
+    for (const p of order.slice(k)) { p.mor = Math.max(0, p.mor - 8); }
+  }
+  ls = hubChiefsOf(me, h);
+  for (const p of ls) for (const rid of [...(p.xr || [])]) unassignRoute(g, me, p.id, rid);   // allt fördelas om nedan
+  while (ls.length < n) {   // nya chefer på de största linjerna utan chef
+    const r = hubLines(me, h).filter((x) => !lineChief(me, x.id)).sort((a, b) => (b.st ? b.st.rev : 0) - (a.st ? a.st.rev : 0))[0];
+    if (!r) break;
+    const cs = candidates(g, me, 'line', r.id), c = rng(g) < 0.4 + 0.6 * q ? bestCandidate(g, me, 'line', r.id) : cs[Math.floor(rng(g) * cs.length)];
+    const p = c && hireStaff(g, me, c, h.hs || r.mgr || 'bal'); if (!p) break;
+    out.hired.push(p); ls = hubChiefsOf(me, h);
+  }
+  for (const r of hubLines(me, h).filter((x) => !lineChief(me, x.id)).sort((a, b) => routeWork(g, me, b) - routeWork(g, me, a))) {
+    const p = ls.filter((x) => routesOf(x).length < 6).sort((a, b) => lineWork(g, me, a) - lineWork(g, me, b))[0];
+    if (p) assignRoute(g, me, p.id, r.id);
+  }
+  h.lc = n; delete h.sp;
+  return out;
+}
 // Administrationen om hubbcheferna: anställa där det saknas, byta ut svaga, höja lönen för bra som annars kan lockas bort.
 function adminStaffAdvice(g, me, y, c) {
   for (const ap of hubsOf(me)) {
@@ -2158,7 +2197,7 @@ function staffMonth(g, me, y) {
     const r = p.role === 'line' && me.routes.find((z) => z.id === p.at), boss = r && hubChief(me, routeHub(me, r));
     if ((p.role === 'hub' && me.autoHub) || (r && boss && boss.ah)) {
       const np = hireStaff(g, me, bestCandidate(g, me, p.role, p.at), r ? r.mgr || 'bal' : 'bal');
-      if (np) { for (const k of ['ah', 'lead', 'hs', 'sp', 'xr']) if (p[k] != null) np[k] = p[k]; ev.push({ kind: 'succ', n: np.n, o: p.n, role: p.role, m: g.m }); }
+      if (np) { for (const k of ['ah', 'lead', 'hs', 'sp', 'lc', 'xr']) if (p[k] != null) np[k] = p[k]; ev.push({ kind: 'succ', n: np.n, o: p.n, role: p.role, m: g.m }); }
     }
   }
   // ett halvår efter att planen kom: hubbchefen rapporterar utfallet mot kalkylen; träffsäkerhet bygger självförtroende
@@ -2211,7 +2250,7 @@ function staffMonth(g, me, y) {
   };
   for (const h of me.staff.filter((p) => p.role === 'hub' && p.ah)) {
     const hq = staffQ(g, me, h);
-    if (rng(g) < 0.4 + 0.5 * hq) hubOrder(g, me, h.id, 'spread', h.sp || 3);   // linjer utan linjechef läggs på linjecheferna (högst tre var, fler efter en nedskärning)
+    if (rng(g) < 0.4 + 0.5 * hq) hubOrder(g, me, h.id, 'spread', h.lc ? 6 : h.sp || 3);   // med ett mål (h.lc) fördelas linjerna på de chefer som finns   // linjer utan linjechef läggs på linjecheferna (högst tre var, fler efter en nedskärning)
     overseeAll(hq, me.staff.filter((x) => x.role === 'line' && led(x) === h), 'line');
   }
   if (me.autoHub) { const ac = admChief(me); overseeAll(ac ? staffQ(g, me, ac) : 0.3, me.staff.filter((x) => x.role === 'hub'), 'hub'); }
@@ -2221,6 +2260,7 @@ function staffMonth(g, me, y) {
   // en sämre hubbchef väljer ibland fel person
   for (const h of me.staff.filter((p) => p.role === 'hub' && p.ah)) {
     const hq = staffQ(g, me, h);
+    if (h.lc && hubChiefsOf(me, h).length >= h.lc) continue;   // målet nått: anställer inte fler
     { const r = me.routes.filter((x) => routeHub(me, x) === h.at && !lineChief(me, x.id) && !x.manual).sort((a, b) => (b.st ? b.st.rev : 0) - (a.st ? a.st.rev : 0))[0]; if (r) { const cs = candidates(g, me, 'line', r.id), c = rng(g) < 0.4 + 0.6 * hq ? bestCandidate(g, me, 'line', r.id) : cs[Math.floor(rng(g) * cs.length)]; const p = c && hireStaff(g, me, c, h.hs || 'bal'); if (p) ev.push({ kind: 'hubhire', n: p.n, h: h.n, a: r.a, b: r.b, m: g.m }); } }
   }
   const now = acts.filter((x) => !askOf(x)), later = acts.filter(askOf);

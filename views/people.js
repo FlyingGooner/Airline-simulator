@@ -1,6 +1,6 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, cutPlan, cutLines, distKm, rating } from '../sim.js';
+import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
 import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
@@ -152,23 +152,11 @@ function ideasSheet(sh) {
     el('div', { class: 'est' }, kv('Kassa', money(P.cash))),
     el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
 }
-// Nedskärning: hälften av navets linjechefer sägs upp och de andra tar deras linjer.
-function cutSheet(sh) {
-  const g = S.g, P = me(), h = (P.staff || []).find((p) => p.id === sh.id);
-  if (!h) return [el('p', { text: 'Personen arbetar inte här längre.' }), btn('Stäng', 'close', { class: 'btn' })];
-  const c = cutPlan(g, P, h);
-  return [el('h2', { class: 'sheet-title', text: 'Säga upp hälften av linjecheferna?' }), el('p', { class: 'muted' }, el('span', { text: 'Hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + h.n })),
-    el('div', { class: 'est' }, kv('Linjechefer nu', String(c.n)), kv('Sägs upp', String(c.k), 'neg'), kv('Linjer per chef efter', 'upp till ' + Math.min(6, c.per), c.per > 3 ? 'neg' : ''), kv('Avgångsvederlag', money(c.cost), 'neg')),
-    el('p', { class: 'muted', text: 'Hubbchefen säger upp de svagaste (en ny eller svag hubbchef tar ibland fel person). Deras linjer går till de som är kvar, högst sex var. Det sparar löner, men med fler än två linjer hinner cheferna mindre på varje, humöret sjunker och fler blir sjuka. De som är kvar tappar humör av nedskärningen.' }),
-    el('div', { class: 'dlg-actions' }, btn('Säg upp ' + c.k, 'hcutok', { class: 'btn danger', 'data-id': h.id }), btn('Avbryt', 'close', { class: 'btn' }))];
-}
-export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet, hcutq: cutSheet };
+export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet };
 export const ACTS = {
   hord: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, t.dataset.w); c.persist(); c.render(); c.toast(t.dataset.w === 'spread' ? 'Linjer fördelade: ' + n : n ? n + ' nya råd från hubbchefen' : 'Inget nytt att föreslå just nu'); },
   hordhire: (t, c) => { const o = { kind: 'hordhire', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   hordok: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, 'hire'); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast('Linjechefer anställda: ' + n); },
-  hcutq: (t, c) => { const o = { kind: 'hcutq', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
-  hcutok: (t, c) => { const P = me(), h = (P.staff || []).find((p) => p.id === t.dataset.id); if (!h) return; const out = cutLines(S.g, P, h); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast(`${out.length} linjechefer uppsagda`); },
   hideas: (t, c) => { const o = { kind: 'ideas', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   seg_ipay: (t, c) => { const sh = S.sheet2 || S.sheet; sh.pay = t.dataset.v; c.render(); },
   seg_ihire: (t, c) => { const sh = S.sheet2 || S.sheet; sh.hire = t.dataset.v; c.render(); },

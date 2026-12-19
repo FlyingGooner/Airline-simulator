@@ -823,6 +823,28 @@ T.test('köp nytt plan: ersätt äldre plan på deras linjer och sälj de gamla 
   T.ok(olds.every((id) => !P.fleet.some((p) => p.id === id)), 'de gamla är sålda');
   T.ok(rs.every((r) => P.fleet.some((p) => p.r === r.id && p.t === t.id)), 'de nya flyger linjerna');
 });
+T.test('antal linjechefer: sänk säger upp de svagaste, höj anställer, alla linjer fördelas om', () => {
+  const g = game(1995, 31), P = g.al.P;
+  S.stepMonth(g);
+  const dests = [...new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.a === P.home || r.b === P.home).map((r) => (r.a === P.home ? r.b : r.a)))].slice(0, 8);
+  const t0 = W.typeList.find((x) => S.typeAvail(x, 1995) && x.size === 'jet');
+  for (const b of dests) if (S.canFly(t0, W.airports[P.home], W.airports[b], 1995)) S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t0, g.m - 12, 'std').id], 2, S.suggestPrices(P.home, b, 1995));
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  const rs = P.routes.filter((r) => S.routeHub(P, r) === P.home), N = rs.length;
+  T.ok(N >= 4, 'linjer på navet');
+  const lc = () => P.staff.filter((p) => p.role === 'line');
+  let out = S.setLineChiefs(g, P, h, N);
+  T.eq(lc().length, N, 'en chef per linje'); T.eq(out.hired.length, N, 'anställda');
+  const pl = S.lineChiefPlan(g, P, h, 2);
+  T.ok(pl.fire === N - 2 && pl.sev > 0 && pl.work > S.lineChiefPlan(g, P, h, N).work, 'planen: färre chefer, mer belastning');
+  out = S.setLineChiefs(g, P, h, 2);
+  T.eq(lc().length, 2, 'två kvar'); T.eq(out.fired.length, N - 2, 'uppsagda');
+  T.ok(rs.every((r) => S.lineChief(P, r.id)), 'alla linjer har en chef');
+  T.eq(h.lc, 2, 'målet sparas'); T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.staff.find((p) => p.id === h.id).lc, 2, 'och i sparfilen');
+  h.ah = true; h.lead = true;
+  for (let i = 0; i < 3; i++) { S.stepMonth(g); g.pending = []; }
+  T.ok(lc().length <= 2, 'hubbchefen anställer inte tillbaka');
+});
 T.test('ersätt markerade plan: en typ som klarar alla linjer, oavsett skick, alla på en gång', () => {
   const g = game(1995, 27), P = g.al.P;
   S.stepMonth(g);

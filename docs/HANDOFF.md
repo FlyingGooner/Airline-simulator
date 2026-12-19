@@ -145,3 +145,10 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Högsta bolagsvärdet i snitt: lätt 200, normal 145, svår 105, expert 93 mn.
   - Ordningen stämmer nu, men boten går fortfarande i konkurs i 11 av 12 spel, oftast 1990–2020. Den anställer inga chefer och har ingen plan när marginalen sjunker.
   - Nästa steg: låt boten anställa chefer och lägga ned förlustlinjer, eller spela igenom själv.
+
+## 0.2.34 (2026-12-19) – antal linjechefer
+- Personal → hubbchefen: **reglage för antal linjechefer** (1 till navets antal linjer) i stället för "Säg upp hälften", "Anställ linjechefer" och "Fördela linjer".
+  - Reglaget visar vad antalet ger: belastning per chef, hur stor andel av linjerna de hinner med varje månad, vederlag, sparad lön eller ny lön.
+  - Verkställ (`setLineChiefs()`): sänkt antal säger upp de svagaste (en svag hubbchef tar ibland fel person); höjt antal anställer nya till de största linjerna. Sedan fördelas alla navets linjer om, tyngst först till chefen med minst att göra.
+  - Målet sparas som `h.lc`. När hubbchefen sköter linjecheferna anställer hen inte över målet, och linjerna fördelas på de chefer som finns.
+- Svar på frågan: färre chefer betyder att var och en får fler linjer. Över 2 i belastning hinner de bara en del av linjerna varje månad (`lineReach`). Hälften så många chefer på linjer med konkurrens hinner alltså ungefär hälften så mycket.
