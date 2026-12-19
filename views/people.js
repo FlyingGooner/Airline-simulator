@@ -1,8 +1,8 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief } from '../sim.js';
-import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName } from '../ui.js';
-import { staffRow, stars, orders, STATE } from './staff.js';
+import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, distKm, rating } from '../sim.js';
+import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
+import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
 
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
@@ -74,12 +74,10 @@ function adminView(g, P) {
     ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: 'Ingen administrativ chef. Utan chef ger administrationen färre råd och kostar lite mer.' }),
     ac ? null : el('div', { class: 'est' }, kv('En administrativ chef kostar ungefär', money(marketPay('adm', 3, W.airports[P.home].cc, yearOf(g.m))) + '/mån')),
     ac ? null : el('div', { class: 'btn-row' }, btn('Anställ administrativ chef', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
-    el('p', { class: 'muted', text: 'Den administrativa chefen leder administrationen. En bra chef ser mer (fler och bättre råd) och driver den billigare. Tryck på chefen för att berömma, varna, byta ut eller sparka.' })),
+    el('p', { class: 'muted', text: 'Den administrativa chefen leder administrationen och är chef över hubbcheferna. En bra chef ser mer (fler och bättre råd) och driver den billigare. Tryck på chefen för att berömma, varna, byta ut eller sparka.' }),
+    admOrders(g, P)),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
-    seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'),
-    el('h3', { class: 'sub-h', text: 'Anställ hubbchefer automatiskt' }),
-    seg('admauto', [['on', 'Alltid'], ['off', 'Bara när jag ber om det']], P.autoHub ? 'on' : 'off'),
-    el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer en hubbchef i månaden till nav som saknar. Den administrativa chefen väljer, och en svag chef väljer ibland fel.' : 'Administrationen föreslår men anställer bara när du ber om det.' }))];
+    seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
   const adv = adviceList(g);
   out.push(card('', el('h2', { text: 'Råd' }), adv || el('p', { class: 'muted', text: 'Inga råd just nu. Administrationen och hubbcheferna återkommer när de ser något.' })));
   out.push(fold('fleetadm', card('', el('h2', { text: 'Flottan' }),
@@ -130,11 +128,52 @@ function hireOrderSheet(sh) {
     el('p', { class: 'muted', text: staffQ(g, P, h) < 0.5 ? 'Hubbchefen är ny eller osäker och kan välja fel person. Du kan också välja själv bland fem kandidater på varje linje.' : 'Hubbchefen väljer bland fem kandidater på varje linje. Rekryteringen kostar en månadslön per chef.' }),
     el('div', { class: 'dlg-actions' }, btn('Anställ', 'hordok', { class: 'btn primary', 'data-id': h.id }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
-export const SHEETS = { hordhire: hireOrderSheet };
+// Hubbchefen föreslår tre nya linjer: plan, turer, kalkyl och en linjechef. Du väljer hur planen betalas; hubbchefen sätter upp linjen.
+const PAY = [['lease', 'Leasa'], ['loan', 'Låna'], ['cash', 'Kontant']];
+function ideasSheet(sh) {
+  const g = S.g, P = me(), h = (P.staff || []).find((p) => p.id === sh.id), y = yearOf(g.m);
+  if (!h || !hubsOf(P).includes(h.at)) return [el('p', { text: 'Personen arbetar inte här längre.' }), btn('Stäng', 'close', { class: 'btn' })];
+  sh.list = sh.list || routeIdeas(g, P, h); sh.pay = sh.pay || 'lease'; sh.hire = sh.hire || 'on';
+  const A = W.airports[h.at], q = staffQ(g, P, h);
+  const payNote = { lease: 'Leasing: ingen kontantinsats och ingen skuld, en månadshyra i 8 år.', loan: 'Lån: 20 % kontant, resten som flygplanslån.', cash: 'Kontant: hela priset nu, ingen hyra eller ränta.' }[sh.pay];
+  const items = sh.list.map((x) => {
+    const B = W.airports[x.b], d = Math.round(distKm(A, B)), lc = x.lc, after = x.profit - (sh.pay === 'lease' ? x.lease : 0) - (sh.hire === 'on' && lc ? lc.sal : 0);
+    const down = sh.pay === 'cash' ? x.price : sh.pay === 'loan' ? Math.round(x.price * 0.2) : 0;
+    const why = down > P.cash ? 'Kassan räcker inte. Välj ett annat sätt att betala.' : sh.pay !== 'cash' && rating(g, P) === 'CCC' ? 'Kreditbetyget (CCC) räcker inte för lån eller leasing. Betala kontant eller förbättra resultatet först.' : '';
+    return el('li', { class: 'cand' },
+      el('div', { class: 'cand-head' }, el('b', { 'data-no-tr': '', text: cityName(A.city) + ' – ' + cityName(B.city) }), el('span', { class: 'muted', text: d + ' km' })),
+      el('small', {}, el('span', { 'data-no-tr': '', text: x.n + ' × ' + typeName(x.t) }), el('span', { text: ' · ' + x.freq + ' turer/vecka · leverans om ' + x.del + ' mån' })),
+      el('div', { class: 'est' }, kv('Beläggning ungefär', x.load + ' %'), kv('Resultat per månad', money(x.profit, { sign: true }), x.profit < 0 ? 'neg' : 'pos'),
+        sh.pay === 'lease' ? kv('Leasing per månad', money(x.lease)) : kv(sh.pay === 'cash' ? 'Kontant nu' : 'Kontantinsats', money(down), down > P.cash ? 'neg' : ''),
+        lc && sh.hire === 'on' ? kv('Linjechef', lc.n + ' · ' + stars(lc.sk) + ' · ' + money(lc.sal) + '/mån') : null,
+        kv('Kvar efter plan och chef', money(after, { sign: true }), after < 0 ? 'neg' : 'pos')),
+      el('div', { class: 'btn-row' }, btn('Öppna linjen', 'ideaok', { class: 'btn primary', 'data-i': String(x.i), ...(why ? { disabled: '' } : {}) })),
+      why ? el('p', { class: 'neg', text: why }) : null);
+  });
+  return [el('h2', { class: 'sheet-title', text: 'Nya linjer' }), el('p', { class: 'muted' }, el('span', { 'data-no-tr': '', text: h.n }), el('span', { text: ' · ' + cityName(A.city) })),
+    el('p', { class: 'muted', text: q < 0.5 ? 'Hubbchefen är ny eller osäker: kalkylen kan slå fel åt båda hållen.' : 'Hubbchefens kalkyl. Ett halvår efter att planen kommit rapporterar hen hur det gick.' }),
+    el('h3', { class: 'sub-h', text: 'Betalning' }), seg('ipay', PAY, sh.pay), el('p', { class: 'muted', text: payNote }),
+    el('h3', { class: 'sub-h', text: 'Linjechef' }), seg('ihire', [['on', 'Anställ hubbchefens förslag'], ['off', 'Ingen än']], sh.hire),
+    sh.list.length ? el('ul', { class: 'cands' }, items) : el('p', { text: 'Hubbchefen hittar inga lönsamma nya linjer från navet just nu.' }),
+    el('div', { class: 'est' }, kv('Kassa', money(P.cash))),
+    el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+}
+export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet };
 export const ACTS = {
   hord: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, t.dataset.w); c.persist(); c.render(); c.toast(t.dataset.w === 'spread' ? 'Linjer fördelade: ' + n : n ? n + ' nya råd från hubbchefen' : 'Inget nytt att föreslå just nu'); },
   hordhire: (t, c) => { const o = { kind: 'hordhire', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   hordok: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, 'hire'); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast('Linjechefer anställda: ' + n); },
+  hideas: (t, c) => { const o = { kind: 'ideas', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
+  seg_ipay: (t, c) => { const sh = S.sheet2 || S.sheet; sh.pay = t.dataset.v; c.render(); },
+  seg_ihire: (t, c) => { const sh = S.sheet2 || S.sheet; sh.hire = t.dataset.v; c.render(); },
+  ideaok: (t, c) => {
+    const sh = S.sheet2 || S.sheet, P = me(), h = (P.staff || []).find((p) => p.id === sh.id), x = sh.list && sh.list[+t.dataset.i];
+    if (!h || !x) return;
+    const r = launchIdea(S.g, P, h, x, sh.pay, sh.hire === 'on');
+    if (typeof r === 'string') { c.toast(r === 'cash' ? 'Kassan räcker inte' : r === 'credit' ? 'Kreditbetyget räcker inte' : 'Det gick inte'); return; }
+    if (S.sheet2) S.sheet2 = null; else S.sheet = null;
+    c.persist(); c.render(); c.toast('Linjen är öppnad. Planen kommer om ' + x.del + ' mån');
+  },
   seg_psub: (t, c) => { S.psub = t.dataset.v; c.render(); window.scrollTo(0, 0); },
   lord: (t, c) => { const o = lineOrder(S.g, me(), t.dataset.id); c.persist(); c.render(); c.toast(!o.n ? 'Linjechefen ser inget att ändra just nu' : o.ask ? 'Förslag att godkänna: ' + o.n : 'Ändringar gjorda: ' + o.n); },
   seg_hstrat_all: (t, c) => { const w = t.closest('[data-hub]'); if (!w) return; hubOrder(S.g, me(), w.dataset.hub, 'strat', t.dataset.v); c.persist(); c.render(); },

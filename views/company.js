@@ -214,7 +214,7 @@ export function render() {
   if (news.length) out.push(fold('news', card('', el('h2', { text: 'Nyheter' }), el('ul', { class: 'news' }, news.map((n) => el('li', {}, el('small', { text: monthName(n.m) }), el('span', { text: newsText(n) }))))), ['', String(news.length)]));
   return out;
 }
-const LOGK = { bidme: 'Bud på ert bolag', cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka', strand: 'Strandade resenärer', lend: 'Låna ut plan', recruit: 'Värva personal', share: 'Hyra plats på nav' };
+const LOGK = { bidme: 'Bud på ert bolag', cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka', strand: 'Strandade resenärer', lend: 'Låna ut plan', recruit: 'Värva personal', share: 'Hyra plats på nav', salary: 'Lönerevision', poach: 'En konkurrent ville anställa er chef', complaint: 'Klagomål på en linjechef', chiefq: 'En chef bad om ett beslut', relief: 'En chef bad om avlastning' };
 // Bränslesäkring (SPEC: Bränslerisk): dagspriset varierar runt trenden; säkringen låser det mot en premie.
 function fuelCard(g, P, y) {
   const now = fuelNow(g), dev = now / fuelPrice(y + (g.m % 12) / 12) - 1, h = P.hedge && P.hedge.until > g.m ? P.hedge : null;
@@ -258,7 +258,7 @@ function safetyCard(g, P) {
     ground.length ? el('p', { class: 'neg' }, el('span', { text: 'Flygförbud: ' }), el('span', { 'data-no-tr': '', text: ground.map(typeName).join(', ') })) : null,
     el('p', { class: 'muted', text: 'Risken för tillbud och olyckor beror på underhåll, personal, planens skick och epok. Små störningar hanteras som du valt under Inställningar.' }));
   const log = (g.log || []).slice(-6).reverse();
-  if (log.length) out.append(el('ul', { class: 'news' }, log.map((l) => el('li', {}, el('small', { text: monthName(l.m) }), el('span', { text: LOGK[l.kind] + ' · ' + l.k + (l.auto ? ' (automatiskt)' : '') + ' · ' + money(l.cost) })))));
+  if (log.length) out.append(el('ul', { class: 'news' }, log.map((l) => el('li', {}, el('small', { text: monthName(l.m) }), el('span', { text: (LOGK[l.kind] || l.kind) + (l.auto ? ' (automatiskt)' : '') + (l.cost ? ' · ' + money(l.cost) : '') })))));
   return out;
 }
 function hubCloseQ(sh) {

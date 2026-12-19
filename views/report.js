@@ -89,6 +89,8 @@ function eventText(e) {
   if (e.kind === 'admhire') return 'Administrationen anställde ' + e.n + ' som hubbchef i ' + cityName(W.airports[e.ap].city);
   if (e.kind === 'hubhire') return 'Hubbchefen ' + e.h + ' anställde ' + e.n + ' som linjechef för ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city);
   if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';
+  if (e.kind === 'idearep') return 'Hubbchefen ' + e.n + ' om ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ': kalkyl ' + money(e.fc, { sign: true }) + ', utfall ' + money(e.act, { sign: true }) + ' per månad' + (e.act >= e.fc * 0.8 ? ' – som väntat' : ' – sämre än väntat');
+  if (e.kind === 'admswap') return 'Administrationen bytte ut hubbchefen ' + e.n;
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
   if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
   if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';

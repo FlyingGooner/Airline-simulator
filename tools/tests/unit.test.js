@@ -455,12 +455,12 @@ T.test('bästa turtäthet ändras inte av att man använder den (räknar på sta
   const pl = [S.newPlane(g, P, t, g.m, 'std'), S.newPlane(g, P, t, g.m, 'std')];
   const other = z.a === P.home ? z.b : z.a;
   const r = S.addRoute(g, P, P.home, other, pl.map((p) => p.id), 14, S.suggestPrices(P.home, other, 1995));
-  r.st = { pax: 3000, seats: 10000, load: 0.3, f: 14, paxC: { E: 3000, W: 0, B: 0, F: 0 }, rev: 0, cost: 0, profit: 0, share: 0, m: g.m };
+  r.st = { pax: 3000, seats: 10000, load: 0.3, f: 14, paxC: { E: 3000, W: 0, B: 0, F: 0 }, rev: 3000 * 120, cost: 3000 * 120, profit: 0, share: 0, m: g.m };
   const bf = S.bestFreq(g, P, r);
   T.ok(bf < 14, 'färre turer vid låg beläggning');
   r.freq = bf;
   T.eq(S.bestFreq(g, P, r), bf, 'samma svar efter att ha använt det');
-  r.st.load = 0.99; r.st.pax = 9900; r.freq = 14;
+  r.st.load = 0.99; r.st.pax = 9900; r.st.rev = 9900 * 150; r.st.cost = 9900 * 80; r.freq = 14;
   T.ok(S.bestFreq(g, P, r) > 14 || S.bestFreq(g, P, r) === S.routeMaxFreq(g, P, r), 'fullt: fler turer');
   const v = ST.validate(JSON.parse(ST.pack(g)));
   T.eq(v.al.P.routes.find((x) => x.id === r.id).st.f, 14, 'turerna sparas');
@@ -586,4 +586,39 @@ T.test('anställ automatiskt: administrationen hubbchefer, hubbchefen linjechefe
   T.ok(S.lineChief(P, r.id), 'hubbchefen anställde en linjechef');
   const v = ST.validate(JSON.parse(ST.pack(g)));
   T.ok(v.al.P.autoHub === true && v.al.P.staff.find((p) => p.role === 'hub').ah === true, 'sparas');
+});
+T.test('administrationen: se över hubbcheferna, sköta dem och behålla deras val', () => {
+  const g = game(1995, 18), P = g.al.P;
+  S.stepMonth(g);
+  const ap = P.home;
+  S.hireStaff(g, P, S.candidates(g, P, 'adm', ap)[0], 'bal');
+  const h = S.hireStaff(g, P, S.candidates(g, P, 'hub', ap)[0], 'bal');
+  h.ah = true; h.hs = 'agg'; h.hm = g.m - 30; h.cz = g.m - 30; h.mor = 10; h.sk = 1;
+  g.advice = [];
+  const n = S.admOrder(g, P, 'review');
+  T.ok(n >= 1 && g.advice.some((a) => a.kind === 'replace' && a.s === h.id), 'råd om att byta ut en missnöjd hubbchef');
+  P.admLead = true;
+  let swapped = null;
+  for (let i = 0; i < 120 && !swapped; i++) { const c = S.hubChief(P, ap); if (c && c.id === h.id) { c.mor = 25; c.w = 0; c.hm = Math.min(c.hm, g.m - 20); } S.stepMonth(g); const now = S.hubChief(P, ap); if (now && now.id !== h.id) swapped = now; }
+  T.ok(swapped, 'administrationen bytte ut hubbchefen');
+  T.ok(swapped.ah === true && swapped.hs === 'agg', 'den nya ärver order och strategi');
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.al.P.admLead === true, 'sparas');
+});
+T.test('hubbchefen föreslår tre linjer, öppnar en med leasing och linjechef och rapporterar utfallet', () => {
+  const g = game(1995, 19), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  const ideas = S.routeIdeas(g, P, h);
+  T.ok(ideas.length >= 1 && ideas.length <= 3, 'upp till tre förslag');
+  T.ok(ideas.every((x) => W.types[x.t] && x.n >= 1 && x.freq >= 1 && x.lc && x.lc.n), 'plan, turer och en linjechef');
+  const x = ideas[0], r = S.launchIdea(g, P, h, x, 'lease');
+  T.ok(r && r.id && r.fc, 'linjen öppnad med kalkyl');
+  T.ok(P.fleet.filter((p) => p.r === r.id && p.lease).length === x.n, 'leasade plan på linjen');
+  T.ok(S.lineChief(P, r.id), 'linjechef anställd');
+  T.eq(S.launchIdea(g, P, h, x, 'lease'), 'gone', 'samma linje en gång till går inte');
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.al.P.routes.find((z) => z.id === r.id).fc.at === r.fc.at, 'kalkylen sparas');
+  for (let i = 0; i < 30 && r.fc; i++) S.stepMonth(g);
+  T.ok(!r.fc, 'utfallet rapporterat');
 });
