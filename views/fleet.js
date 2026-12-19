@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements } from '../sim.js';
+import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
@@ -27,7 +27,7 @@ function payBox(P, now, monthly) {
 export function render() {
   const g = S.g, P = me();
   const out = [el('h1', { class: 'title', text: 'Flotta' }),
-    el('div', { class: 'btn-row' }, btn('Köp nytt plan', 'buynew', { class: 'btn primary' }), btn('Begagnat', 'buyused', { class: 'btn' }))];
+    el('div', { class: 'btn-row' }, btn('Köp nytt plan', 'buynew', { class: 'btn primary' }), btn('Begagnat', 'buyused', { class: 'btn' }), P.fleet.some((p) => p.r) ? btn('Ersätt', 'mrep', { class: 'btn' }) : null)];
   if (!P.fleet.length) return [...out, card('g-empty', el('p', { text: 'Du har inga plan.' }))];
   const sw = swapPlan(g, P), idle = P.fleet.filter((p) => !p.r && !(p.del > g.m));
   if (idle.length) out.push(el('div', { class: 'btn-row' }, btn(S.fleetSort === 'idle' ? 'Visa alla plan' : `Lediga plan (${idle.length})`, 'fidle', { class: 'btn' + (S.fleetSort === 'idle' ? '' : ' primary') })));
@@ -61,7 +61,7 @@ export function render() {
   if (sort === 'cond') gs.sort((a, b) => minC(a) - minC(b)); else if (sort === 'age') gs.sort((a, b) => maxA(b) - maxA(a));
   const open = S.fleetOpen || (S.fleetOpen = []), span = (lo, hi, f) => (lo === hi ? f(lo) : f(lo) + '–' + f(hi));
   for (const x of gs) {
-    const t = W.types[x.tid], L = x.live, isOpen = open.includes(x.tid);
+    const t = W.types[x.tid], L = x.live, isOpen = open.includes(x.tid), onRoute = L.some((p) => p.r);
     const worn = L.filter((p) => age(p) >= 22 || p.cond < 0.6).length, coming = x.list.length - L.length, free = L.filter((p) => !p.r).length;
     const ages = L.map(age), conds = L.map((p) => p.cond);
     const info = L.length ? span(Math.min(...ages), Math.max(...ages), String) + ' år · skick ' + span(Math.min(...conds), Math.max(...conds), (v) => pct(v).replace(' %', '')) + ' %' : '';
@@ -73,6 +73,7 @@ export function render() {
         info ? el('p', { class: worn ? 'neg' : 'muted', text: info }) : null,
         flags ? el('p', { class: 'muted', text: flags }) : null),
       el('span', { class: 'chev', 'aria-hidden': 'true', text: isOpen ? '▾' : '›' })),
+      onRoute ? el('div', { class: 'btn-row' }, btn(worn ? `Ersätt slitna (${worn})` : 'Ersätt', 'frepl', { class: 'btn', 'data-id': x.tid })) : null,   // knapp per typ (användaren 2026-12-19)
       isOpen ? el('ul', { class: 'rows' }, x.list.map((p) => row(p, false))) : null));
   }
   return out;
@@ -106,7 +107,7 @@ function buySheet(sh) {
       el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' })));
     return out;
   }
-  const t = W.types[sh.t], cand = replaceable(g, P, t);
+  const t = W.types[sh.t], cand = replaceable(g, P, t, sh.from);
   // ersätta äldre plan (användaren 2026-12-19): förval ersätt och sälj, alla som typen kan ersätta
   if (!cand.length) sh.rep = 'no'; else if (!sh.rep) { sh.rep = 'sell'; sh.n = cand.length; }
   const repl = sh.rep !== 'no';
@@ -119,15 +120,15 @@ function buySheet(sh) {
     launchCard(t),
     cand.length ? el('h3', { class: 'sub-h', text: 'Ersätta äldre plan' }) : null,
     cand.length ? seg('brep', [['sell', 'Ersätt och sälj'], ['keep', 'Ersätt, behåll'], ['no', 'Bara köpa']], sh.rep) : null,
-    cand.length ? el('p', { class: 'muted', text: sh.rep === 'sell' ? 'De nya planen tar över de gamlas linjer när de levereras, och de gamla säljs direkt.' : sh.rep === 'keep' ? 'De nya planen tar över de gamlas linjer när de levereras. De gamla blir lediga under Flotta.' : 'Nya plan utan linje. De står lediga när de levereras.' }) : null,
+    cand.length ? el('p', { class: 'muted', text: sh.rep === 'sell' ? 'De nya planen tar över de gamlas linjer direkt, och de gamla säljs.' : sh.rep === 'keep' ? 'De nya planen tar över de gamlas linjer direkt. De gamla blir lediga under Flotta.' : 'Nya plan utan linje. De står lediga under Flotta.' }) : null,
     repl ? el('ul', { class: 'rows' }, cand.slice(0, sh.n).map((p) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' },
       el('b', { 'data-no-tr': p.r ? '' : null, text: where(p) }), el('small', { text: typeName(p.t) + ' · ' + ageOf(p) + ' år · skick ' + pct(p.cond) })))))) : null,
     el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', nOpts, String(sh.n)),
     repl ? el('p', { class: 'muted', text: 'Samma kabin som de gamla planen.' }) : el('h3', { class: 'sub-h', text: 'Kabin' }), repl ? null : seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
     repl ? null : el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : cab.W ? ' (PE = premium ekonomi)' : '') }),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], sh.pay),
-    sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Avtal', '8 år'), kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')) :
-    el('div', { class: 'est' }, kv('Pris', money(price)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
+    sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Avtal', '8 år')) :
+    el('div', { class: 'est' }, kv('Pris', money(price)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null),
     !credit && sh.pay !== 'cash' ? el('p', { class: 'pay-msg neg', text: 'Banken lånar inte ut och ingen leasar till er med kreditbetyg CCC. Bara kontant.' }) : null,
     payBox(P, sh.pay === 'lease' ? 0 : down, sh.pay === 'lease' ? leaseFee(t, sh.n, y) * sh.n : sh.pay === 'loan' ? Math.round((price - down) * (Math.max(-3, loanRate(g, P, 'plane') - inflation(y)) / 1200 + 1 / 180)) : 0),
     el('p', { class: 'muted', text: sh.pay === 'lease' ? 'Leasing: ingen skuld och inget värde i bolaget. Hyran går som en kostnad varje månad. Kan lämnas tillbaka i förtid mot tre månaders hyra.' : sh.pay === 'loan' ? 'Lån: planet blir ditt, men skulden och räntan tynger kassan i 15 år.' : 'Kontant: billigast i längden men tar mycket av kassan.' }),
@@ -147,7 +148,7 @@ function usedSheet(sh) {
     el('p', { class: 'muted', text: 'Kassa ' + money(P.cash) }),
     el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
 }
-// Ersättare: motsvarande plan som säljs nu. När det kommer tar det över linjen och det här planet blir ledigt.
+// Ersättare: motsvarande plan som säljs nu. Det tar över linjen direkt och det här planet blir ledigt (grenen med rep gäller bara gamla sparfiler med beställningar på väg).
 function replBox(g, P, p, sh) {
   const rep = P.fleet.find((x) => x.rep === p.id), y = yearOf(g.m), out = [el('h3', { class: 'sub-h', text: 'Ersättare' })];
   if (rep) {
@@ -161,7 +162,7 @@ function replBox(g, P, p, sh) {
   const pay = sh.rpay || 'loan', price = newPlanePrice(t), save = renewSaving(g, P, p, t, y);
   const credit = rating(g, P) !== 'CCC';
   out.push(el('div', { class: 'est' }, kv('Motsvarande plan nu', typeName(t.id)), kv('Platser', t.seats + ' (nu ' + (p.cab.E + (p.cab.W || 0) + (p.cab.B || 0) + (p.cab.F || 0)) + ')'),
-      save > 0 ? kv('Sparar ungefär', money(save) + '/mån', 'pos') : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
+      save > 0 ? kv('Sparar ungefär', money(save) + '/mån', 'pos') : null),
     seg('rpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], pay),
     el('div', { class: 'est' }, pay === 'lease' ? kv('Hyra', money(leaseFee(t, 1, y)) + '/mån') : kv('Pris', money(price)), pay === 'loan' ? kv('Från kassan nu', money(price * 0.2)) : null),
     !credit && pay !== 'cash' ? el('p', { class: 'pay-msg neg', text: 'Banken lånar inte ut och ingen leasar till er med kreditbetyg CCC. Bara kontant.' }) : null,
@@ -170,6 +171,40 @@ function replBox(g, P, p, sh) {
   return out;
 }
 // Byt in lediga plan: vad som ersätter vad och vad försäljningen ger.
+// Ersätt plan (användaren 2026-12-19): markera valfria plan (oavsett skick), välj en ersättare som klarar alla deras linjer, köp alla på en gång.
+const oldOrWorn = (g, p) => (g.m - p.built) / 12 >= 15 || p.cond < 0.7 || !typeAvail(W.types[p.t], yearOf(g.m));
+function mrepSheet(sh) {
+  const g = S.g, P = me(), y = yearOf(g.m), ps = replaceablePlanes(g, P).sort((a, b) => typeName(a.t).localeCompare(typeName(b.t)) || a.built - b.built);
+  sh.ids = sh.ids.filter((id) => ps.some((p) => p.id === id));
+  const on = new Set(sh.ids), ages = (p) => Math.round((g.m - p.built) / 12);
+  const where = (p) => { const r = P.routes.find((x) => x.id === p.r); return cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city); };
+  const sizes = [...new Set(ps.map((p) => W.types[p.t].size))], nOld = ps.filter((p) => oldOrWorn(g, p)).length;
+  const out = [el('h2', { class: 'sheet-title', text: 'Ersätt plan' }), el('p', { class: 'muted', text: 'Markera planen som ska bytas. Ersättaren måste klara alla deras linjer.' }),
+    el('div', { class: 'chips' }, nOld ? btn(`Gamla och slitna (${nOld})`, 'mall', { class: 'chip', 'data-k': 'old' }) : null,
+      sizes.map((z) => btn(`Alla ${SIZE[z]} (${ps.filter((p) => W.types[p.t].size === z).length})`, 'mall', { class: 'chip', 'data-k': z })),
+      on.size ? btn('Avmarkera', 'mall', { class: 'chip', 'data-k': 'none' }) : null),
+    el('ul', { class: 'rows' }, ps.map((p) => el('li', {}, el('button', { type: 'button', class: 'row pick' + (on.has(p.id) ? ' on' : ''), 'data-act': 'msel', 'data-id': p.id, 'aria-pressed': on.has(p.id) ? 'true' : 'false' },
+      el('span', { class: 'mk', 'aria-hidden': 'true', text: on.has(p.id) ? '✓' : '' }),
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: where(p) }),
+        el('small', { class: oldOrWorn(g, p) ? 'neg' : null }, el('span', { 'data-no-tr': '', text: typeName(p.t) }), el('span', { text: ' · ' + ages(p) + ' år · skick ' + pct(p.cond) })))))))];
+  if (!on.size) return [...out, el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+  const types = commonTypes(g, P, sh.ids);
+  if (!types.length) return [...out, el('p', { class: 'pay-msg neg', text: 'Inget plan som går att köpa klarar alla de här linjerna. Markera färre.' }), el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+  if (!types.some((t) => t.id === sh.t)) sh.t = types[0].id;
+  const t = W.types[sh.t], n = on.size, pay = sh.pay || 'loan', rs = sh.rs || 'sell', credit = rating(g, P) !== 'CCC';
+  const price = newPlanePrice(t) * n, down = pay === 'loan' ? price * 0.2 : pay === 'lease' ? 0 : price;
+  out.push(el('h3', { class: 'sub-h', text: `Ersättare för ${n} plan` }),
+    el('ul', { class: 'rows' }, types.slice(0, 4).map((x) => el('li', {}, el('button', { type: 'button', class: 'row pick' + (x.id === t.id ? ' on' : ''), 'data-act': 'mtype', 'data-id': x.id, 'aria-pressed': x.id === t.id ? 'true' : 'false' },
+      el('span', { class: 'mk', 'aria-hidden': 'true', text: x.id === t.id ? '✓' : '' }), planeIcon(x),
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(x.id) }), el('small', { text: x.seats + ' platser · ' + int(x.range) + ' km · ' + money(newPlanePrice(x)) })))))),
+    seg('mrs', [['sell', 'Sälj de gamla'], ['keep', 'Behåll de gamla']], rs),
+    el('h3', { class: 'sub-h', text: 'Betalning' }), seg('mpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], pay),
+    pay === 'lease' ? el('div', { class: 'est' }, kv('Hyra', money(leaseFee(t, 1, y) * n) + '/mån'), kv('Avtal', '8 år')) : el('div', { class: 'est' }, kv('Pris', money(price)), pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null),
+    !credit && pay !== 'cash' ? el('p', { class: 'pay-msg neg', text: 'Banken lånar inte ut och ingen leasar till er med kreditbetyg CCC. Bara kontant.' }) : null,
+    payBox(P, down, pay === 'lease' ? leaseFee(t, 1, y) * n : pay === 'loan' ? Math.round((price - down) * (Math.max(-3, loanRate(g, P, 'plane') - inflation(y)) / 1200 + 1 / 180)) : 0),
+    el('div', { class: 'dlg-actions' }, btn(`Köp ${n} ersättare`, 'mrepok', { class: 'btn primary' }), btn('Stäng', 'close', { class: 'btn' })));
+  return out;
+}
 function swapSheet() {
   const g = S.g, P = me(), sw = swapPlan(g, P), age = (p) => Math.max(0, Math.round((g.m - p.built) / 12));
   const sum = sw.reduce((t, x) => t + x.v - x.loan, 0);
@@ -209,7 +244,7 @@ function planeSheet(sh) {
   return out;
 }
 export const SHEETS = {
-  buy: buySheet, used: usedSheet, plane: planeSheet, swapq: swapSheet,
+  buy: buySheet, used: usedSheet, plane: planeSheet, swapq: swapSheet, mrep: mrepSheet,
   sellq: (sh) => { const p = me().fleet.find((x) => x.id === sh.id), lease = p && p.lease;
     return [el('h2', { text: lease ? 'Lämna tillbaka planet?' : 'Sälja planet?' }), el('p', { text: lease ? (lease.until > S.g.m ? 'Avtalet bryts i förtid: du betalar tre månaders hyra.' : 'Avtalet har gått ut.') : 'Planet säljs på begagnatmarknaden.' }), el('p', { text: 'Har det en linje får linjen färre turer.' }),
       !lease && p && planeLoanPayoff(me(), p.id) > 0 ? el('div', { class: 'est' }, kv('Lån på planet som löses', money(planeLoanPayoff(me(), p.id)), 'neg'), kv('Kvar till kassan', money(planeValue(p, W.types[p.t], S.g.m) * 0.95 - planeLoanPayoff(me(), p.id)))) : null,
@@ -226,13 +261,33 @@ export const ACTS = {
   replok: (t, c) => {
     const res = orderReplacement(S.g, me(), S.sheet.id, S.sheet.rpay || 'loan');
     if (typeof res === 'string') { c.toast(fail[res] || 'Det gick inte'); return; }
-    c.persist(); c.render(); c.toast('Ersättaren är beställd – kommer om ' + (res.del - S.g.m) + ' mån');
+    c.persist(); c.render(); c.toast('Ersättaren har tagit över');
   },
   buyout: (t, c) => { const res = buyoutLease(S.g, me(), t.dataset.id, t.dataset.pay); if (res) { c.toast(fail[res] || 'Det gick inte'); return; } c.persist(); c.render(); c.toast('Planet är ert nu'); },
   buynew: (t, c) => { S.sheet = { kind: 'buy' }; c.render(); },
   buyused: (t, c) => { S.sheet = { kind: 'used' }; c.render(); },
   plane: (t, c) => { S.sheet = { kind: 'plane', id: t.dataset.id }; c.render(); },
-  pickt: (t, c) => { S.sheet.t = t.dataset.id || null; S.sheet.n = 1; S.sheet.rep = null; c.render(); document.querySelector('#sheet .sheet-body')?.scrollTo(0, 0); },
+  frepl: (t, c) => {   // ersätt plan av typen: förmarkera de gamla och slitna, annars alla på linje
+    const g = S.g, all = replaceablePlanes(g, me()).filter((p) => p.t === t.dataset.id), old = all.filter((p) => oldOrWorn(g, p));
+    S.sheet = { kind: 'mrep', ids: (old.length ? old : all).map((p) => p.id) }; c.render();
+  },
+  mrep: (t, c) => { S.sheet = { kind: 'mrep', ids: [] }; c.render(); },
+  msel: (t, c) => { const sh = S.sheet, id = t.dataset.id, i = sh.ids.indexOf(id); if (i < 0) sh.ids.push(id); else sh.ids.splice(i, 1); sh.t = null; c.render(); },
+  mall: (t, c) => {   // snabbval: alla av en storlek, alla gamla och slitna, eller ingen
+    const sh = S.sheet, g = S.g, k = t.dataset.k, ps = replaceablePlanes(g, me());
+    const add = k === 'none' ? [] : ps.filter((p) => (k === 'old' ? oldOrWorn(g, p) : W.types[p.t].size === k)).map((p) => p.id);
+    sh.ids = k === 'none' ? [] : [...new Set([...sh.ids, ...add])]; sh.t = null; c.render();
+  },
+  mtype: (t, c) => { S.sheet.t = t.dataset.id; c.render(); },
+  seg_mrs: (t, c) => { S.sheet.rs = t.dataset.v; c.render(); },
+  seg_mpay: (t, c) => { S.sheet.pay = t.dataset.v; c.render(); },
+  mrepok: (t, c) => {
+    const sh = S.sheet, ty = W.types[sh.t], res = replaceMany(S.g, me(), sh.ids, ty, sh.pay || 'loan', (sh.rs || 'sell') === 'sell');
+    if (!Array.isArray(res)) { c.toast(fail[res] || 'Det gick inte'); return; }
+    S.sheet = null; c.persist(); c.render();
+    c.toast(`${res.length} nya plan har tagit över linjerna` + ((sh.rs || 'sell') === 'sell' ? ', de gamla är sålda' : ''));
+  },
+  pickt: (t, c) => { S.sheet.t = t.dataset.id || null; S.sheet.n = 1; S.sheet.rep = null; S.sheet.from = null; c.render(); document.querySelector('#sheet .sheet-body')?.scrollTo(0, 0); },
   seg_bn: (t, c) => { S.sheet.n = +t.dataset.v; c.render(); },
   seg_brep: (t, c) => { S.sheet.rep = t.dataset.v; if (t.dataset.v === 'no') S.sheet.n = 1; c.render(); },
   seg_bcab: (t, c) => { S.sheet.preset = t.dataset.v; c.render(); },
@@ -240,10 +295,10 @@ export const ACTS = {
   seg_upay: (t, c) => { S.sheet.pay = t.dataset.v; c.render(); },
   buyok: (t, c) => {
     const sh = S.sheet, repl = sh.rep && sh.rep !== 'no';
-    const res = repl ? orderReplacements(S.g, me(), W.types[sh.t], sh.n, sh.pay, sh.rep === 'sell') : buyNew(S.g, me(), W.types[sh.t], sh.n, sh.preset, sh.pay);
+    const res = repl ? orderReplacements(S.g, me(), W.types[sh.t], sh.n, sh.pay, sh.rep === 'sell', sh.from) : buyNew(S.g, me(), W.types[sh.t], sh.n, sh.preset, sh.pay);
     if (!Array.isArray(res)) { c.toast(fail[res] || 'Det gick inte'); return; }
     S.sheet = null; c.persist(); c.render();
-    c.toast(repl ? `${res.length} ersättare beställda – kommer om ${res[0].del - S.g.m} mån` + (sh.rep === 'sell' ? ', de gamla säljs då' : '') : 'Beställt – levereras om ' + (res[0].del - S.g.m) + ' mån');
+    c.toast(repl ? `${res.length} nya plan har tagit över linjerna` + (sh.rep === 'sell' ? ', de gamla är sålda' : '') : res.length > 1 ? `${res.length} nya plan står lediga under Flotta` : 'Det nya planet står ledigt under Flotta');
   },
   buyu: (t, c) => {
     const res = buyUsed(S.g, me(), t.dataset.id, S.sheet.pay);

@@ -136,7 +136,7 @@ function ideasSheet(sh) {
     const why = x.use ? '' : down > P.cash ? 'Kassan räcker inte. Välj ett annat sätt att betala.' : sh.pay !== 'cash' && rating(g, P) === 'CCC' ? 'Kreditbetyget (CCC) räcker inte för lån eller leasing. Betala kontant eller förbättra resultatet först.' : '';
     return el('li', { class: 'cand' },
       el('div', { class: 'cand-head' }, el('b', { 'data-no-tr': '', text: cityName(A.city) + ' – ' + cityName(B.city) }), el('span', { class: 'muted', text: d + ' km' })),
-      el('small', {}, el('span', { 'data-no-tr': '', text: x.n + ' × ' + typeName(x.t) }), el('span', { text: x.use ? ' · ' + x.freq + ' turer/vecka · lediga plan, flyger direkt' : ' · ' + x.freq + ' turer/vecka · leverans om ' + x.del + ' mån' })),
+      el('small', {}, el('span', { 'data-no-tr': '', text: x.n + ' × ' + typeName(x.t) }), el('span', { text: x.use ? ' · ' + x.freq + ' turer/vecka · lediga plan, flyger direkt' : ' · ' + x.freq + ' turer/vecka' })),
       el('div', { class: 'est' }, kv('Beläggning ungefär', x.load + ' %'), kv('Resultat per månad', money(x.profit, { sign: true }), x.profit < 0 ? 'neg' : 'pos'),
         x.use ? kv('Plan', 'Era lediga') : sh.pay === 'lease' ? kv('Leasing per månad', money(x.lease)) : kv(sh.pay === 'cash' ? 'Kontant nu' : 'Kontantinsats', money(down), down > P.cash ? 'neg' : ''),
         lc && sh.hire === 'on' ? kv('Linjechef', lc.n + ' · ' + stars(lc.sk) + ' · ' + money(lc.sal) + '/mån') : null,
@@ -178,7 +178,7 @@ export const ACTS = {
     const r = launchIdea(S.g, P, h, x, sh.pay, sh.hire === 'on');
     if (typeof r === 'string') { c.toast(r === 'cash' ? 'Kassan räcker inte' : r === 'credit' ? 'Kreditbetyget räcker inte' : r === 'busy' ? 'Planet används redan' : 'Det gick inte'); return; }
     if (S.sheet2) S.sheet2 = null; else S.sheet = null;
-    c.persist(); c.render(); c.toast(x.use ? 'Linjen är öppnad med era lediga plan' : 'Linjen är öppnad. Planen kommer om ' + x.del + ' mån');
+    c.persist(); c.render(); c.toast(x.use ? 'Linjen är öppnad med era lediga plan' : 'Linjen är öppnad med nya plan');
   },
   seg_psub: (t, c) => { S.psub = t.dataset.v; c.render(); window.scrollTo(0, 0); },
   lord: (t, c) => { const o = lineOrder(S.g, me(), t.dataset.id); c.persist(); c.render(); c.toast(!o.n ? 'Linjechefen ser inget att ändra just nu' : o.ask ? 'Förslag att godkänna: ' + o.n : 'Ändringar gjorda: ' + o.n); },

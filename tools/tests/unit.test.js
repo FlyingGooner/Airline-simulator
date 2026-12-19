@@ -66,10 +66,8 @@ T.test('köp, linje och försäljning', () => {
   const cash = P.cash + 1e9; P.cash = cash;
   const n0 = P.fleet.length, out = S.buyNew(g, P, t, 1, 'std', 'cash');
   T.ok(Array.isArray(out) && P.fleet.length === n0 + 1, 'beställt');
-  T.ok(P.cash < cash && out[0].del > g.m && out[0].del - g.m <= 12, 'betalt, levereras inom ett år');
+  T.ok(P.cash < cash && !(out[0].del > g.m) && S.flying(g, P, out[0]), 'betalt och levererat direkt');
   T.ok(S.routeCandidates(g, P, P.home, 5).length > 0, 'kandidater');
-  T.eq(S.sellPlane(g, P, out[0].id), 0, 'ej levererat plan kan inte säljas');
-  g.m = out[0].del;
   T.ok(S.sellPlane(g, P, out[0].id) > 0 && P.fleet.length === n0, 'sålt');
 });
 T.test('sparformat: pack + validate behåller spelet och tål skräp', () => {
@@ -321,8 +319,6 @@ T.test('inget kryphål: köpa plan på lån och sälja direkt löser lånet', ()
   const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
   const ps = S.buyNew(g, P, t, 2, 'std', 'loan');
   const l = P.loans.find((x) => x.pl && x.pl.includes(ps[0].id)), bal = l.bal;
-  T.eq(S.sellPlane(g, P, ps[0].id), 0, 'kan inte säljas före leverans');
-  g.m = ps[0].del;
   const c1 = P.cash; S.sellPlane(g, P, ps[0].id);
   T.ok(Math.abs(l.bal - bal / 2) < 2 && l.pl.length === 1, 'halva lånet löst');
   T.ok(P.cash - c1 < S.planeValue(ps[1], t, g.m) * 0.95 - bal / 2 + 2, 'pengarna gick till lånet');
@@ -629,7 +625,7 @@ T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   P.loans = [{ bal: 5e8, rate: 8, left: 100, kind: 'bank' }];
   T.ok(S.rating(g, P) === 'CCC' || S.rating(g, P) === 'B', 'efter ett år med förluster och stor skuld: ' + S.rating(g, P));
 });
-T.test('ersättare: motsvarande plan beställs, tar över linjen, det gamla blir ledigt och du får besked; sparas', () => {
+T.test('ersättare: motsvarande plan beställs, tar över linjen direkt, det gamla blir ledigt; sparas', () => {
   const g = game(1995, 23), P = g.al.P;
   S.stepMonth(g);
   const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
@@ -641,14 +637,9 @@ T.test('ersättare: motsvarande plan beställs, tar över linjen, det gamla blir
   const rt = S.replacementType(g, P, old);
   T.ok(rt && rt.id === S.successor(g, t, 1995).id, 'motsvarande plan som säljs nu');
   const nw = S.orderReplacement(g, P, old.id, 'cash');
-  T.ok(nw && nw.rep === old.id && nw.for === r.id && nw.t === rt.id, 'beställd');
-  T.eq(S.orderReplacement(g, P, old.id, 'cash'), 'gone', 'bara en ersättare per plan');
-  const v = ST.validate(JSON.parse(ST.pack(g)));
-  T.ok(v.al.P.fleet.find((p) => p.id === nw.id).rep === old.id, 'sparas');
-  let ev = null;
-  for (let i = 0; i < 30 && !ev; i++) { S.stepMonth(g); g.pending = []; ev = (g.events || []).find((e) => e.kind === 'replaced'); }
-  T.ok(ev && ev.pl === old.id && ev.a, 'besked om bytet');
-  T.ok(nw.r === r.id && P.routes.some((x) => x.id === r.id), 'nya planet på linjen');
+  T.ok(nw && nw.t === rt.id && !nw.rep && !nw.for, 'köpt och levererat direkt');
+  T.ok(nw.r === r.id && P.routes.some((x) => x.id === r.id), 'nya planet på linjen direkt');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).al.P.fleet.find((p) => p.id === nw.id).r === r.id, 'sparas');
   T.ok(P.fleet.includes(old) && !old.r, 'gamla planet ledigt, inte sålt');
   for (let i = 0; i < 6; i++) { S.stepMonth(g); g.pending = []; }
   T.ok(P.fleet.includes(old), 'ingen chef säljer det');
@@ -704,13 +695,9 @@ T.test('chefen ber om ett plan till: ja beställer samma typ, inredning och beta
   for (let i = 0; i < 20 && !a; i++) { r.st = { ...(r.st || {}), load: 0.97, profit: 3e5, rev: 1e6, seats: 1000, m: g.m }; g.advice = []; S.advise(g, P, 1995); a = g.advice.find((x) => x.kind === 'more'); }
   T.ok(a && a.r === r.id && a.by === lc.id, 'linjechefen ber om ett plan till');
   T.ok(S.applyAdvice(g, a.id), 'beställt');
-  const nw = P.fleet.find((p) => p.for === r.id);
-  T.ok(nw && nw.t === t.id && nw.preset === 'prem' && nw.lease, 'samma typ, inredning och leasing');
-  g.advice = []; for (let i = 0; i < 5; i++) { r.st.load = 0.97; S.advise(g, P, 1995); }
-  T.ok(!g.advice.some((x) => x.kind === 'more'), 'ingen ny begäran medan planet är på väg');
-  let ev = null;
-  for (let i = 0; i < 30 && !ev; i++) { S.stepMonth(g); g.pending = []; ev = (g.events || []).find((e) => e.kind === 'added'); }
-  T.ok(ev && nw.r === r.id, 'insatt på linjen när det kom');
+  const nw = P.fleet.filter((p) => p.r === r.id).slice(-1)[0];
+  T.ok(nw && nw.t === t.id && nw.preset === 'prem' && nw.lease && !nw.for, 'samma typ, inredning och leasing, insatt direkt');
+  S.stepMonth(g); g.pending = [];
   r.st = { ...r.st, load: 0.97, profit: 3e5, rev: 1e6, m: g.m }; r.freq = S.routeMaxFreq(g, P, r); g.advice = [];
   let b = null; for (let i = 0; i < 20 && !b; i++) { S.advise(g, P, 1995); b = g.advice.find((x) => x.kind === 'more'); }
   T.ok(b, 'frågar igen när linjen är full');
@@ -820,7 +807,7 @@ T.test('dotterbolag: vd, tre driftsätt, utdelning efter driftsätt, sparas och 
   T.ok(div('cash') < div('grow'), 'Ta ut vinst tömmer dotterbolagets kassa mer än Växa');
   T.ok(S.mergeSub(g, t.id) && t.dead, 'slås ihop senare');
 });
-T.test('köp nytt plan: ersätt äldre plan på deras linjer och sälj de gamla när de nya kommer', () => {
+T.test('köp nytt plan: ersätt äldre plan på deras linjer och sälj de gamla direkt', () => {
   const g = game(1995, 27), P = g.al.P;
   S.stepMonth(g);
   const old = Object.values(W.types).find((x) => x.size === 'jet' && x.to < 1995 && x.to > 1980);
@@ -833,9 +820,22 @@ T.test('köp nytt plan: ersätt äldre plan på deras linjer och sälj de gamla 
   P.cash = 1e10;
   const res = S.orderReplacements(g, P, t, rs.length, 'cash', true);
   T.eq(res.length, rs.length, 'ersättare beställda'); T.eq(S.replaceable(g, P, t).length, 0, 'inga kvar att ersätta');
-  T.ok(ST.validate(JSON.parse(ST.pack(g))).al.P.fleet.filter((p) => p.rs).length === rs.length, 'sälj-valet sparas');
-  for (let i = 0; i < 40 && P.fleet.some((p) => p.del > g.m); i++) { S.stepMonth(g); g.pending = []; }
-  S.stepMonth(g); g.pending = [];
   T.ok(olds.every((id) => !P.fleet.some((p) => p.id === id)), 'de gamla är sålda');
   T.ok(rs.every((r) => P.fleet.some((p) => p.r === r.id && p.t === t.id)), 'de nya flyger linjerna');
+});
+T.test('ersätt markerade plan: en typ som klarar alla linjer, oavsett skick, alla på en gång', () => {
+  const g = game(1995, 27), P = g.al.P;
+  S.stepMonth(g);
+  const dests = [...new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.a === P.home || r.b === P.home).map((r) => (r.a === P.home ? r.b : r.a)))];
+  const t0 = W.typeList.find((x) => S.typeAvail(x, 1995) && x.size === 'jet'), rs = [];
+  for (const b of dests) { if (rs.length >= 3) break; if (!S.canFly(t0, W.airports[P.home], W.airports[b], 1995)) continue; rs.push(S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t0, g.m - 12, 'std', { built: g.m - 12 }).id], 2, S.suggestPrices(P.home, b, 1995))); }
+  const ids = rs.map((r) => r.planes[0]);
+  T.eq(S.replaceablePlanes(g, P).length, rs.length, 'nya plan kan också markeras');
+  const ts = S.commonTypes(g, P, ids);
+  T.ok(ts.length && ts.every((t) => rs.every((r) => S.canFly(t, W.airports[r.a], W.airports[r.b], 1995))), 'typerna klarar alla linjerna');
+  P.cash = 1e10; const n0 = P.fleet.length;
+  const res = S.replaceMany(g, P, ids, ts[0], 'cash', true);
+  T.eq(res.length, rs.length, 'alla köpta');
+  T.ok(P.fleet.length === n0 && ids.every((id) => !P.fleet.some((p) => p.id === id)), 'de gamla sålda');
+  T.ok(rs.every((r) => P.fleet.some((p) => p.r === r.id && p.t === ts[0].id)), 'de nya flyger linjerna direkt');
 });

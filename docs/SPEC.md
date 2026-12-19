@@ -48,12 +48,11 @@ Airline buddy får inte efterlikna Airline Tycoon, Airline Manager, Airlines, Ae
 ## Tid och tempo
 **En tur är en månad.**
 
-- Du fattar dina beslut (köp plan, öppna linjer, sätt priser, ta lån) och trycker **Spela månad**. Månaden räknas fram, och du får **månadsrapporten**: passagerare, intäkter, kostnader, resultat och marknadsandel per linje, jämfört med förra månaden. Sedan väntar spelet på dig.
+- Du fattar dina beslut (köp plan, öppna linjer, sätt priser, ta lån) och trycker **Nästa månad**. Månaden räknas fram, och du får **månadsrapporten**: passagerare, intäkter, kostnader, resultat och marknadsandel per linje, jämfört med förra månaden. Sedan väntar spelet på dig.
 - Det gör att du ser utfallet av varje beslut direkt: köper du ett plan och öppnar en linje syns resultatet redan nästa rapport.
 - Under månaden rör sig planen på kartan och kassan räknas upp. Det tar ett par sekunder och går att hoppa över.
 - **Kvartal och år** sammanfattas också: kvartalsrapport med trender och årsbokslut med bolagsvärde, rykte och marknadsandelar mot konkurrenterna.
-- **Spola fram:** bredvid **Spela månad** finns ett val för hur långt man vill spela: 1, 2 eller 3 månader (högst ett kvartal i taget, så att man hinner ta ställning till det som händer). Månaderna räknas fram i följd, med en snabb animation av kassan och datumet (kan hoppas över). Efteråt kommer en samlad rapport för hela perioden, med månadsrapporterna kvar att bläddra i.
-- **Vad som stoppar framspolningen** väljer du under Inställningar: viktiga händelser (förval: oljekris, olycka, strejk, konkurs hos konkurrent, bud på ditt bolag), plan som levereras, kassa under en gräns, linje som gått med förlust i 3 månader, eller ingenting. Automatiken (se Balans) sköter priser och förnyelse under tiden om den är påslagen.
+- **En månad i taget** (användaren 2026-12-19): ingen framspolning. Nya plan levereras direkt, så det finns inget att vänta in; varje tryck på **Nästa månad** räknar fram en månad och visar rapporten.
 - **Viktiga händelser** (oljekris, konkurs hos konkurrent, bud på ditt bolag, plan som levereras) visas som en ruta i rapporten eller stoppar flermånadsspel.
 - Månader ger också säsonger: sommartrafik till Medelhavet, vintertrafik till Alperna och Karibien.
 - **Spelets längd:** högst 1960–2040, alltså 960 månader. Spelet slutar i december 2040 med ett slutbokslut och poäng (bolagets värde). Efter 2025 är plantyper, efterfrågan, bränsle och räntor egna framtidsantaganden (lugn tillväxt, några nya snålare plantyper som presenteras i förväg).
@@ -123,7 +122,7 @@ Startåret avgör plantyper, konkurrenternas storlek och reglerna. Stiliserat ef
 - **Utseende:** varje plantyp ritas som en enkel SVG-silhuett i koden, uppifrån och från sidan, utan bildfiler. Silhuetten byggs av typens egenskaper: storlek, propeller eller jet, antal motorer (2, 3 eller 4), motorer under vingarna eller bak, smal eller bred kropp, en eller två våningar. Planen målas i bolagets färger och mönster (se Bolagets identitet), så att din flotta ser ut som ditt bolag.
 - Storleksklasser: litet propellerplan (20–50 platser), turboprop (40–80), regionaljet (50–100), kort jet (100–180), mellanjet (180–250), widebody (250–450), jumbo (400–550).
 - **Åldrande:** skicket sjunker med åren och flygtiden. Lågt skick ger högre underhåll, fler förseningar och sämre rykte. Gamla typer drar mer bränsle, så när bränslet blir dyrt lönar det sig att förnya.
-- **Skaffa plan:** köpa nytt (leveranstid högst ett år för plantyper som redan tillverkas, se Byta ut ett plan), köpa begagnat (direkt, sämre skick) eller leasa (låg startkostnad, löpande avgift).
+- **Skaffa plan:** köpa nytt (levereras direkt, se Byta ut ett plan), köpa begagnat (direkt, sämre skick) eller leasa (låg startkostnad, löpande avgift).
 - **Sälja:** till begagnatmarknaden. Priset beror på typ, ålder och skick.
 
 ### Klasser och kabin
@@ -182,7 +181,7 @@ Plan blir sämre med åren, och nya typer blir bättre. Att byta i rätt tid är
 
 ### Byta ut ett plan
 1. **Beställ** ett nytt plan (eller köp begagnat, eller leasa).
-   - **Plantyper som tillverkas:** leverans inom **högst ett år**, oftast 3–9 månader beroende på hur många som står i kö.
+   - **Plantyper som tillverkas:** nya plan, köpta eller leasade, levereras **direkt** (användaren 2026-12-19: väntetiden gjorde spelet krångligare utan att tillföra något). En ersättare tar över linjen samma månad.
    - **Presenterade plantyper:** nya modeller presenteras **2–4 år innan** första leveransen. De syns i Skaffa plan med *Kommer år XXXX* och värden som kan ändras lite fram till leveransen. Man kan förbeställa dem, och de första kunderna får rabatt och levereras först. Ingen leverans sker före första leveransåret.
 2. **Välj vilket plan det ersätter.** När det nya levereras tar det automatiskt över det gamlas linjer och tider.
 3. **Det gamla** säljs på begagnatmarknaden, lämnas tillbaka (om det är leasat), flyttas till en annan linje eller skrotas. Du väljer vid beställningen eller när det levereras.
@@ -470,7 +469,7 @@ Målet: konkurrenterna ska vara svåra att slå på deras hemmaplan, svara när 
 2. **De räknar ut lönsamhet, som du.** Varje månad går varje bolag igenom sina alternativ och väljer de bästa:
    - *Nya linjer:* uppskattar passagerare, intäkt och kostnad för kandidatlinjer från sina baser, med samma beräkning som spelaren får i "Öppna linje".
    - *Befintliga linjer:* höjer eller sänker pris och turtäthet mot målet för beläggning och vinst, och lägger ned linjer som gått med förlust länge.
-   - *Flotta:* jämför vad planen kostar att flyga mot nyare typer, förbeställer nya modeller när de presenteras och beställer i tid med hänsyn till leveranstiden.
+   - *Flotta:* jämför vad planen kostar att flyga mot nyare typer, förbeställer nya modeller när de presenteras.
    - *Ekonomi:* tar lån för att växa när räntan är låg, sparar när det går dåligt.
 3. **De försvarar sig.** När du öppnar en linje på deras marknad räknar de ut vad de förlorar och svarar: matchar priset, ökar turtätheten, sätter in ett nyare plan eller, om linjen inte är värd det, drar sig ur. Hemmabasen och de största linjerna försvaras hårdast.
 4. **De angriper.** Har du en lönsam linje där få flyger kommer de efter några kvartal. Går ditt bolag dåligt blir de mer aggressiva, och ett starkt bolag kan till och med lägga bud på dig (se Uppköp).
@@ -647,7 +646,7 @@ Kända genvägar i spel av den här sorten, och vad som stoppar dem:
 - **Orimligt många turer:** varje plan har ett tak för timmar per dygn (ca 8–10 h på 60-talet, 11–14 h idag) och vändtid på marken. Antalet turer per vecka räknas fram av sträckans längd, så ett plan kan inte flyga fler turer än det hinner. Turtäthet ger avtagande nytta: 30 turer i veckan lockar inte dubbelt så många som 15.
 - **Monopolpriser:** priskänsligheten gör att för höga priser minskar resandet. Före avregleringen gäller prisband.
 - **Billiga begagnade plan i mängd:** begagnatmarknaden har begränsat utbud per typ (planen som andra bolag säljer), och priset stiger när många vill köpa.
-- **Jättebeställningar:** varje tillverkare bygger bara ett visst antal plan per typ och månad, och alla bolag står i samma kö. Leveranstiden blir ändå högst ett år för typer som redan tillverkas: blir kön längre höjer tillverkaren takten. Stora beställningar levereras därför i omgångar under året.
+- **Jättebeställningar:** varje tillverkare bygger bara ett visst antal plan per typ och månad, och alla bolag står i samma kö. (Ersatt 2026-12-19: nya plan levereras direkt, ingen kö.)
 - **Bytesresor överallt:** väntetiden på navet beror på turtätheten på båda sträckorna. Glesa linjer ger långa väntetider och lockar få bytesresenärer. Ett navs kostnad växer med antalet bytesresenärer.
 - **Snåla på allt:** minimalt underhåll och minimal personal ska i genomsnitt ge sämre resultat över 10 år än normal nivå (testbolaget *snål*), genom fel, strejker, flygförbud, sämre rykte och olyckor.
 - **Låna till allt:** lånetaket och kreditbetyget stoppar det. Negativ realränta på 70-talet gör det lönsamt att låna, som i verkligheten, men oljekrisen samtidigt gör det farligt.

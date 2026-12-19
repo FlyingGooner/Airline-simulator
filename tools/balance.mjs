@@ -37,8 +37,9 @@ function priceAndFreq(y) {
     const ps = P.fleet.filter((p) => p.r === r.id && flying(p));
     if (ps.length > 1 && maxF - r.freq > S.maxTrips(S.distKm(A, B), W.types[ps[0].t], y) * 1.5) { const q = ps[ps.length - 1]; q.r = null; r.planes = r.planes.filter((x) => x !== q.id); }
     if (pending) continue;
-    if (r.st.load > 0.86 && r.freq < maxF) r.freq++;
-    else if (r.st.load < 0.5 && r.freq > 1) r.freq--;
+    // turtäthet: som spelaren med Administrationens analys (bestFreq), högst två steg i månaden
+    const bf = S.bestFreq(g, P, r);
+    if (bf > r.freq) r.freq = Math.min(bf, r.freq + 2); else if (bf < r.freq) r.freq = Math.max(bf, r.freq - 2);
     if (r.freq > maxF) r.freq = Math.max(1, maxF);
     if (r.st.load > 0.86 && r.freq >= maxF && r.st.profit > 0) growRoute(r, y);
     if (r.loss >= 6 && r.st.load < 0.6 && P.routes.length > 1) S.closeRoute(g, P, r.id);
@@ -54,7 +55,7 @@ function buy(t, y, renewal = false) {
   const leaseOk = leaseNow * 12 < yrRev * 0.25 && !['CCC'].includes(S.rating(g, P)) && P.cash > reserve() && leased < P.fleet.length * 0.5 && (P.hist.slice(-12).reduce((s2, h) => s2 + h.profit, 0) > 0);
   if (yrRev > 0 && debt > yrRev * (renewal ? 0.9 : 0.7)) return leaseOk ? S.buyNew(g, P, t, 1, 'std', 'lease') : null;
   // för stort plan för bolaget (mer än halva årsintäkten): avstå
-  if (yrRev > 0 && S.newPlanePrice(t, 1) > yrRev * 0.5) return null;
+  if (yrRev > 0 && S.newPlanePrice(t, 1) > yrRev * (renewal ? 3 : 1.5)) return null;
   const okCredit = !['CCC', 'B'].includes(S.rating(g, P));
   const price = S.newPlanePrice(t, 1);
   // förnyelse: låna handpenningen i banken om kreditbetyget är bra (som en människa skulle göra)
@@ -71,34 +72,45 @@ function growRoute(r, y) {
   const res = buy(t, y);
   if (Array.isArray(res)) { res[0].r = r.id; r.planes.push(res[0].id); }
 }
-// Bästa nya linje från något av naven för ett visst plan (eller alla).
-function bestCandidate(plane) {
+// Bästa nya linje från något av naven för ett visst plan (eller alla): som en klok spelare räknar boten på
+// uppskattad vinst (routeEstimate, samma som Ny linje i appen) och öppnar bara linjer som väntas gå med vinst.
+function bestCandidate(plane, need = 0) {
   let best = null;
+  const y = S.yearOf(g.m);
   for (const h of S.hubsOf(P)) {
     for (const c of S.routeCandidates(g, P, h, 10)) {
-      const A = W.airports[h], B = W.airports[c.ap];
-      if (plane && !S.canFly(W.types[plane.t], A, B, S.yearOf(g.m))) continue;
-      if (!best || c.gap > best.c.gap) best = { h, c };
+      const A = W.airports[h], B = W.airports[c.ap], d = S.distKm(A, B);
+      if (plane && !S.canFly(W.types[plane.t], A, B, y)) continue;
+      const t = plane ? W.types[plane.t] : S.bestType(d, A, B, y, Math.min(300, c.gap / 30));
+      if (!t) continue;
+      const pr = S.suggestPrices(h, c.ap, y);
+      let e = null;
+      for (let f = 1; f <= Math.min(S.maxTrips(d, t, y), 21); f++) { const x = S.routeEstimate(g, P, h, c.ap, t.id, 'std', f, pr); if (x && (!e || x.profit > e.profit)) e = { ...x, freq: f }; }
+      if (!e || (need != null && e.profit <= e.rev * need)) continue;
+      if (!best || e.profit > best.e.profit) best = { h, c, e, t };
     }
   }
   return best;
 }
+const yearProfit = () => P.hist.slice(-12).reduce((s2, h) => s2 + (h.profit || 0), 0);
 function openFor(p, y) {
-  const b = bestCandidate(p);
-  if (!b || b.c.gap < 80) return false;
+  const b = bestCandidate(p, null);   // planet finns redan: bästa linjen även om den först går med förlust
+  if (!b) return false;
   const A = W.airports[b.h], B = W.airports[b.c.ap], d = S.distKm(A, B), t = W.types[p.t];
-  const freq = Math.max(1, Math.min(S.maxTrips(d, t, y), Math.round(b.c.gap / 4.345 / 2 / S.seatsOf(p.cab) / 0.75)));
+  const freq = b.e.freq;
   S.addRoute(g, P, b.h, b.c.ap, [p.id], freq, S.suggestPrices(b.h, b.c.ap, y));
   return true;
 }
 function expand(y) {
+  if (P.hist.length >= 12 && yearProfit() <= 0) return;   // bygg inte ut när förra året gick med förlust
+  // försiktig: buffert på tre gånger reserven och skuld under halva årsintäkten innan nya plan köps
+  const debt0 = P.loans.reduce((s2, l) => s2 + l.bal, 0), rev0 = P.hist.slice(-12).reduce((s2, h) => s2 + h.rev, 0);
+  if (P.cash < reserve() * 3 || (rev0 > 0 && debt0 > rev0 * 0.5)) return;
   const n = 1 + Math.floor(P.fleet.length / 12);
   for (let i = 0; i < n; i++) {
     const b = bestCandidate(null);
-    if (!b || b.c.gap < 150) return;
-    const A = W.airports[b.h], B = W.airports[b.c.ap];
-    const t = S.bestType(S.distKm(A, B), A, B, y, Math.min(300, b.c.gap / 30));
-    if (!t) return;
+    if (!b) return;
+    const t = b.t;
     const res = buy(t, y);
     if (!Array.isArray(res)) return;
   }

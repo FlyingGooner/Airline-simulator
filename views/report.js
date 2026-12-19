@@ -4,19 +4,16 @@ import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spa
 import { newsText, adviceList, propsList, whatText, MS_NAME } from './company.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, placeOf } from './staff.js';
-import { saveSettings } from '../store.js';
 import { fleetValue, predecessor, fuelPerSeat, companyValue } from '../sim.js';
 // Dotterbolagens värde räknas in i slutbokslutet.
 const subsValue = (g) => Object.values(g.al).filter((a) => !a.dead && a.owner === g.me).reduce((s, a) => s + companyValue(g, a), 0);
 
-const FF = [[1, '1 mån'], [2, '2 mån'], [3, '3 mån']];   // högst ett kvartal i taget (användaren 2026-12-19)
-// Knappraden ovanför menyn: datum, kassa, hur långt och Spela.
+// Knappraden ovanför menyn: datum, kassa och Nästa månad. En månad i taget (användaren 2026-12-19: planen kommer direkt).
 export function playbar() {
   const g = S.g, P = me();
   if (g.over) return [el('span', { class: 'play-date', text: g.over.why === 'end' ? 'Spelet är slut' : g.over.why === 'sold' ? 'Bolaget är sålt' : 'Konkurs' }), btn('Till start', 'quitbar', { class: 'btn primary play' })];
   return [el('div', { class: 'play-info' }, el('span', { class: 'play-date', text: monthName(g.m) }), el('b', { class: 'play-cash ' + (P.cash < 0 ? 'neg' : ''), text: money(P.cash) })),
-    el('select', { class: 'ff', 'data-on': 'ff', 'aria-label': 'Hur långt' }, FF.map(([n, l]) => el('option', { value: n, selected: n === S.set.ff ? true : null, text: l }))),
-    btn('Spela', 'play', { class: 'btn primary play' })];
+    btn('Nästa månad', 'play', { class: 'btn primary play' })];
 }
 export function render() {
   const r = S.report, g = S.g, P = me(), reps = r.reps.filter(Boolean);
@@ -106,7 +103,6 @@ function eventText(e) {
   if (e.kind === 'succ') return e.n + ' efterträder ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef');
   if (e.kind === 'poached') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' gick till en konkurrent (lönen låg under marknaden)';
   if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';
-  if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';
   if (e.kind === 'loss') return 'Linjen ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' har gått med förlust i tre månader';
   if (e.kind === 'auto') return { cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning' }[e.d] + ' · ' + { A: 'generöst', B: 'efter reglerna', C: 'billigast' }[e.k] + ' · ' + money(e.cost);
@@ -114,7 +110,6 @@ function eventText(e) {
 }
 export const ACTS = {
   repcost: (t, c) => { S.repCost = !S.repCost; c.render(); },
-  play: (t, c) => c.play(S.set.ff || 1),
-  ff: (t) => { S.set.ff = +t.value; saveSettings(S.set); },
+  play: (t, c) => c.play(1),
   quitbar: (t, c) => c.quit(),
 };

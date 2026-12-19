@@ -197,7 +197,7 @@ const MAINT_MULT = [0.72, 0.86, 1, 1.12, 1.28], STAFF_MULT = [0.78, 0.9, 1, 1.1,
 const MARKETING_SHARE = [0, 0.006, 0.015, 0.028, 0.045];
 // Kostnadsnivå för personal, underhåll och administration: etablerade bolag har tyngre avtal och organisation än ett nytt bolag;
 // spelarens nivå följer svårighetsgraden. Sätts från spelet i stepMonth (COST.diff).
-const AI_COST = 1.15, DIFF_COST = { easy: 0.9, normal: 1, hard: 1.06, expert: 1.12 };
+const AI_COST = 1.15, DIFF_COST = { easy: 0.85, normal: 0.97, hard: 1.06, expert: 1.15 };
 export const COST = { diff: 'normal' };
 export const costLevel = (al) => (al && al.ai ? AI_COST : DIFF_COST[COST.diff] || 1);
 // Kostnad per månad för en satsning på en viss nivå, räknat från förra månaden (null om ingen månad är spelad än).
@@ -416,10 +416,9 @@ export function repayLoan(g, al, id) {
 
 /* ---------- Köpa och sälja plan ---------- */
 export function newPlanePrice(t, n = 1) { return Math.round(t.price * (n >= 5 ? 0.92 : n >= 3 ? 0.96 : 1)); }
-export function deliveryMonths(g, t) {   // högst ett år för typer som tillverkas, efter kön
-  const q = Object.values(g.al).reduce((s, al) => s + al.fleet.filter((p) => p.t === t.id && p.del > g.m).length, 0);
-  return Math.min(12, 3 + Math.floor(q / 3));
-}
+// Nya plan (köpta och leasade) levereras direkt (användaren 2026-12-19: väntetiden tillförde inget).
+// Gamla sparfiler kan ha plan med del > g.m; de levereras som förut.
+export function deliveryMonths() { return 0; }
 // Köp nytt: pay 'cash' eller 'loan' (80 % flygplanslån). Returnerar planen eller en felkod.
 export const LEASE_MONTHS = 96;
 // Månadshyra för ett leasat nytt plan, låst när avtalet skrivs: värdeminskning (6,5 %), årets ränta och leasingbolagets marginal.
@@ -1253,7 +1252,7 @@ export function resolve(g, k) {
 
 /* ---------- Konkurrenternas beslut (samma regler som spelaren) ---------- */
 const PERSONA = { c: { target: 0.76, cut: 0.97, raise: 1.03, risk: 0.6 }, a: { target: 0.82, cut: 0.95, raise: 1.03, risk: 1 }, p: { target: 0.72, cut: 0.98, raise: 1.04, risk: 0.7 }, l: { target: 0.88, cut: 0.95, raise: 1.02, risk: 1.1 } };
-const DIFF_SKILL = { easy: 0.5, normal: 0.8, hard: 1, expert: 1 };
+const DIFF_SKILL = { easy: 0.4, normal: 0.75, hard: 0.95, expert: 1.05 };
 function aiMonth(g, al, y) {
   const P = PERSONA[al.persona] || PERSONA.c, skill = al.owner === g.me ? subSkill(g, al) : DIFF_SKILL[g.diff] || 0.8, mode = al.owner === g.me ? al.sm || 'bal' : null;
   // bolag utan linjer i ett år läggs ned (pengarna går till ägarna)
@@ -1434,7 +1433,6 @@ function entrants(g, y) {
 /* ---------- Händelser för spelaren ---------- */
 function monthEvents(g, me) {
   const ev = [];
-  for (const p of me.fleet) if (p.del === g.m + 1) ev.push({ kind: 'delivery', t: p.t });
   if (me.cash < 0) ev.push({ kind: 'cashLow' });
   // nya plantyper lanseras i januari det år de kommer ut
   if (monthOf(g.m + 1) === 0) for (const t of W.typeList) if (t.from === yearOf(g.m + 1)) ev.push({ kind: 'launch', t: t.id, m: g.m + 1 });
@@ -2000,26 +1998,47 @@ export function renewSaving(g, me, p, t, y) {
    Cheferna rör inte planen, men en linje- eller hubbchef kan be att få ett ledigt plan till en linje där efterfrågan finns. */
 function attachPlane(g, al, p, r) { if (p.r === r.id) return; detachPlane(g, al, p); p.r = r.id; if (!r.planes.includes(p.id)) r.planes.push(p.id); }
 // Beställ en ersättare (motsvarande plan som säljs nu), betalt på sättet pay (lease/loan/cash). Ger planet eller felkod som buyNew.
-export function orderReplacement(g, me, pid, pay, sell = false) {
-  const old = me.fleet.find((x) => x.id === pid), t = old && replacementType(g, me, old);
+export function orderReplacement(g, me, pid, pay, sell = false, tt = null) {
+  const old = me.fleet.find((x) => x.id === pid), t = old && (tt || replacementType(g, me, old));
   if (!old || !t || old.del > g.m || me.fleet.some((x) => x.rep === pid)) return 'gone';
   const res = buyNew(g, me, t, 1, old.preset === 'max' ? 'std' : old.preset, pay);
   if (!Array.isArray(res)) return res;
   res[0].rep = old.id; if (old.r) res[0].for = old.r; if (sell) res[0].rs = 1;
+  fleetDeliver(g, me, yearOf(g.m), []);   // levereras direkt: tar över linjen nu
   return res[0];
 }
 // Plan som en typ kan ersätta (användaren 2026-12-19, Köp nytt plan): typen är deras ersättare och planet är gammalt,
-// slitet eller tillverkas inte längre. Äldst först.
-export function replaceable(g, me, t) {
+// slitet eller tillverkas inte längre. Äldst först. from: bara plan av den typen (knappen på plantypen under Flotta).
+export function replaceable(g, me, t, from = null) {
   const y = yearOf(g.m), repl = new Set(me.fleet.filter((x) => x.rep).map((x) => x.rep));
-  return me.fleet.filter((p) => p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)
+  return me.fleet.filter((p) => p.r && (!from || p.t === from) && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)
       && ((g.m - p.built) / 12 >= 15 || p.cond < 0.7 || !typeAvail(W.types[p.t], y)) && replacementType(g, me, p)?.id === t.id)
     .sort((a, b) => a.built - b.built || a.cond - b.cond);
 }
-// Beställ n ersättare av typen t för de äldsta planen den kan ersätta; sell: det gamla säljs när det nya kommer.
-export function orderReplacements(g, me, t, n, pay, sell) {
+// Köp n ersättare av typen t för de äldsta planen den kan ersätta (from: bara av den typen); sell: det gamla säljs direkt.
+export function orderReplacements(g, me, t, n, pay, sell, from = null) {
   const out = [];
-  for (const p of replaceable(g, me, t).slice(0, n)) { const r = orderReplacement(g, me, p.id, pay, sell); if (typeof r === 'string') return out.length ? out : r; out.push(r); }
+  for (const p of replaceable(g, me, t, from).slice(0, n)) { const r = orderReplacement(g, me, p.id, pay, sell); if (typeof r === 'string') return out.length ? out : r; out.push(r); }
+  return out;
+}
+// Ersätt flera markerade plan (användaren 2026-12-19, Flotta): typer som går att köpa och klarar allas linjer
+// (räckvidd och bana för den svåraste linjen), närmast planens platser först.
+export function commonTypes(g, me, ids) {
+  const y = yearOf(g.m), ps = ids.map((id) => me.fleet.find((p) => p.id === id)).filter(Boolean);
+  if (!ps.length) return [];
+  const rs = ps.map((p) => me.routes.find((r) => r.id === p.r)).filter(Boolean), seats = ps.reduce((s, p) => s + W.types[p.t].seats, 0) / ps.length;
+  return W.typeList.filter((t) => typeAvail(t, y) && rs.every((r) => canFly(t, W.airports[r.a], W.airports[r.b], y)))
+    .sort((a, b) => Math.abs(a.seats - seats) - Math.abs(b.seats - seats) || b.from - a.from);
+}
+// Plan som kan markeras för ersättning: på en linje, levererade, inte utlånade, ingen ersättare på väg.
+export function replaceablePlanes(g, me) {
+  const repl = new Set(me.fleet.filter((x) => x.rep).map((x) => x.rep));
+  return me.fleet.filter((p) => p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id));
+}
+// Köp ersättare av typen t till de markerade planen; sell: de gamla säljs direkt. Stannar vid första felet.
+export function replaceMany(g, me, ids, t, pay, sell) {
+  const out = [];
+  for (const id of ids) { const r = orderReplacement(g, me, id, pay, sell, t); if (typeof r === 'string') return out.length ? out : r; out.push(r); }
   return out;
 }
 // Ersättaren: motsvarande plan som går att köpa nu (samma storlek och räckvidd, närmast i platser) och som klarar linjen.
@@ -2094,7 +2113,7 @@ export function orderMore(g, me, r, pick) {
   let res = 'cash';
   for (const pay of [same, 'lease', 'loan', 'cash'].filter((x, i, l) => l.indexOf(x) === i)) {
     res = buyNew(g, me, W.types[tid], 1, p0.preset, pay);
-    if (Array.isArray(res)) { res[0].for = r.id; return res[0]; }
+    if (Array.isArray(res)) { res[0].for = r.id; fleetDeliver(g, me, yearOf(g.m), []); return res[0]; }
   }
   return res;
 }

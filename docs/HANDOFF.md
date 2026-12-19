@@ -135,3 +135,13 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
 - Planet: Ersättare bara för gamla/slitna/utgångna plan eller när en är beställd.
 - Rapporten: kostnaderna som en summa med Visa kostnaderna (`S.repCost`).
 - Inställningar: Valuta och Alla mina appar hopfällda. Kartans "Möjliga mål" krockade med CSS-klassen `.cand`.
+
+## 0.2.33 (2026-12-19) – direktleverans, ersätt plan, en månad i taget, svårighetsnivåer
+- **Ingen leveranstid** (användaren): `deliveryMonths()` ger 0, så köpta och leasade plan flyger direkt. Ersättare (`orderReplacement`, `orderMore`) levereras på en gång via `fleetDeliver()`. Händelsen `delivery` och inställningen "Plan som levereras" är borttagna. Gamla sparfiler med plan på väg (`del > g.m`) levereras som förut.
+- **Ersätt plan** (Flotta): knappen Ersätt överst och "Ersätt"/"Ersätt slitna (N)" på varje plantyp öppnar `mrep`. Där markerar man valfria plan (oavsett skick) med snabbval: gamla och slitna, alla av en storlek (t.ex. alla jumbo), eller avmarkera. Ersättaren väljs bland `commonTypes()`, typer som klarar **alla** de markerade linjerna, närmast i platser först. Sälj/behåll och betalning väljs, och `replaceMany()` köper alla på en gång.
+- **En månad i taget** (användaren): spelraden har bara **Nästa månad**. Valet 1–3 mån och inställningarna för vad som stoppar framspolningen är borttagna. `S.set.ff` och `g.stop` finns kvar i sparformatet men används inte.
+- **Svårighetsnivåer:** spelarens kostnader `DIFF_COST` lätt 0,85 / normal 0,97 / svår 1,06 / expert 1,15. AI:ns skicklighet `DIFF_SKILL` 0,4 / 0,75 / 0,95 / 1,05.
+- **Balansboten** väljer nu linjer efter `routeEstimate` och turer efter `bestFreq`. Den bygger bara ut med vinst, kassabuffert och måttlig skuld. bal8 (12 spel 1960–2040):
+  - Högsta bolagsvärdet i snitt: lätt 200, normal 145, svår 105, expert 93 mn.
+  - Ordningen stämmer nu, men boten går fortfarande i konkurs i 11 av 12 spel, oftast 1990–2020. Den anställer inga chefer och har ingen plan när marginalen sjunker.
+  - Nästa steg: låt boten anställa chefer och lägga ned förlustlinjer, eller spela igenom själv.
