@@ -38,9 +38,14 @@ function priceAndFreq(y) {
     if (r.loss >= 6 && r.st.load < 0.6 && P.routes.length > 1) S.closeRoute(g, P, r.id);
   }
 }
-function buy(t, y) {
+function buy(t, y, renewal = false) {
+  // håll nere skulden: köp inte när skulden är över 70 % av årsintäkten (förnyelse tillåts upp till 90 %)
+  const debt = P.loans.reduce((s2, l) => s2 + l.bal, 0), yrRev = P.hist.slice(-12).reduce((s2, h) => s2 + h.rev, 0);
+  if (yrRev > 0 && debt > yrRev * (renewal ? 0.9 : 0.7)) return null;
   const okCredit = !['CCC', 'B'].includes(S.rating(g, P));
   const price = S.newPlanePrice(t, 1);
+  // förnyelse: låna handpenningen i banken om kreditbetyget är bra (som en människa skulle göra)
+  if (renewal && okCredit && !['BB'].includes(S.rating(g, P)) && P.cash < price * 0.2 + reserve() * 0.6) { const lim = S.bankLimit(g, P); if (lim > price * 0.25) S.takeLoan(g, P, price * 0.25, 'bank', 8); }
   if (okCredit && P.cash > price * 0.2 + reserve() * 0.6) return S.buyNew(g, P, t, 1, 'std', 'loan');
   if (P.cash > price + reserve()) return S.buyNew(g, P, t, 1, 'std', 'cash');
   return null;
@@ -91,7 +96,7 @@ function renew(y) {
     if (!r) { S.sellPlane(g, P, p.id); continue; }
     const A = W.airports[r.a], B = W.airports[r.b], t = S.bestType(S.distKm(A, B), A, B, y, W.types[p.t].seats);
     if (!t) continue;
-    const res = buy(t, y);
+    const res = buy(t, y, true);
     if (Array.isArray(res)) { res[0].r = r.id; r.planes.push(res[0].id); S.sellPlane(g, P, p.id); }
   }
 }

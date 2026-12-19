@@ -193,7 +193,7 @@ const MARKETING_SHARE = [0, 0.006, 0.015, 0.028, 0.045];
 export function costPerTrip(t, d, a, b, y, al, age) {   // en tur och retur, utan avgifter per resenär
   const bh = 2 * blockHours(d, t);
   const fuel = t.burn * bh * fuelPrice(y) * (1 + Math.max(0, (y - t.from) * -0.0) );
-  const crew = (380 + t.seats * 7.5) * bh * STAFF_MULT[al.inv.staff] * (al.wageF || 1) * (0.6 + 0.4 * Math.min(1.6, countryWealth(W.airports[al.home].cc, y) / 40));
+  const crew = (120 + t.seats * 8.5) * bh * STAFF_MULT[al.inv.staff] * (al.wageF || 1) * (0.6 + 0.4 * Math.min(1.6, countryWealth(W.airports[al.home].cc, y) / 40));
   const ageF = 1 + Math.max(0, age - 10) * 0.05;
   const maint = (200 + t.price / 1e6 * 13) * bh * ageF * MAINT_MULT[al.inv.maint];
   const dep = (FEE_DEP[a.size] + FEE_DEP[b.size]) * Math.pow(t.seats / 150, 0.7) * feeEra(y);
