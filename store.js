@@ -127,13 +127,13 @@ function vAirline(a) {
     if (p.sick != null) x.sick = int(p.sick, 0, 30000);
     if (p.w) x.w = int(p.w, 0, 9);
     if (p.lw != null) x.lw = int(p.lw, 0, 30000);
-    if (role === 'hub' && [1, 2, 3].includes(p.wl)) x.wl = p.wl;
-    if (role === 'hub' && [2, 3, 4].includes(p.sp)) x.sp = p.sp;
+    if (role === 'hub' && ['m', 'n', 'h'].includes(p.hd)) x.hd = p.hd;
     return x;
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
   if (a.autoHub === true) o.autoHub = true;
-  if (a.admLead === true) o.admLead = true;
+  if (a.admLead === true) o.autoHub = true;   // äldre sparning: administrationen skötte hubbcheferna
+  if (['m', 'n', 'h'].includes(a.admHd)) o.admHd = a.admHd;
   if (isObj(a.fl)) { const f = a.fl, x = {}; if (['lease', 'loan', 'cash'].includes(f.pay)) x.pay = f.pay; if ([0, 1, 3, 6, 12].includes(f.res)) x.res = f.res; if ([18, 22, 26].includes(f.age)) x.age = f.age; if (f.ask === true) x.ask = true; o.fl = x; }
   if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));

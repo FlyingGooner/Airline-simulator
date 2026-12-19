@@ -1,4 +1,4 @@
-# Handoff (2026-12-19, efter 0.2.23)
+# Handoff (2026-12-19, efter 0.2.24)
 
 Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenariotest) låg i sessionens scratchpad och försvinner vid clear; de beskrivs nedan så att de kan skrivas om.
 
@@ -67,6 +67,26 @@ Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenari
   - Fördelar linjer utan linjechef automatiskt, högst `h.sp` linjer per chef.
 - **Testat:** enhetstester 41 ok, Playwright ljust och mörkt (alla reglage sparas, inga JS-fel), test-all grönt.
 - **Inte testat:** att flottchefen sköter flottan rimligt över många år. Kör en lång simulering med flottchef och kontrollera kassa och antal plan.
+
+
+## Klart i 0.2.24: färre chefsinställningar, hårdhet, flottchefen räknar
+- **Hubbchefen:** en växel, "Linjecheferna: Hubbchefen sköter dem / Jag sköter dem" (`h.ah` och `h.lead` tillsammans). Ersätter Anställ automatiskt, Styr dem, Ersätt efter N varningar och Fördela automatiskt.
+  - Med "sköter dem": anställer, fördelar (högst 3 per chef), väljer strategi och har tillsyn. Hårdheten väljs med `h.hd`: m = mild (3 varningar), n = normal (2), h = hård (1, tätare).
+  - Med "Jag sköter dem": knapparna Anställ linjechefer, Fördela och Strategi för alla.
+- **Administrationen:** "Administrationen sköter dem / Jag sköter dem" (`al.autoHub`) och hårdheten `al.admHd`. `admLead` är borttagen; äldre sparningar blir `autoHub`.
+- **Tillsynen:** `overseeAll()` i staffMonth. Svaga, bekväma eller missnöjda får en varning (som bryter bekvämligheten) och ersätts efter N varningar. Bra chefer under marknadslön får höjd lön. Händelser: hubwarn, hubswap, admwarn, admswap.
+- Den egna växeln "Ändringar på linjerna" per chef är borttagen. Kvar finns bara den gemensamma (Administration → Ändringar på linjerna).
+- **Flottchefen räknar nu:**
+  - Ett nytt plan till en full linje bara om kalkylen (`routeEstimate`) med fler turer, minus leasingen, ger plus. Linjen måste också ha mer än 15 % marginal.
+  - Bolaget måste ha gått med vinst det senaste året.
+  - Ersättare beställs bara på lönsamma linjer.
+  - Unga leasade plan köps ut i stället för att ersättas. På olönsamma linjer lämnas leasade plan tillbaka.
+- **Kreditbetyg:** ditt bolag med mer i kassan än skulder får minst A (gäller inte AI-bolag).
+- **Lång simulering** (10 linjer från 1990, allt på autopilot, scratchpad `long.mjs`):
+  - London 30 år: med chefer kassa 1 445 mn och vinst +21 mn år 2020 (utan chefer 854 mn och −26 mn). Snittåldern på planen 10 år mot 48.
+  - Paris 25 år: med chefer något sämre (kassa 370 mn mot 476 mn).
+  - Tid per månad 83–109 ms.
+- **Balansfynd att åtgärda:** gamla plan är för billiga att flyga. Plan som är 61 år flyger med vinst, så förnyelse lönar sig för lite. Höj underhåll och bränsle med åldern i `costPerTrip`, och/eller pensionera plan när skicket är för dåligt.
 
 ## Balansagentens ogranskade ändring
 Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agent-ogranskad.patch` (sim.js och tools/balance.mjs: leasing och ett lönsamhetskrav när boten bygger ut). Den är **inte granskad och inte testad**. Läs den, kör `tools/balance.mjs` före och efter, och ta bara med det som håller. Radera sedan filen.

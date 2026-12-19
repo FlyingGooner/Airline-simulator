@@ -597,13 +597,13 @@ T.test('administrationen: se över hubbcheferna, sköta dem och behålla deras v
   g.advice = [];
   const n = S.admOrder(g, P, 'review');
   T.ok(n >= 1 && g.advice.some((a) => a.kind === 'replace' && a.s === h.id), 'råd om att byta ut en missnöjd hubbchef');
-  P.admLead = true;
+  P.autoHub = true; P.admHd = 'h';
   let swapped = null;
-  for (let i = 0; i < 120 && !swapped; i++) { const c = S.hubChief(P, ap); if (c && c.id === h.id) { c.mor = 25; c.w = 0; c.hm = Math.min(c.hm, g.m - 20); } S.stepMonth(g); const now = S.hubChief(P, ap); if (now && now.id !== h.id) swapped = now; }
+  for (let i = 0; i < 120 && !swapped; i++) { const c = S.hubChief(P, ap); if (c && c.id === h.id) { c.mor = 25; c.hm = Math.min(c.hm, g.m - 20); } S.stepMonth(g); const now = S.hubChief(P, ap); if (now && now.id !== h.id) swapped = now; }
   T.ok(swapped, 'administrationen bytte ut hubbchefen');
   T.ok(swapped.ah === true && swapped.hs === 'agg', 'den nya ärver order och strategi');
   const v = ST.validate(JSON.parse(ST.pack(g)));
-  T.ok(v.al.P.admLead === true, 'sparas');
+  T.ok(v.al.P.autoHub === true && v.al.P.admHd === 'h', 'sparas');
 });
 T.test('hubbchefen föreslår tre linjer, öppnar en med leasing och linjechef och rapporterar utfallet', () => {
   const g = game(1995, 19), P = g.al.P;
@@ -669,7 +669,7 @@ T.test('ja till rådet att ersätta: beställs, byts in och säljs utan flottche
 T.test('hubbchefen varnar och ersätter svaga linjechefer efter valt antal varningar, och fördelar linjer', () => {
   const g = game(1995, 25), P = g.al.P;
   S.stepMonth(g);
-  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 24; h.mor = 80; h.wl = 2;
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 24; h.mor = 80; h.ah = true; h.hd = 'n';
   const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
   const dests = [...new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.st && (r.a === P.home || r.b === P.home)).map((r) => (r.a === P.home ? r.b : r.a)))].slice(0, 4);
   const rs = dests.map((b) => S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t, g.m, 'std').id], 2, S.suggestPrices(P.home, b, 1995)));
@@ -681,9 +681,9 @@ T.test('hubbchefen varnar och ersätter svaga linjechefer efter valt antal varni
     replaced = !P.staff.some((x) => x.id === lc.id);
   }
   T.ok(warned && replaced, 'varnad och sedan ersatt');
-  h.sp = 3; S.hubOrder(g, P, h.id, 'spread', h.sp);
+  S.hubOrder(g, P, h.id, 'spread', 3);
   const lcs = P.staff.filter((x) => x.role === 'line');
   T.ok(lcs.some((x) => (x.xr || []).length >= 1) && lcs.every((x) => 1 + (x.xr || []).length <= 3), 'linjer fördelade, högst 3 var');
   const v = ST.validate(JSON.parse(ST.pack(g)));
-  T.ok(v.al.P.staff.find((x) => x.role === 'hub').wl === 2 && v.al.P.staff.find((x) => x.role === 'hub').sp === 3, 'sparas');
+  T.ok(v.al.P.staff.find((x) => x.role === 'hub').hd === 'n', 'sparas');
 });

@@ -91,6 +91,7 @@ function eventText(e) {
   if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';
   if (e.kind === 'idearep') return 'Hubbchefen ' + e.n + ' om ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ': kalkyl ' + money(e.fc, { sign: true }) + ', utfall ' + money(e.act, { sign: true }) + ' per månad' + (e.act >= e.fc * 0.8 ? ' – som väntat' : ' – sämre än väntat');
   if (e.kind === 'fleetact') return (e.n ? 'Flottchefen ' + e.n : 'Flottan') + ': ' + [e.o ? e.o + ' beställda' : '', e.mv ? e.mv + ' insatta' : '', e.s ? e.s + ' sålda' : '', e.rt ? e.rt + ' tillbakalämnade' : '', e.bo ? e.bo + ' utköpta' : ''].filter(Boolean).join(', ');
+  if (e.kind === 'admwarn') return 'Administrationen varnade hubbchefen ' + e.n + ' (' + e.w + ' varningar)';
   if (e.kind === 'hubwarn') return 'Hubbchefen ' + e.h + ' varnade linjechefen ' + e.n + ' (' + e.w + ' varningar)';
   if (e.kind === 'admswap') return 'Administrationen bytte ut hubbchefen ' + e.n;
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;

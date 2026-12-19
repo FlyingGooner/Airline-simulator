@@ -35,11 +35,9 @@ export function admOrders(g, P) {
     el('div', { class: 'btn-row' }, btn('Se över hubbcheferna och flottan nu', 'aord', { class: 'btn' })),
     el('h3', { class: 'sub-h', text: 'Hubbcheferna' }),
     el('ul', { class: 'rows' }, rows),
-    seg('admlead', [['me', 'Jag sköter dem'], ['adm', 'Administrationen sköter dem']], P.admLead ? 'adm' : 'me'),
-    el('p', { class: 'muted', text: P.admLead ? 'Administrationen byter ut hubbchefer som blivit svaga, bekväma eller missnöjda och höjer lönen för bra hubbchefer innan de lockas bort. Ju bättre administrativ chef, desto oftare och bättre.' : 'Du sköter hubbcheferna själv. Administrationen ger råd om vem som bör bytas ut eller få högre lön.' }),
-    el('h3', { class: 'sub-h', text: 'Anställ hubbchefer automatiskt' }),
-    seg('admauto', [['on', 'Alltid'], ['off', 'Bara när jag ber om det']], P.autoHub ? 'on' : 'off'),
-    el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer en hubbchef i månaden till nav som saknar. Den administrativa chefen väljer, och en svag chef väljer ibland fel.' : 'Administrationen föreslår men anställer bara när du ber om det.' }));
+    seg('admauto', [['on', 'Administrationen sköter dem'], ['off', 'Jag sköter dem']], P.autoHub ? 'on' : 'off'),
+    el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas och håller koll på dem. Den administrativa chefen avgör hur bra.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas, bytas ut eller få högre lön.' }),
+    P.autoHub ? hardBox('ahard', P.admHd) : null);
 }
 // Flottchefen: sköter beställningar, rotation, försäljning, leasing och lån helt; inställningarna här.
 export function fleetOrders(g, P) {
@@ -53,26 +51,27 @@ export function fleetOrders(g, P) {
     el('p', { class: 'muted', text: 'Kassareserv som alltid ska finnas kvar' }), seg('flres', [['0', 'Ingen'], ['1', '1 mån'], ['3', '3 mån'], ['6', '6 mån'], ['12', '12 mån']], String(f.res)),
     el('div', { class: 'est' }, kv('Beställda plan', String(coming)), kv('Varav ersättare', String(rep))));
 }
+const HARD_TEXT = { m: 'Mild: tre varningar innan någon ersätts.', n: 'Normal: två varningar innan någon ersätts.', h: 'Hård: en varning, och tätare kontroller.' };
+function hardBox(name, v) {
+  v = v || 'n';
+  return el('div', {}, el('p', { class: 'muted', text: 'Hur hård' }), seg(name, [['m', 'Mild'], ['n', 'Normal'], ['h', 'Hård']], v),
+    el('p', { class: 'muted', text: 'Svaga, bekväma eller missnöjda chefer får en varning, som bryter bekvämligheten. Efter för många varningar ersätts de. Bra chefer under marknadslön får höjd lön.' }),
+    el('p', { class: 'muted', text: HARD_TEXT[v] }));
+}
 export function orders(g, P, h, nLines) {
-  const toHire = hubOrderHire(g, P, h);
+  const toHire = h.ah ? [] : hubOrderHire(g, P, h);
   return el('div', { class: 'keep orders', 'data-hub': h.id },
     el('h3', { class: 'sub-h', text: 'Order till hubbchefen' }),
-    el('p', { class: 'muted', text: 'Anställ linjechefer automatiskt' }),
-    seg('hauto', [['on', 'Alltid'], ['off', 'Bara när jag ber om det']], h.ah ? 'on' : 'off'),
-    el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer en linjechef i månaden till navets linjer som saknar, utom linjer du sköter själv. Lönerna kostar.' : 'Hubbchefen föreslår men anställer bara när du ber om det.' }),
-    el('div', { class: 'btn-row' }, btn('Se över linjerna nu', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'review' }),
-      toHire.length ? btn('Anställ linjechefer', 'hordhire', { class: 'btn', 'data-id': h.id }) : null),
-    el('div', { class: 'btn-row' }, btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
-    el('p', { class: 'muted', text: 'Hubbchefen föreslår tre nya linjer med plan, kalkyl och linjechef. Du väljer leasing, lån eller kontant, och hubbchefen sätter upp linjen.' }),
-    nLines && P.routes.some((r) => routeHub(P, r) === h.at && !lineChief(P, r.id) && !r.manual) ? el('div', { class: 'btn-row' }, btn('Fördela linjer utan linjechef', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'spread' })) : null,
-    el('p', { class: 'muted', text: 'Ersätt svaga linjechefer efter' }),
-    seg('hwl', [['0', 'Aldrig'], ['1', '1 varning'], ['2', '2 varningar'], ['3', '3 varningar']], String(h.wl || 0)),
-    el('p', { class: 'muted', text: h.wl ? 'Hubbchefen håller koll på linjecheferna: den som är svag, bekväm eller missnöjd får en varning (högst varje halvår) och ersätts efter valt antal.' : 'Hubbchefen varnar och ersätter inte linjechefer själv.' }),
-    el('p', { class: 'muted', text: 'Fördela linjer utan linjechef automatiskt' }),
-    seg('hsp', [['0', 'Nej'], ['2', 'Högst 2 per chef'], ['3', 'Högst 3'], ['4', 'Högst 4']], String(h.sp || 0)),
-    nLines ? el('p', { class: 'muted', text: 'Strategi för navets linjechefer' }) : null,
-    nLines ? seg('hstrat_all', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || '') : null,
-    el('p', { class: 'muted', text: h.lead ? 'Hubbchefen styr linjecheferna.' : 'Du styr linjecheferna. Hubbchefen ger råd.' }));
+    el('div', { class: 'btn-row' }, btn('Se över linjerna nu', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'review' }), btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
+    el('p', { class: 'muted', text: 'Nya linjer: tre förslag med plan, kalkyl och linjechef; du väljer hur planen betalas.' }),
+    el('h3', { class: 'sub-h', text: 'Linjecheferna' }),
+    seg('hauto', [['on', 'Hubbchefen sköter dem'], ['off', 'Jag sköter dem']], h.ah ? 'on' : 'off'),
+    el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, fördelar linjer (högst tre per chef), väljer strategi, tar deras frågor och håller koll på dem.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
+    h.ah ? hardBox('hhard', h.hd) : null,
+    !h.ah && toHire.length ? el('div', { class: 'btn-row' }, btn('Anställ linjechefer', 'hordhire', { class: 'btn', 'data-id': h.id })) : null,
+    !h.ah && nLines && P.routes.some((r) => routeHub(P, r) === h.at && !lineChief(P, r.id) && !r.manual) ? el('div', { class: 'btn-row' }, btn('Fördela linjer utan linjechef', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'spread' })) : null,
+    !h.ah && nLines ? el('p', { class: 'muted', text: 'Strategi för navets linjechefer' }) : null,
+    !h.ah && nLines ? seg('hstrat_all', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || '') : null);
 }
 // Linjechefens linjer och belastning: lägga till och ta bort linjer. Fler än två linjer sliter (humör, sjukskrivning, uppsägning).
 function lineLoad(g, P, p) {
@@ -151,11 +150,6 @@ function staffSheet(sh) {
     p.role === 'fleet' ? fleetOrders(g, P) : null,
     promoBox(g, P, p),
     demoteBox(g, P, p),
-    p.role === 'adm' || p.role === 'fleet' ? null : el('h3', { class: 'sub-h', text: 'Ändringar på linjerna' }), p.role === 'adm' || p.role === 'fleet' ? null : seg('sauto', [['auto', 'Sköter själv'], ['ask', 'Frågar först']], p.ask ? 'ask' : 'auto'),
-    p.role === 'adm' || p.role === 'fleet' ? null : el('p', { class: 'muted', text: 'En erfaren chef kan du lita på. En ny chef gör ibland misstag; låt hen fråga först, eller låt hen lära sig. När du går på chefens förslag växer självförtroendet, och då blir hen bättre.' }),
-    p.role === 'hub' ? el('h3', { class: 'sub-h', text: 'Linjecheferna' }) : null,
-    p.role === 'hub' ? seg('slead', [['me', 'Jag styr dem'], ['hub', 'Hubbchefen styr dem']], p.lead ? 'hub' : 'me') : null,
-    p.role === 'hub' ? el('p', { class: 'muted', text: p.lead ? 'Hubbchefen väljer strategi för navets linjer varje kvartal, anställer linjechefer där linjen bär lönen, låter linjecheferna göra sina ändringar, tar deras frågor och byter ut eller höjer lönen för dem. Ju bättre hubbchef, desto bättre beslut.' : 'Du väljer strategi, godkänner och sköter linjecheferna själv. Hubbchefen ger råd.' }) : null,
     r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null,
     el('p', { class: 'muted', text: 'Beröm höjer humöret (högst var sjätte månad). En varning sänker humöret men bryter bekvämligheten; tre varningar och dåligt humör och hen säger upp sig. Att sparka kostar tre månadslöner.' }),
     el('div', { class: 'btn-row' }, btn('Beröm', 'spraise', { class: 'btn', 'data-id': p.id, ...(praised ? { disabled: '' } : {}) }), btn('Varna', 'swarn', { class: 'btn', 'data-id': p.id })),
@@ -213,15 +207,14 @@ export const SHEETS = { staff: staffSheet, hire: hireSheet, firestaffq: fireQ, l
 const top = () => S.sheet2 || S.sheet;
 const routeOfSheet = () => { const sh = top(), P = me(); if (!sh) return null; if (sh.kind === 'route') return P.routes.find((r) => r.id === sh.id); if (sh.kind === 'staff') { const p = (P.staff || []).find((x) => x.id === sh.id); return p && p.role === 'line' ? P.routes.find((r) => r.id === p.at) : null; } return null; };
 export const ACTS = {
-  seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') p.ah = true; else delete p.ah; c.persist(); c.render(); },
+  seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
+  seg_hhard: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; p.hd = t.dataset.v; c.persist(); c.render(); },
+  seg_ahard: (t, c) => { me().admHd = t.dataset.v; c.persist(); c.render(); },
   aord: (t, c) => { const n = admOrder(S.g, me(), 'review'); c.persist(); c.render(); c.toast(n ? n + ' nya råd från administrationen' : 'Inget nytt att föreslå just nu'); },
   seg_flask: (t, c) => { const P = me(); P.fl = { ...(P.fl || {}) }; if (t.dataset.v === 'ask') P.fl.ask = true; else delete P.fl.ask; c.persist(); c.render(); },
   seg_flpay: (t, c) => { const P = me(); P.fl = { ...(P.fl || {}), pay: t.dataset.v }; c.persist(); c.render(); },
   seg_flage: (t, c) => { const P = me(); P.fl = { ...(P.fl || {}), age: +t.dataset.v }; c.persist(); c.render(); },
   seg_flres: (t, c) => { const P = me(); P.fl = { ...(P.fl || {}), res: +t.dataset.v }; c.persist(); c.render(); },
-  seg_hwl: (t, c) => { const w = t.closest('[data-hub]'), h = w && (me().staff || []).find((p) => p.id === w.dataset.hub); if (!h) return; if (+t.dataset.v) h.wl = +t.dataset.v; else delete h.wl; c.persist(); c.render(); },
-  seg_hsp: (t, c) => { const w = t.closest('[data-hub]'), h = w && (me().staff || []).find((p) => p.id === w.dataset.hub); if (!h) return; if (+t.dataset.v) { h.sp = +t.dataset.v; hubOrder(S.g, me(), h.id, 'spread', h.sp); } else delete h.sp; c.persist(); c.render(); },
-  seg_admlead: (t, c) => { const P = me(); if (t.dataset.v === 'adm') P.admLead = true; else delete P.admLead; c.persist(); c.render(); },
   seg_admauto: (t, c) => { const P = me(); if (t.dataset.v === 'on') P.autoHub = true; else delete P.autoHub; c.persist(); c.render(); },
   sdemote: (t, c) => { const r = demote(S.g, me(), t.dataset.id, t.dataset.role, t.dataset.at); if (!r) return; if (r === 'quit') { S.sheet2 = null; S.sheet = null; } c.persist(); c.render(); c.toast(r === 'quit' ? 'Chefen sa upp sig' : 'Flyttad ner'); },
   sxadd: (t, c) => { if (assignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },
@@ -245,8 +238,6 @@ export const ACTS = {
   sfire: (t, c) => { S.sheet2 = { kind: 'firestaffq', id: t.dataset.id }; c.render(); },
   sfireok: (t, c) => { fireStaff(S.g, me(), t.dataset.id); S.sheet2 = null; if (S.sheet && S.sheet.kind === 'staff') S.sheet = null; c.persist(); c.render(); c.toast('Sparkad'); },
   seg_askmode: (t, c) => { const P = me(), ask = t.dataset.v === 'ask'; if (ask) P.ask = true; else { delete P.ask; S.g.props = []; } for (const p of P.staff || []) { if (ask) p.ask = true; else delete p.ask; } c.persist(); c.render(); },
-  seg_slead: (t, c) => { const p = (me().staff || []).find((x) => x.id === top().id); if (!p) return; if (t.dataset.v === 'hub') p.lead = true; else delete p.lead; c.persist(); c.render(); },
-  seg_sauto: (t, c) => { const sh = top(), p = (me().staff || []).find((x) => x.id === sh.id); if (!p) return; if (t.dataset.v === 'ask') p.ask = true; else { delete p.ask; S.g.props = (S.g.props || []).filter((x) => x.by !== p.id); } c.persist(); c.render(); },
   lure: (t, c) => { S.sheet2 = { kind: 'lure', id: t.dataset.id }; c.render(); },
   seg_lplus: (t, c) => { top().plus = t.dataset.v; c.render(); },
   seg_lap: (t, c) => { top().ap = t.dataset.v; c.render(); },
