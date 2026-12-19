@@ -1,6 +1,6 @@
 # Airline buddy (repo Airline-simulator)
 
-Mobil-först PWA-spel: bygg ett flygbolag i hela världen 1960–2040, en månad i taget. Spec: `docs/SPEC.md` (läs bara berört avsnitt). Arbetsflöde, säkerhet och artifact: `../CLAUDE.md` (FlyingGooner). Standard: `../STANDARD.md`. Stil: `../STIL.md`. Struktur som Task buddy (Stress-control).
+Mobil-först PWA-spel: bygg ett flygbolag i hela världen 1960–2040, en månad i taget. Spec: `docs/SPEC.md` (läs bara berört avsnitt). **Arbetsplan till 1.0: `docs/PLAN.md` – läs först.** Arbetsflöde, säkerhet och artifact: `../CLAUDE.md` (FlyingGooner). Standard: `../STANDARD.md`. Stil: `../STIL.md`. Struktur som Task buddy (Stress-control).
 
 ## Projektets regler
 - Publicering: GitHub Pages byggs från `main`. Ändringar committas och pushas direkt till `main`, med höjd version.
