@@ -18,7 +18,8 @@ const g = startGame({ year, cur, diff, pack, seed, me: { name: 'Testbolaget', co
 g.opt.auto = 'ask';
 const P = g.al.P;
 const flying = (p) => !(p.del > g.m);
-const reserve = () => 1.5e6 + (P.last ? Math.max(0, P.last.rev - P.last.ebitda) * 0.8 : 0);
+// buffert: två månaders kostnader och amorteringar (som en försiktig människa)
+const reserve = () => 1.5e6 + (P.last ? Math.max(0, P.last.rev - P.last.ebitda) * 2 + P.last.amort * 2 : 0);
 const stats = { decisions: {}, accidents: 0, hubs: [], peak: 0, rows: [] };
 
 function priceAndFreq(y) {
@@ -30,7 +31,11 @@ function priceAndFreq(y) {
     const lo = style === 'lag' ? 0.5 : 0.6;
     r.p.E = Math.round(Math.max(lo * ref, Math.min(1.25 * ref, r.p.E * f + (ref - r.p.E) * 0.05)));
     r.p.B = Math.round(r.p.E * S.classMult('B', d)); r.p.F = Math.round(r.p.E * S.CLASS_MULT.F);
-    const maxF = S.routeMaxFreq(g, P, r);
+    const maxF = S.routeMaxFreq(g, P, r), pending = P.fleet.some((p) => p.r === r.id && p.del > g.m);
+    // för många plan på linjen (mer än en halv plan i överskott): flytta ett till en ny linje
+    const ps = P.fleet.filter((p) => p.r === r.id && flying(p));
+    if (ps.length > 1 && maxF - r.freq > S.maxTrips(S.distKm(A, B), W.types[ps[0].t], y) * 1.5) { const q = ps[ps.length - 1]; q.r = null; r.planes = r.planes.filter((x) => x !== q.id); }
+    if (pending) continue;
     if (r.st.load > 0.86 && r.freq < maxF) r.freq++;
     else if (r.st.load < 0.5 && r.freq > 1) r.freq--;
     if (r.freq > maxF) r.freq = Math.max(1, maxF);
@@ -44,8 +49,11 @@ function buy(t, y, renewal = false) {
   const debt = P.loans.reduce((s2, l) => s2 + l.bal, 0), yrRev = P.hist.slice(-12).reduce((s2, h) => s2 + h.rev, 0);
   // hög skuld eller tunn kassa: leasa i stället för att låna (ingen kontantinsats, ingen skuld)
   const leased = P.fleet.filter((p) => p.lease).length;
-  const leaseOk = !['CCC'].includes(S.rating(g, P)) && P.cash > reserve() && leased < P.fleet.length * 0.5 && (P.hist.slice(-12).reduce((s2, h) => s2 + h.profit, 0) > 0);
+  const leaseNow = P.fleet.reduce((s2, p) => s2 + (p.lease ? p.lease.fee : 0), 0) + S.leaseFee(t, 1, y);
+  const leaseOk = leaseNow * 12 < yrRev * 0.25 && !['CCC'].includes(S.rating(g, P)) && P.cash > reserve() && leased < P.fleet.length * 0.5 && (P.hist.slice(-12).reduce((s2, h) => s2 + h.profit, 0) > 0);
   if (yrRev > 0 && debt > yrRev * (renewal ? 0.9 : 0.7)) return leaseOk ? S.buyNew(g, P, t, 1, 'std', 'lease') : null;
+  // för stort plan för bolaget (mer än halva årsintäkten): avstå
+  if (yrRev > 0 && S.newPlanePrice(t, 1) > yrRev * 0.5) return null;
   const okCredit = !['CCC', 'B'].includes(S.rating(g, P));
   const price = S.newPlanePrice(t, 1);
   // förnyelse: låna handpenningen i banken om kreditbetyget är bra (som en människa skulle göra)
@@ -118,7 +126,8 @@ function hubs(y) {
 }
 function finance() {
   // kassakris: sälj lediga plan och plan på linjer med förlust
-  if (P.cash < 0 && P.neg >= 2) for (const p of P.fleet.filter((x) => flying(x) && (!x.r || (P.routes.find((r) => r.id === x.r)?.st?.profit ?? 0) < 0)).slice(0, 4)) S.sellPlane(g, P, p.id);
+  if (P.cash < reserve() * 0.5) { const lim = S.bankLimit(g, P); if (lim > 1e6) S.takeLoan(g, P, Math.min(lim, reserve() - P.cash), 'bank', 8); }
+  if (P.cash < 0) for (const p of P.fleet.filter((x) => flying(x) && (!x.r || (P.routes.find((r) => r.id === x.r)?.st?.profit ?? 0) < 0)).slice(0, 4)) S.sellPlane(g, P, p.id);
   if (P.cash < 0) { const lim = S.bankLimit(g, P); if (lim > 0) S.takeLoan(g, P, Math.min(lim, -P.cash * 1.3 + 1e6), 'bank', 8); }
   if (P.cash > reserve() * 6) { const l = P.loans.find((x) => x.kind === 'bank'); if (l && P.cash - l.bal > reserve() * 3) S.repayLoan(g, P, l.id); }
 }
@@ -132,6 +141,14 @@ function decide() {
   }
 }
 if (style === 'snal') { P.inv.maint = 0; P.inv.staff = 0; P.inv.service = 1; }
+const dumpY = +arg('dump', 0);
+function dump() {
+  for (const r of P.routes) {
+    const ps = P.fleet.filter((p) => p.r === r.id), d = Math.round(S.distKm(W.airports[r.a], W.airports[r.b]));
+    console.log('  ', r.a, r.b, d, 'km', ps.map((p) => p.t).join(','), 'freq', r.freq, 'max', S.routeMaxFreq(g, P, r), r.st ? `last ${r.st.load.toFixed(2)} pax ${r.st.pax} rev ${(r.st.rev / 1e6).toFixed(2)} prof ${(r.st.profit / 1e6).toFixed(2)}` : '');
+  }
+  console.log('   lediga', P.fleet.filter((p) => !p.r).map((p) => p.t).join(','));
+}
 const t0 = Date.now();
 while (!g.over && S.yearOf(g.m) <= to) {
   const y = S.yearOf(g.m);
@@ -145,13 +162,14 @@ while (!g.over && S.yearOf(g.m) <= to) {
     if (g.m % 24 === 6) hubs(y);
   }
   S.stepMonth(g);
+  if (dumpY && S.yearOf(g.m) === dumpY && S.monthOf(g.m) === 6) dump();
   if (dbg && S.yearOf(g.m) >= dbg && g.m % 6 === 0 && P.last) {
     const L = P.last, rs = P.routes.filter((r) => r.st);
     const load = rs.reduce((s2, r) => s2 + r.st.pax, 0) / Math.max(1, rs.reduce((s2, r) => s2 + r.st.seats, 0));
     const ratio = rs.reduce((s2, r) => s2 + r.p.E / S.refFare(S.distKm(W.airports[r.a], W.airports[r.b]), S.yearOf(g.m)), 0) / Math.max(1, rs.length);
     const age = P.fleet.reduce((s2, p) => s2 + (g.m - p.built) / 12, 0) / Math.max(1, P.fleet.length);
     const k = (v) => Math.round(v / 1e5) / 10;
-    console.log(S.yearOf(g.m), S.monthOf(g.m), 'kassa', k(P.cash), 'int', k(L.rev), 'res', k(L.profit), 'bränsle', k(L.fuel), 'bes', k(L.crew), 'uh', k(L.maint), 'avg', k(L.fees), 'serv', k(L.service), 'sälj', k(L.sales), 'adm', k(L.admin), 'ränta', k(L.interest), 'amort', k(L.amort), 'störn', k(L.disr), 'ins', k(L.ins),
+    console.log(S.yearOf(g.m), S.monthOf(g.m), 'kassa', k(P.cash), 'int', k(L.rev), 'res', k(L.profit), 'bränsle', k(L.fuel), 'bes', k(L.crew), 'uh', k(L.maint), 'avg', k(L.fees), 'serv', k(L.service), 'sälj', k(L.sales), 'adm', k(L.admin), 'ränta', k(L.interest), 'amort', k(L.amort), 'störn', k(L.disr), 'ins', k(L.ins), 'leas', k(L.lease), 'nav', k(L.hub), 'avskr', k(L.dep),
       'last', load.toFixed(2), 'pris', ratio.toFixed(2), 'ålder', age.toFixed(1), 'rykte', Math.round(P.rep), 'plan', P.fleet.length, 'lediga', P.fleet.filter((p) => !p.r).length);
   }
   if (S.monthOf(g.m) === 0 && P.last) {

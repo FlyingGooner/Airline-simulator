@@ -495,8 +495,10 @@ function detachPlane(g, al, p) {
   p.r = null;
   if (!r) return;
   r.planes = r.planes.filter((x) => x !== p.id);
-  if (!r.planes.length) al.routes = al.routes.filter((x) => x !== r);
-  else r.freq = Math.min(r.freq, routeMaxFreq(g, al, r));
+  if (!r.planes.length) { al.routes = al.routes.filter((x) => x !== r); return; }
+  // kvarvarande plan som inte är levererade än räknas inte: behåll turtätheten tills de flyger (annars fastnar linjen på 0)
+  const mx = routeMaxFreq(g, al, r);
+  if (mx > 0) r.freq = Math.min(r.freq, mx);
 }
 export function setCabin(g, al, pid, preset) {
   const p = al.fleet.find((x) => x.id === pid);

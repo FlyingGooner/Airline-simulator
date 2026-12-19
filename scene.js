@@ -78,22 +78,24 @@ export function drawScene(host, apId, m, opt = {}) {
   const cityM = c ? cityPop(c, y) * (dc < 25 ? 1 : dc < 50 ? 0.55 : dc < 80 ? 0.2 : 0.06) : 0.1;
   s.append(hills(look, cityM, y, a.id, { EU: 0.6, NA: 1, AS: 1.1, ME: 1.15 }[W.countries[a.cc] && W.countries[a.cc].reg] || 0.8));
   s.append(svg('rect', { x: 0, y: 520, width: 400, height: 280, fill: 'url(#grd)' }));
-  // bortre banan (bakom terminalen) med egen trafik
+  // hangar och plan som står parkerade i bakgrunden, på andra sidan den bortre banan (till höger om tornet, där de syns)
+  const tw = 90 + sizeK * 35, tx = 35 + tw;
+  if (sizeK >= 2) s.append(svg('g', { class: 'hangar ink' }, svg('path', { d: 'M300 524 L300 508 Q322 496 344 508 L344 524 Z', class: 'bld' }), svg('path', { d: 'M306 524 L306 512 L338 512 L338 524 Z', class: 'door' }),
+    svg('path', { d: 'M310 512 L310 524 M318 512 L318 524 M326 512 L326 524 M334 512 L334 524', class: 'door-line' })),
+    plane(361, 520, 0.16, true, L(5), true, T(7)), sizeK >= 3 ? plane(386, 519.5, 0.16, false, L(6), true, T(8)) : null);
+  // bortre banan (bakom terminalen) med egen trafik: landar, bromsar och svänger av till höger om tornet, startar därifrån
   if (twoRwy) {
     s.append(svg('path', { d: 'M-40 536 L440 523 L440 533 L-40 548 Z', class: 'runway' }), svg('path', { d: 'M0 541 L400 529.5', class: 'runway-line far-line' }),
       svg('path', { d: 'M384 523.5 l0 9 M389 523.4 l0 9 M394 523.2 l0 9', class: 'piano far-piano' }),
       svg('g', { class: 'rlights' }, Array.from({ length: 14 }, (_, i) => { const x = 250 + i * 12; return [svg('circle', { cx: x, cy: 534.9 - 0.027 * x, r: 0.8 }), svg('circle', { cx: x, cy: 546.8 - 0.031 * x, r: 0.9 })]; }).flat()));
     const P = busy >= 3 ? 46 : busy === 2 ? 120 : 0;
-    if (P) s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.27, false, L(2), true, T(4))), LAND_FAR, P, ph + 7), run(svg('g', { class: 'mv' }, plane(0, 0, 0.27, true, L(4), true, T(5))), TAKEOFF_FAR, P, ph + 7 + P / 2));
+    if (P) s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.27, false, L(2), true, T(4))), landFar(tx), P, ph + 7), run(svg('g', { class: 'mv' }, plane(0, 0, 0.27, false, L(4), true, T(5))), takeoffFar(tx), P, ph + 7 + P / 2));
   }
   // terminal, plattan och gaterna
-  const tw = 90 + sizeK * 35, top = 560 - 8 * sizeK;
+  const top = 560 - 8 * sizeK;
   s.append(svg('path', { d: 'M0 588 L400 575 L400 606 L0 626 Z', class: 'apron' }));
-  // hangar på andra sidan den bortre banan
-  if (sizeK >= 2) s.append(svg('g', { class: 'hangar ink' }, svg('path', { d: 'M300 524 L300 508 Q322 496 344 508 L344 524 Z', class: 'bld' }), svg('path', { d: 'M306 524 L306 512 L338 512 L338 524 Z', class: 'door' }),
-    svg('path', { d: 'M310 512 L310 524 M318 512 L318 524 M326 512 L326 524 M334 512 L334 524', class: 'door-line' })));
   // terminal: tak, glasfasad med spröjs, entré; tornet med glashytt
-  const th = 30 + 8 * sizeK, tb = top + th, tx = 35 + tw;
+  const th = 30 + 8 * sizeK, tb = top + th;
   s.append(svg('g', { class: 'terminal ink' },
     svg('rect', { x: 20, y: top, width: tw, height: th, class: 'bld' }),
     svg('rect', { x: 16, y: top - 4, width: tw + 8, height: 5, class: 'roofline' }),
@@ -156,8 +158,12 @@ export function drawScene(host, apId, m, opt = {}) {
 // Mittlinjen: y = 681,6 − 0,11·x (närmre banan), 541,9 − 0,028·x (bortre); taxibanan y = 635,1 − 0,072·x.
 const LAND = [[0, 600, 540, 1, 'linear'], [13, 270, 643, 1, 'ease-out'], [14.2, 240, 649, 4, 'linear'], [15.4, 214, 652, -6.3, 'cubic-bezier(.15,.6,.35,1)'], [24, -70, 683.3, -6.3]];
 const TAKEOFF = [[0, -70, 683.3, -6.3, 'ease-out'], [2.5, -15, 677.3, -6.3, 'linear'], [6, -15, 677.3, -6.3, 'cubic-bezier(.55,0,.85,.55)'], [14, 250, 648, -6.3, 'ease-out'], [15.5, 300, 637, -15, 'linear'], [24, 600, 470, -16, null, 0.8]];
-const LAND_FAR = [[0, 560, 500, 0, 'linear'], [11, 330, 530.2, 2, 'ease-out'], [12.2, 305, 530.9, -1.6, 'cubic-bezier(.15,.6,.35,1)'], [18, 120, 536, -1.6]];
-const TAKEOFF_FAR = [[0, 120, 536, -1.6, 'linear'], [3, 120, 536, -1.6, 'cubic-bezier(.55,0,.85,.55)'], [11, 280, 531.6, -1.6, 'ease-out'], [12.5, 330, 527, -12, 'linear'], [20, 560, 470, -13, null, 0.85]];
+// Bortre banan: allt sker till höger om tornet (tx), annars skyms planen av terminalen. Planets mitt ligger 2,5 över mittlinjen.
+const farY = (x) => 541.9 - 0.028 * x - 2.5;
+const landFar = (tx) => [[0, 560, 486, 2, 'linear'], [9, 394, farY(394) - 1, 2, 'ease-out'], [10, 382, farY(382), -1.6, 'cubic-bezier(.15,.6,.35,1)'], [16.5, tx + 30, farY(tx + 30), -1.6]];
+// start åt samma håll som landningen: rullar åt vänster och stiger över terminaltaket och staden
+const takeoffFar = (tx) => [[0, 394, farY(394), -1.6, 'linear'], [2.5, 394, farY(394), -1.6, 'cubic-bezier(.55,0,.85,.55)'], [9, Math.max(318, tx + 50), farY(Math.max(318, tx + 50)), -1.6, 'ease-out'],
+  [10.3, Math.max(298, tx + 30), farY(Math.max(298, tx + 30)) - 4, 15, 'linear'], [22, -60, 400, 17, null, 0.85]];
 // Taxning: in längs y = 627 − 0,0717·(x + 70), ut längs y = 614,3 + 0,0717·(220 − x). Fart ca 17 px/s.
 const laneIn = (x) => 627 - 0.0717 * (x + 70), laneOut = (x) => 614.3 + 0.0717 * (220 - x), V = 17, NPAX = 5, GAP = 0.9;
 const fOf = (t) => Math.max(0.72, Math.min(1.6, 0.68 + (t ? t.seats : 150) / 380));
