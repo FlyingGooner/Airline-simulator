@@ -1,4 +1,4 @@
-# Handoff (2026-12-19, efter 0.2.21)
+# Handoff (2026-12-19, efter 0.2.22)
 
 Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenariotest) låg i sessionens scratchpad och försvinner vid clear; de beskrivs nedan så att de kan skrivas om.
 
@@ -42,8 +42,7 @@ Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenari
 - Playwright (ljust, sv): alla reglage för adm- och hubbchefer sparas rätt. Nya linjer-arket ritas, och betalningsvalen fungerar.
 
 ## Inte klart / nästa
-1. **"Öppna linjen" i webbläsaren är inte testat.** Skriptet fick inte ändrad kassa att slå igenom (ändrade ab.slot1 och laddade om). Logiken är testad i enhetstestet.
-2. **Balans – nya bolag får CCC:** negativ EBITDA de första månaderna plus startlånet ger kreditbetyg CCC. Nya bolag kan då varken leasa eller låna, så hubbchefens förslag går inte att använda tidigt. Överväg att `rating()` bortser från det första året.
+1. Klart i 0.2.22: ditt bolag får inte CCC under det första året. `rating()` bedömer då bara kassa och tillgångar mot skulden; gäller inte AI-bolag. "Öppna linjen" är testat i webbläsaren (ljust och mörkt): leasing går, linjen öppnas med 2 leasade plan och en linjechef.
 3. Testskriptet kraschade på linjechefens kort ("reading 'cr'"), troligen i skriptet. Kontrollera att `seg_scomp` och `sstrat` tål att linjen saknas.
 4. **Cheferna lönar sig lite:** vinst år 3 var 59 mn utan chefer och 62 mn med. Överväg en starkare effekt.
 5. Kandidatnamn kan bli kända personer ("Michael Jackson"). Lägg en blocklista i `pickName`.

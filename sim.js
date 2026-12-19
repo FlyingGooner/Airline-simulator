@@ -374,6 +374,8 @@ export function rating(g, al) {
   if (al.cash < 0) s -= 2;
   if (debt < fleet * 0.4 && ebitda >= 0) s = Math.max(s, 3);
   if (fleet + al.cash < debt * 0.8) s -= 1;
+  // nytt bolag (första året): uppstartsförluster räknas inte; bedöms på kassa och tillgångar mot skulden
+  if (!al.ai && al.hist.length < 12 && al.cash > 0 && debt < (fleet + al.cash) * 0.9) s = Math.max(s, debt < (fleet + al.cash) * 0.5 ? 3 : 2);
   s = Math.max(0, Math.min(6, s));
   return ['CCC', 'B', 'BB', 'BBB', 'A', 'AA', 'AAA'][s];
 }

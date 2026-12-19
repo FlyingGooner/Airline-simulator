@@ -622,3 +622,11 @@ T.test('hubbchefen föreslår tre linjer, öppnar en med leasing och linjechef o
   for (let i = 0; i < 30 && r.fc; i++) S.stepMonth(g);
   T.ok(!r.fc, 'utfallet rapporterat');
 });
+T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
+  const g = game(1995, 21), P = g.al.P;
+  P.hist = [{ m: g.m, ebitda: -5e6, profit: -6e6, rev: 1e6 }];
+  T.ok(S.rating(g, P) !== 'CCC', 'första året: ' + S.rating(g, P));
+  P.hist = Array.from({ length: 12 }, (_, i) => ({ m: g.m - i, ebitda: -5e6, profit: -6e6, rev: 1e6 }));
+  P.loans = [{ bal: 5e8, rate: 8, left: 100, kind: 'bank' }];
+  T.ok(S.rating(g, P) === 'CCC' || S.rating(g, P) === 'B', 'efter ett år med förluster och stor skuld: ' + S.rating(g, P));
+});
