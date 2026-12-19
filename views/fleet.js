@@ -1,11 +1,28 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
+import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
 const CAB_NAME = { max: 'Tät, bara ekonomi', eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
 const cabText = (cab) => [cab.F ? cab.F + ' F' : null, cab.B ? cab.B + ' B' : null, cab.W ? cab.W + ' PE' : null, cab.E + ' E'].filter(Boolean).join(' · ');
 const SIZE = { prop: 'propeller', turbo: 'turboprop', region: 'regionaljet', jet: 'jetplan', wide: 'bredkropp', jumbo: 'jumbo' };
+
+// Kassa mot kostnad vid köp: stapel (del av kassan som går åt), kassa efter köpet och vad det betyder.
+function payBox(P, now, monthly) {
+  const after = P.cash - now, L = P.last, out = L ? Math.max(1, L.rev - L.ebitda + (L.interest || 0) + (L.amort || 0) + monthly) : 0;
+  const share = P.cash > 0 ? Math.min(1, now / P.cash) : now > 0 ? 1 : 0;
+  const bar = el('span', { class: 'cash-used ' + (after < 0 ? 'neg' : share > 0.6 ? 'warn' : 'ok') }); bar.style.width = Math.round(share * 100) + '%';
+  const mo = out ? Math.floor(after / out) : null;
+  let msg, cls;
+  if (after < 0) { msg = 'Kassan räcker inte. Välj lån eller leasing, eller färre plan.'; cls = 'neg'; }
+  else if (mo != null && mo < 2) { msg = 'Tunt: kassan efter köpet räcker till mindre än två månaders kostnader.'; cls = 'warn'; }
+  else if (mo != null) { msg = mo >= 24 ? 'Kassan efter köpet räcker till mer än två års kostnader.' : 'Kassan efter köpet räcker till ungefär ' + mo + ' månaders kostnader.'; cls = mo < 6 ? 'warn' : 'pos'; }
+  return el('div', { class: 'paybox' },
+    el('div', { class: 'cash-bar', 'aria-hidden': 'true' }, bar),
+    el('div', { class: 'est' }, kv('Kassa nu', money(P.cash)), kv('Från kassan nu', money(-now), now > 0 ? 'neg' : ''), kv('Kassa efter köpet', money(after), after < 0 ? 'neg' : ''),
+      monthly ? kv('Ny kostnad per månad', money(-monthly), 'neg') : null),
+    msg ? el('p', { class: 'pay-msg ' + cls, text: msg }) : null);
+}
 
 export function render() {
   const g = S.g, P = me();
@@ -43,11 +60,14 @@ function buySheet(sh) {
   const g = S.g, P = me(), y = yearOf(g.m);
   const types = W.typeList.filter((t) => typeAvail(t, y));
   const out = [el('h2', { class: 'sheet-title', text: 'Köp nytt plan' }), el('p', { class: 'muted', text: 'Kassa ' + money(P.cash) + ' · kreditbetyg ' + rating(g, P) })];
+  const credit = rating(g, P) !== 'CCC', loanDown = (t) => newPlanePrice(t, 1) * 0.2;
+  const afford = (t) => newPlanePrice(t) <= P.cash ? ['ok', 'Ryms i kassan'] : !credit ? ['no', 'Kassan räcker inte'] : loanDown(t) <= P.cash ? ['mid', 'Med lån'] : ['mid', 'Bara leasing'];
   if (!sh.t || !types.some((t) => t.id === sh.t)) {
     out.push(el('ul', { class: 'rows' }, types.map((t) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'pickt', 'data-id': t.id },
       planeIcon(t), el('span', { class: 'row-main' }, el('b', {}, el('span', { 'data-no-tr': '', text: typeName(t.id) }), t.from >= y - 1 ? el('span', { class: 'tag-new', text: 'Nyhet' }) : null),
         el('small', { text: t.seats + ' platser · ' + int(t.range) + ' km · ' + SIZE[t.size] }),
-        el('small', { text: 'bränsle ' + fuelSeat(t, y) + ' per plats och timme · ' + money(newPlanePrice(t)) })))))),
+        el('small', { text: 'bränsle ' + fuelSeat(t, y) + ' per plats och timme · ' + money(newPlanePrice(t)) }),
+        el('span', { class: 'afford ' + afford(t)[0], text: afford(t)[1] })))))),
       el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' })));
     return out;
   }
@@ -60,8 +80,10 @@ function buySheet(sh) {
     el('h3', { class: 'sub-h', text: 'Kabin' }), seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
     el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : cab.W ? ' (PE = premium ekonomi)' : '') }),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], sh.pay),
-    sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Hyra per månad', money(leaseFee(t, sh.n, y) * sh.n)), kv('Från kassan nu', money(0)), kv('Avtal', '8 år'), kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')) :
-    el('div', { class: 'est' }, kv('Pris', money(price)), kv('Från kassan nu', money(down)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
+    sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Avtal', '8 år'), kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')) :
+    el('div', { class: 'est' }, kv('Pris', money(price)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null, kv('Leverans', 'om ' + deliveryMonths(g, t) + ' mån')),
+    !credit && sh.pay !== 'cash' ? el('p', { class: 'pay-msg neg', text: 'Banken lånar inte ut och ingen leasar till er med kreditbetyg CCC. Bara kontant.' }) : null,
+    payBox(P, sh.pay === 'lease' ? 0 : down, sh.pay === 'lease' ? leaseFee(t, sh.n, y) * sh.n : sh.pay === 'loan' ? Math.round((price - down) * (Math.max(-3, loanRate(g, P, 'plane') - inflation(y)) / 1200 + 1 / 180)) : 0),
     el('p', { class: 'muted', text: sh.pay === 'lease' ? 'Leasing: ingen skuld och inget värde i bolaget. Hyran går som en kostnad varje månad. Kan lämnas tillbaka i förtid mot tre månaders hyra.' : sh.pay === 'loan' ? 'Lån: planet blir ditt, men skulden och räntan tynger kassan i 15 år.' : 'Kontant: billigast i längden men tar mycket av kassan.' }),
     el('div', { class: 'dlg-actions' }, btn('Köp', 'buyok', { class: 'btn primary' }), btn('Tillbaka', 'pickt', { class: 'btn', 'data-id': '' })));
   return out;
@@ -73,7 +95,8 @@ function usedSheet(sh) {
   return [el('h2', { class: 'sheet-title', text: 'Begagnade plan' }), el('p', { class: 'muted', text: 'Utbudet byts varje kvartal. Äldre plan är billiga men drar mer bränsle och kostar mer i underhåll.' }),
     seg('upay', [['cash', 'Kontant'], ['loan', 'Lån 75 %']], sh.pay),
     list.length ? el('ul', { class: 'rows' }, list.map((u) => el('li', {}, el('div', { class: 'row static' }, planeIcon(W.types[u.t]),
-      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(u.t) }), el('small', { text: Math.round((g.m - u.built) / 12) + ' år · skick ' + pct(u.cond) + ' · ' + money(usedPrice(g, u)) })),
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(u.t) }), el('small', { text: Math.round((g.m - u.built) / 12) + ' år · skick ' + pct(u.cond) + ' · ' + money(usedPrice(g, u)) }),
+        el('span', { class: 'afford ' + (usedPrice(g, u) * (sh.pay === 'loan' && rating(g, P) !== 'CCC' ? 0.25 : 1) <= P.cash ? 'ok' : 'no'), text: usedPrice(g, u) * (sh.pay === 'loan' && rating(g, P) !== 'CCC' ? 0.25 : 1) <= P.cash ? 'Ryms i kassan' : 'Kassan räcker inte' })),
       btn('Köp', 'buyu', { class: 'link', 'data-id': u.id }))))) : el('p', { class: 'muted', text: 'Inga plan till salu just nu.' }),
     el('p', { class: 'muted', text: 'Kassa ' + money(P.cash) }),
     el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];

@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, dismissAdvice, mergeSub, regionShare, regionOf, ownedBy } from '../sim.js';
+import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, dismissAdvice, approveProps, dropProps, asstCost, mgrCostAll, mgrOn, mergeSub, regionShare, regionOf, ownedBy } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { slider, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
@@ -30,7 +30,33 @@ const ADV = {
   hedge: ['Bränslet är billigt just nu', 'Säkra priset i 12 månader?'],
   ffp: ['De flesta stora bolag har bonusprogram', 'Starta ett bonusprogram med poäng?'],
   low: ['Låg beläggning', ''],
+  inv: ['', ''],
 };
+// Råd om satsningar: [rubrik, fråga, vad värdet är] per slag och riktning.
+const INV_ADV = {
+  'service+': ['Ryktet sjunker', 'Höja servicen ett steg?', 'Rykte'], 'service-': ['Ryktet är högt men bolaget går med förlust', 'Sänka servicen ett steg?', 'Rykte'],
+  'marketing+': ['Få känner till bolaget', 'Höja marknadsföringen ett steg?', 'Kännedom i snitt'], 'marketing-': ['Kännedomen är redan hög överallt', 'Sänka marknadsföringen ett steg?', 'Lägsta kännedom'],
+  'maint+': ['Planen är i dåligt skick', 'Höja underhållet ett steg?', 'Skick i snitt'], 'maint-': ['Flottan är ny och i gott skick', 'Sänka underhållet ett steg?', 'Skick i snitt'],
+};
+// Vad assistenterna eller den linjeansvarige vill ändra (sim.js doAct).
+export function whatText(x) {
+  if (x.freq != null) { const n = x.freq; return x.what === 'freq-' ? 'Minska till ' + n + ' turer/v' : 'Öka till ' + n + ' turer/v'; }
+  const n = Math.round(Math.abs((x.f || 1) - 1) * 100);
+  return x.what === 'match' ? 'Sänka priset under konkurrenten' : x.f > 1 ? 'Höja priset ' + n + ' %' : 'Sänka priset ' + n + ' %';
+}
+// Förslag som väntar på ditt ja (Frågar först): rad per förslag och knappar för alla.
+export function propsList(g) {
+  const P = me(), list = (g.props || []).filter((x) => P.routes.some((r) => r.id === x.r));
+  if (!list.length) return null;
+  return el('div', {}, el('ul', { class: 'rows' }, list.map((x) => {
+    const r = P.routes.find((z) => z.id === x.r), who = x.mgr ? 'Linjeansvarig' : 'Assistenterna';
+    const sub = r.st ? int(r.freq) + ' turer/v · ' + pct(r.st.load) : '';
+    return el('li', {}, el('div', { class: 'row static' },
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }),
+        el('small', { text: whatText(x) }), el('small', { class: 'muted', text: who }), sub ? el('small', { class: 'muted', text: sub }) : null, x.why && CAUSE[x.why] ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null),
+      el('span', { class: 'btn-pair' }, btn('Ja', 'propok', { class: 'btn small primary', 'data-id': x.id }), btn('Nej', 'propno', { class: 'btn small', 'data-id': x.id }))));
+  })), el('div', { class: 'btn-row' }, btn('Godkänn alla', 'propall', { class: 'btn primary' }), btn('Avfärda alla', 'propnone', { class: 'btn' })));
+}
 const LOW_Q = { price: 'Sänka priserna med 8 %?', freq: 'Flyga två turer till per vecka?', aware: 'Reklamkampanj i landet i tre månader?', rep: 'Höja servicen ett steg?', service: 'Höja servicen ett steg?',
   season: 'Göra den till en sommarlinje, eller anpassa turerna?', cap: 'Anpassa turerna till efterfrågan?', plane: 'Anpassa turerna till efterfrågan?' };
 export function adviceList(g) {
@@ -42,12 +68,18 @@ export function adviceList(g) {
     if (a.kind === 'match' && r && rv) rows.push(kv('Deras pris', fare(a.p)), kv('Vårt pris', fare(r.p.E)), kv('Deras resenärer', int((rv.routes.find((z) => z.st && ((z.a === r.a && z.b === r.b) || (z.a === r.b && z.b === r.a))) || { st: { pax: 0 } }).st.pax)),
       kv('Våra resenärer', int(r.st ? r.st.pax : 0)), kv('Deras service', LEVEL[a.n]), kv('Vår service', LEVEL[P.inv.service]));
     if (a.kind === 'low' && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Främsta orsaken', CAUSE[a.c][0]));
+    let iq = null;
+    if (a.kind === 'inv') {
+      const key = a.k + (a.d > 0 ? '+' : '-'), lv = P.inv[a.k], nx = Math.max(0, Math.min(4, lv + a.d)), d = (invCost(P, a.k, nx) || 0) - (invCost(P, a.k, lv) || 0);
+      iq = INV_ADV[key];
+      rows.push(kv(iq[2], a.k === 'service' ? int(a.v) : pct(a.v / 100)), kv('Nivå nu', LEVEL[lv]), kv('Ny nivå', LEVEL[nx]), kv('Kostnad per månad', money(d, { sign: true }), d > 0 ? 'neg' : 'pos'));
+    }
     if ((a.kind === 'raise' || a.kind === 'cut') && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
-    return el('li', {}, el('b', { text: title }),
+    return el('li', {}, el('b', { text: iq ? iq[0] : title }),
       r ? el('small', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) + (rv ? ' · ' + rv.name : '') }) : null,
-      rows.length ? el('div', { class: 'est' }, rows) : null, el('p', { text: a.kind === 'low' ? LOW_Q[a.c] : q }),
+      rows.length ? el('div', { class: 'est' }, rows) : null, el('p', { text: iq ? iq[1] : a.kind === 'low' ? LOW_Q[a.c] : q }),
       el('div', { class: 'btn-row' }, btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }), btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id })));
-  }));
+  }).concat(list.length > 1 ? [el('li', { class: 'adv-all' }, el('div', { class: 'btn-row' }, btn('Gör alla', 'advall', { class: 'btn primary' }), btn('Avfärda alla', 'advnone', { class: 'btn' })))] : []));
 }
 // Utveckling över tid: per kvartal (5 år) eller per år (allt).
 const GK = [['pax', 'Pax'], ['rev', 'Intäkter'], ['profit', 'Resultat'], ['cash', 'Kassa'], ['sh', 'Andel']];
@@ -85,6 +117,8 @@ export function render() {
         el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(totalShare(g, 'P'), 2) }), el('span', { text: 'av världens resenärer' }))))];
   const adv = adviceList(g);
   if (adv) out.push(card('', el('h2', { text: 'Råd från administrationen' }), adv));
+  const props = propsList(g);
+  if (props) out.push(card('', el('h2', { text: 'Förslag som väntar' }), el('p', { class: 'muted', text: 'Assistenterna och de linjeansvariga frågar först. Förslag som inte besvaras försvinner efter två månader.' }), props));
   // Resultat
   const res = card('', el('h2', { text: L ? 'Förra månaden' : 'Resultat' }));
   if (L) {
@@ -109,7 +143,11 @@ export function render() {
     seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])), invCosts(P, k))),
     (P.inv.admin ?? 2) >= 3 ? el('div', { class: 'inv' }, el('b', { text: 'Assistenter' }),
       el('p', { class: 'muted', text: 'Assistenterna övervakar linjerna och gör små ändringar av pris och turer mot ungefär 80 % beläggning. De hinner inte allt (Hög: 12 linjer i månaden, Högsta: 40) och ser inte vad konkurrenterna gör, så håll själv koll på de viktigaste linjerna. Under Linjer kan du ta en linje själv.' }),
-      seg('asst', [['on', 'På'], ['off', 'Av']], P.asst === false ? 'off' : 'on')) : null,
+      seg('asst', [['on', 'På'], ['off', 'Av']], P.asst === false ? 'off' : 'on'),
+      P.asst !== false ? seg('askmode', [['do', 'Gör ändringarna'], ['ask', 'Frågar först']], P.ask ? 'ask' : 'do') : null,
+      el('div', { class: 'est' }, kv('Assistenterna per månad', money(asstCost(P, y))),
+        (P.inv.admin ?? 2) >= 4 ? kv('Linjeansvariga (' + P.routes.filter((r) => mgrOn(P, r)).length + ')', money(mgrCostAll(P, y))) : null),
+      el('p', { class: 'muted', text: 'Att lämna över kostar: assistenterna tar en liten summa per linje de bevakar, en linjeansvarig ungefär en tiondel av linjens bidrag. I gengäld kan du växa utan att sköta varje linje själv. Linjer du tar själv kostar inget extra.' })) : null,
     el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })));
   out.push(fuelCard(g, P, y), ffpCard(g, P, y), graphCard(P), msCard(g));
   // Reklam
@@ -291,6 +329,13 @@ export const ACTS = {
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
   seg_asst: (t, c) => { if (t.dataset.v === 'off') me().asst = false; else delete me().asst; c.persist(); c.render(); },
   advok: (t, c) => { if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); } },
+  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
+  advnone: (t, c) => { S.g.advice = []; c.persist(); c.render(); },
+  propok: (t, c) => { approveProps(S.g, [t.dataset.id]); c.persist(); c.render(); },
+  propno: (t, c) => { dropProps(S.g, [t.dataset.id]); c.persist(); c.render(); },
+  propall: (t, c) => { const n = approveProps(S.g); c.persist(); c.render(); if (n) c.toast('Klart'); },
+  propnone: (t, c) => { dropProps(S.g); c.persist(); c.render(); },
+  seg_askmode: (t, c) => { if (t.dataset.v === 'ask') me().ask = true; else { delete me().ask; S.g.props = []; } c.persist(); c.render(); },
   advno: (t, c) => { dismissAdvice(S.g, t.dataset.id); c.persist(); c.render(); },
   seg_gk: (t, c) => { S.gk = t.dataset.v; c.render(); },
   seg_gp: (t, c) => { S.gp = t.dataset.v; c.render(); },

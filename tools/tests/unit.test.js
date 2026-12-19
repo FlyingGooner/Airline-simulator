@@ -346,3 +346,38 @@ T.test('0.3: linjeansvarig (Högsta) driver linjen efter strategi och kostar per
   P.inv.admin = 3; T.ok(!S.mgrOn(P, r), 'bara på Högsta');
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((x) => x.id === r.id).mgr, 'agg', 'strategin sparas');
 });
+T.test('0.3: Frågar först – assistenternas ändringar blir förslag som du godkänner', () => {
+  const g = game(1995, 7), P = g.al.P;
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const p1 = S.newPlane(g, P, t, g.m, 'std'), B = S.mainAirport('lon', 1995);
+  const r = S.addRoute(g, P, P.home, B, [p1.id], 1, S.suggestPrices(P.home, B, 1995));
+  r.p.E = Math.round(r.p.E * 0.5);
+  P.inv.admin = 4; P.ask = true;
+  const e0 = r.p.E, f0 = r.freq;
+  for (let i = 0; i < 6 && !(g.props || []).length; i++) { S.stepMonth(g); g.pending = []; }
+  T.ok((g.props || []).length > 0, 'förslag finns');
+  T.eq(r.p.E === e0 && r.freq === f0, true, 'inget ändrat utan ja');
+  const back = ST.validate(JSON.parse(ST.pack(g)));
+  T.eq(back.props.length, g.props.length, 'förslagen sparas'); T.eq(back.al.P.ask, true, 'inställningen sparas');
+  T.ok(S.approveProps(g) > 0 && (r.p.E !== e0 || r.freq !== f0), 'godkänt = utfört');
+  T.eq(g.props.length, 0, 'listan tom');
+  T.ok(S.asstCost(P, 1995) > 0, 'assistenterna kostar per linje');
+  P.asst = false; T.eq(S.asstCost(P, 1995), 0, 'avstängda kostar inget');
+});
+T.test('0.3: råd om satsningar – höj service när ryktet sjunker, sänk marknadsföring när kännedomen är hög', () => {
+  const g = game(1995, 9), P = g.al.P;
+  S.stepMonth(g);
+  P.inv.admin = 4; P.inv.service = 2; P.rep = 30;
+  P.inv.marketing = 4; for (const cc of Object.keys(P.aware)) P.aware[cc] = 0.95;
+  const B = S.mainAirport('lon', 1995), t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 1, S.suggestPrices(P.home, B, 1995));
+  P.aware[W.airports[B].cc] = 0.95; P.aware[W.airports[P.home].cc] = 0.95;
+  g.advice = []; S.advise(g, P, 1995);
+  const sv = g.advice.find((a) => a.kind === 'inv' && a.k === 'service');
+  T.ok(sv && sv.d === 1, 'höj service');
+  T.ok(S.applyAdvice(g, sv.id) && P.inv.service === 3, 'utfört');
+  g.advice = []; for (let i = 0; i < 5 && !g.advice.some((a) => a.k === 'marketing'); i++) S.advise(g, P, 1995);
+  const mk = g.advice.find((a) => a.kind === 'inv' && a.k === 'marketing');
+  T.ok(mk && mk.d === -1, 'sänk marknadsföring');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((a) => a.kind === 'inv' && a.k === 'marketing'), 'sparas');
+});

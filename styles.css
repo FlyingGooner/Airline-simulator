@@ -326,3 +326,22 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: 0 0 0 1.5px va
 .graph-x { display: flex; justify-content: space-between; margin-top: -6px; color: var(--on-surface-variant); }
 .causes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .causes li { display: grid; gap: 2px; }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: .9rem; }
+.btn-pair { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+.advice .adv-all { border: 0; padding-top: 0; }
+.row-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.load { font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 999px; }
+.load.low { color: var(--neg); background: color-mix(in srgb, var(--neg) 14%, transparent); }
+.load.mid { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.load.good { color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
+.load.full { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.routes-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.paybox { margin: 8px 0; }
+.cash-bar { height: 10px; border-radius: 999px; background: var(--surface-container-high); overflow: hidden; margin: 4px 0 8px; }
+.cash-used { display: block; height: 100%; border-radius: 999px; }
+.cash-used.ok { background: var(--pos); } .cash-used.warn { background: var(--warn); } .cash-used.neg { background: var(--neg); }
+.pay-msg { font-weight: 600; margin: 6px 0 0; } .pay-msg.pos { color: var(--pos); } .pay-msg.warn { color: var(--warn); } .pay-msg.neg { color: var(--neg); }
+.afford { align-self: flex-start; margin-top: 4px; font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.afford.ok { color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
+.afford.mid { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.afford.no { color: var(--neg); background: color-mix(in srgb, var(--neg) 14%, transparent); }

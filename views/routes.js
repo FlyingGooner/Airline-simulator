@@ -1,5 +1,5 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, mgrCost } from '../sim.js';
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, mgrCost, asstRouteCost } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 
@@ -21,12 +21,15 @@ export function render() {
     const st = r.st, promo = r.promo && r.promo.until > S.g.m;
     return el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': r.id },
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }),
-        el('small', { text: (st ? int(st.pax) + ' resenärer · ' + pct(st.load) + ' · ' : '') + r.freq + ' turer/v · ' + fare(r.p.E) + (promo ? ' · kampanj' : '') })),
-      st ? el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }) : el('span', { class: 'muted', text: offSeason(r, monthOf(S.g.m)) ? 'vilar' : 'ny' })));
+        el('small', { text: (st ? int(st.pax) + ' resenärer · ' : '') + r.freq + ' turer/v · ' + fare(r.p.E) + (promo ? ' · kampanj' : '') })),
+      st ? el('span', { class: 'row-end' }, el('span', { class: 'load ' + loadCls(st.load), text: pct(st.load) }), el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }))
+        : el('span', { class: 'muted', text: offSeason(r, monthOf(S.g.m)) ? 'vilar' : 'ny' })));
   }))));
   return out;
 }
 
+// Beläggningens färg i listan: röd under 50 %, orange under 70 %, grön upp till 95 %, blå när planen är fulla (höj pris eller turer).
+export const loadCls = (L) => L < 0.5 ? 'low' : L < 0.7 ? 'mid' : L < 0.95 ? 'good' : 'full';
 // Orsaker till låg beläggning (sim.js diagnose): rubrik, värde och vad man kan göra.
 const LEVELS = ['minimal', 'låg', 'normal', 'hög', 'högsta'];
 export const CAUSE = {
@@ -67,7 +70,9 @@ function whoCard(g, P, r, y) {
   if (v === 'mgr') out.push(seg('rstrat', [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], r.mgr), el('p', { class: 'muted', text: STRAT[r.mgr] }),
     el('div', { class: 'est' }, kv('Kostnad per månad', money(mgrCost(r, y)))),
     el('p', { class: 'muted', text: 'Den linjeansvarige sköter turer och pris varje månad med enkla regler. Du gör det oftast bättre själv på de viktigaste linjerna.' }));
-  else if (v === 'asst') out.push(el('p', { class: 'muted', text: 'Assistenterna gör små ändringar när de hinner.' }));
+  else if (v === 'asst') out.push(el('div', { class: 'est' }, kv('Assistenterna, per månad', money(asstRouteCost(r, y))), lvl >= 4 ? kv('En linjeansvarig skulle kosta', money(mgrCost(r, y))) : null),
+    el('p', { class: 'muted', text: 'Assistenterna gör små ändringar när de hinner.' }));
+  else if (lvl >= 4) out.push(el('div', { class: 'est' }, kv('En linjeansvarig skulle kosta', money(mgrCost(r, y)))), el('p', { class: 'muted', text: 'När du sköter linjen själv kostar den inget extra.' }));
   if (lvl === 3) out.push(el('p', { class: 'muted', text: 'Med administration Högsta kan en linjeansvarig sköta linjen själv efter en strategi du väljer.' }));
   return out;
 }

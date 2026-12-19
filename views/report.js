@@ -1,14 +1,13 @@
 // views/report.js – rapporten efter en spelad period (en månad eller framspolning) och knappraden Spela.
 import { W } from '../sim.js';
 import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spark } from '../ui.js';
-import { newsText, adviceList, MS_NAME } from './company.js';
+import { newsText, adviceList, propsList, whatText, MS_NAME } from './company.js';
 import { CAUSE } from './routes.js';
 import { saveSettings } from '../store.js';
 import { fleetValue, predecessor, fuelPerSeat, companyValue } from '../sim.js';
 // Dotterbolagens värde räknas in i slutbokslutet.
 const subsValue = (g) => Object.values(g.al).filter((a) => !a.dead && a.owner === g.me).reduce((s, a) => s + companyValue(g, a), 0);
 
-const WHAT = { 'freq+': 'en tur till per vecka', 'freq-': 'en tur färre per vecka', 'price+': 'priset höjt 3 %', 'price-': 'priset sänkt 3 %', match: 'priset under konkurrenten' };
 const FF = [[1, '1 mån'], [2, '2 mån'], [3, '3 mån']];   // högst ett kvartal i taget (användaren 2026-12-19)
 // Knappraden ovanför menyn: datum, kassa, hur långt och Spela.
 export function playbar() {
@@ -45,12 +44,14 @@ export function render() {
   // Assistenterna: vad de ändrade
   const as = r.events.filter((e) => e.kind === 'asst').flatMap((e) => e.list);
   if (as.length) out.push(el('h3', { class: 'sub-h', text: 'Assistenterna' }), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
-    el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: WHAT[x.what] }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
+    el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: whatText(x) }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
     as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null);
   const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
   if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
   const adv = adviceList(S.g);
   if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
+  const props = propsList(S.g);
+  if (props) out.push(el('h3', { class: 'sub-h', text: 'Förslag som väntar' }), props);
   out.push(el('div', { class: 'dlg-actions' }, btn('Fortsätt', 'close', { class: 'btn primary' })));
   return out;
 }

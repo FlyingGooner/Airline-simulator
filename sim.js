@@ -740,7 +740,7 @@ function closeMonth(g, al, a, y) {
   // administration efter flottans storlek i platser (ett plan med 150 platser = 1), så att små plan inte bär lika mycket som stora
   const fleetN = al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + Math.pow(W.types[p.t].seats / 150, 0.8), 0);
   const admin = ADMIN_MULT[al.inv.admin ?? 2] * costLevel(al) * ADMIN_BASE * (1 + fleetN * 0.9) * (0.5 + 0.5 * Math.min(1.5, countryWealth(W.airports[al.home].cc, y) / 40))
-    + (al.ai ? 0 : mgrCostAll(al, y));
+    + (al.ai ? 0 : mgrCostAll(al, y) + asstCost(al, y));
   const marketing = a.rev * MARKETING_SHARE[al.inv.marketing] + (al.promoCost || 0);
   const ffpCost = a.rev * FFP_COST[al.ffp || 0];
   const sales = a.rev * salesShare(y);
@@ -770,7 +770,7 @@ function closeMonth(g, al, a, y) {
   al.last = { m: g.m, rev: Math.round(a.rev), fuel: Math.round(a.fuel), crew: Math.round(a.crew), maint: Math.round(a.maint), fees: Math.round(a.fees), service: Math.round(a.service),
     marketing: Math.round(marketing), ffp: Math.round(ffpCost), sales: Math.round(sales), admin: Math.round(admin), interest: Math.round(interest), dep: Math.round(dep), hub: Math.round(hub), lease: Math.round(lease), other: Math.round(other), ins: Math.round(ins), disr: Math.round(disr), xfer: Math.round(a.xfer || 0), amort: Math.round(amort), ebitda: Math.round(ebitda), profit: Math.round(profit),
     pax: Math.round(a.pax), cash: Math.round(al.cash) };
-  al.hist.push({ m: g.m, rev: al.last.rev, profit: al.last.profit, ebitda: al.last.ebitda, pax: al.last.pax, cash: al.last.cash });
+  al.hist.push({ m: g.m, rev: al.last.rev, profit: al.last.profit, ebitda: al.last.ebitda, pax: al.last.pax, cash: al.last.cash, rep: Math.round(al.rep * 10) / 10 });
   if (al.hist.length > (al.ai ? 12 : 960)) al.hist.shift();
   // plan åldras; levererade plan
   for (const p of al.fleet) if (!(p.del > g.m)) p.cond = Math.max(0.2, p.cond - (0.0025 + Math.max(0, (g.m - p.built) / 12 - 15) * 0.0002) * MAINT_MULT_DECAY[al.inv.maint]);
@@ -1373,7 +1373,7 @@ export function advise(g, me, y) {
   g.advice = (g.advice || []).filter((a) => g.m - a.m < 3 && adviceValid(g, me, a));
   const lvl = me.inv.admin ?? 2;
   if (!ADV_CHANCE[lvl] || rng(g) > ADV_CHANCE[lvl]) return;
-  const have = new Set(g.advice.map((a) => a.kind + (a.r || '')));
+  const have = new Set(g.advice.map((a) => a.kind + (a.r || a.k || '')));
   const c = [];
   const mo = monthOf(g.m);
   for (const r of me.routes) {
@@ -1393,13 +1393,26 @@ export function advise(g, me, y) {
     const summer = (W.cities[A.city].summer || W.cities[B.city].summer) && !r.sea;
     if (summer && r.st.profit < 0 && (mo >= 10 || mo <= 2)) c.push({ kind: 'season', r: r.id, w: 2 });
   }
+  // satsningar: höja när något sjunker för mycket, sänka när det redan räcker (och kostar)
+  const h6 = me.hist.length > 6 ? me.hist[me.hist.length - 7] : null, repDrop = h6 && h6.rep != null ? h6.rep - me.rep : 0;
+  const ccs = [...new Set(me.routes.flatMap((r) => [W.airports[r.a].cc, W.airports[r.b].cc]))], aws = ccs.map((cc) => me.aware[cc] || 0);
+  const awAvg = aws.length ? aws.reduce((s, v) => s + v, 0) / aws.length : 1, awMin = aws.length ? Math.min(...aws) : 0;
+  const live = me.fleet.filter((p) => !(p.del > g.m)), cond = live.length ? live.reduce((s, p) => s + p.cond, 0) / live.length : 1;
+  const age = live.length ? live.reduce((s, p) => s + (g.m - p.built) / 12, 0) / live.length : 0, inc = (me.incT || []).filter((z) => g.m - z.m < 6).length;
+  const inv = (k, d, v, w) => c.push({ kind: 'inv', k, d, v: Math.round(v), w });
+  if ((repDrop > 4 || me.rep < 42) && me.inv.service < 4) inv('service', 1, me.rep, 2.5);
+  else if (me.inv.service >= 4 && me.rep >= 80 && yearProfit(me) < 0) inv('service', -1, me.rep, 1.5);
+  if (ccs.length && awAvg < 0.3 && me.inv.marketing < 4) inv('marketing', 1, awAvg * 100, 2);
+  else if (ccs.length && me.inv.marketing >= 3 && awMin > 0.75) inv('marketing', -1, awMin * 100, 1.5);
+  if ((cond < 0.6 || inc >= 3) && me.inv.maint < 4) inv('maint', 1, cond * 100, 2.5);
+  else if (me.inv.maint >= 4 && age < 6 && cond > 0.85) inv('maint', -1, cond * 100, 1);
   const dev = fuelNow(g) / fuelPrice(y + mo / 12) - 1;
   if (!(me.hedge && me.hedge.until > g.m) && dev < -0.06) c.push({ kind: 'hedge', w: lvl >= 4 ? 3 : 1 });
   if (y >= FFP_YEAR && !me.ffp && me.routes.length >= 8) {
     const big = Object.values(g.al).filter((a) => a.ai && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 10);
     if (big.filter((a) => a.ffp).length >= 5) c.push({ kind: 'ffp', w: 1 });
   }
-  const fresh = c.filter((a) => !have.has(a.kind + (a.r || '')));
+  const fresh = c.filter((a) => !have.has(a.kind + (a.r || a.k || '')));
   if (!fresh.length) return;
   fresh.sort((a, b) => b.w - a.w || rng(g) - 0.5);
   for (const a of fresh.slice(0, lvl >= 4 ? 2 : 1)) { delete a.w; a.id = nid(g, 'a'); a.m = g.m; g.advice.push(a); }
@@ -1428,6 +1441,7 @@ export function applyAdvice(g, id) {
   }
   else if (a.kind === 'season' && r) r.sea = SEASONS.summer.slice();
   else if (a.kind === 'hedge') hedgeFuel(g, me, 12);
+  else if (a.kind === 'inv' && me.inv[a.k] != null) me.inv[a.k] = Math.max(0, Math.min(4, me.inv[a.k] + a.d));
   else if (a.kind === 'ffp') setFfp(g, me, 1);
   g.advice = g.advice.filter((x) => x.id !== id);
   return true;
@@ -1439,57 +1453,78 @@ export const ASST_N = [0, 0, 0, 12, 40];
 // Linjeansvarig (administration Högsta): sköter en linje själv efter en strategi. Kostar per linje och månad.
 // bal = balans (80 % beläggning), agg = aggressiv (under konkurrenternas pris, minst lika täta turer), prof = vinst (hög beläggning, högre pris).
 export const MGR = ['bal', 'agg', 'prof'];
-export const mgrCost = (r, y) => Math.round(4000 * yieldIdx(y) + 0.01 * (r.st ? r.st.rev : 0));
+// Att släppa ansvaret kostar: linjeansvarig ungefär en tiondel till en femtedel av linjens bidrag, assistenterna en liten summa per linje de bevakar.
+export const mgrCost = (r, y) => Math.round(12000 * yieldIdx(y) + 0.03 * (r.st ? r.st.rev : 0));
 export const mgrOn = (al, r) => !!r.mgr && (al.inv.admin ?? 2) >= 4;
-function mgrCostAll(al, y) { return al.routes.reduce((s, r) => s + (mgrOn(al, r) ? mgrCost(r, y) : 0), 0); }
-function manage(g, me, r, y, done) {
+export const asstOn = (al) => (al.inv.admin ?? 2) >= 3 && al.asst !== false;
+export const asstRouteCost = (r, y) => Math.round(2500 * yieldIdx(y) + 0.005 * (r.st ? r.st.rev : 0));
+export function asstCost(al, y) { return asstOn(al) ? al.routes.reduce((s, r) => s + (!r.manual && !mgrOn(al, r) ? asstRouteCost(r, y) : 0), 0) : 0; }
+export function mgrCostAll(al, y) { return al.routes.reduce((s, r) => s + (mgrOn(al, r) ? mgrCost(r, y) : 0), 0); }
+// En ändring som assistenterna eller den linjeansvarige vill göra: ny turtäthet eller en prisfaktor (med gränser).
+// Med me.ask = true blir den ett förslag (g.props) som spelaren godkänner; annars görs den direkt.
+export function doAct(g, me, x) {
+  const r = me.routes.find((z) => z.id === x.r);
+  if (!r) return false;
+  if (x.freq != null) r.freq = Math.max(1, Math.min(routeMaxFreq(g, me, r), x.freq));
+  if (x.f) { for (const c of CLS) if (r.p[c]) r.p[c] = Math.round(r.p[c] * x.f); r.p.E = Math.round(Math.max(x.lo || 0, Math.min(x.hi || 1e9, r.p.E))); }
+  return true;
+}
+function manage(g, me, r, y, acts) {
   if (rng(g) > 0.85) return;   // ibland hinner de inte
   const d = distKm(W.airports[r.a], W.airports[r.b]), ref = refFare(d, y), mx = routeMaxFreq(g, me, r), L = r.st.load;
-  const lo = Math.max(ref * 0.6, r.floor && r.floor.until > g.m ? r.floor.p : 0), hi = ref * 1.8;
-  const scale = (f) => { const e0 = r.p.E; for (const c of CLS) if (r.p[c]) r.p[c] = Math.round(r.p[c] * f); r.p.E = Math.round(Math.max(lo, Math.min(hi, r.p.E))); return r.p.E !== e0; };
+  const lo = Math.round(Math.max(ref * 0.6, r.floor && r.floor.until > g.m ? r.floor.p : 0)), hi = Math.round(ref * 1.8);
   const rv = marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== me.id && x.al.owner !== me.id && x.r.st);
   const minP = rv.length ? Math.min(...rv.map((x) => x.r.p.E)) : null, maxF = rv.length ? Math.max(...rv.map((x) => x.r.freq)) : 0;
   const target = r.mgr === 'prof' ? 0.88 : r.mgr === 'agg' ? 0.72 : 0.8, bf = bestFreq(g, me, r, target);
-  const push = (what) => done.push({ a: r.a, b: r.b, what, mgr: r.mgr });
+  const act = (what, o) => acts.push({ r: r.id, a: r.a, b: r.b, what, mgr: r.mgr, ...o });
   // turer mot målet (aggressiv: minst lika täta som konkurrenten om planen räcker)
   let f = bf;
   if (r.mgr === 'agg') f = Math.max(f, Math.min(mx, maxF));
   f = Math.max(1, Math.min(mx, f));
-  if (f > r.freq) { r.freq = Math.min(f, r.freq + 2); push('freq+'); }
-  else if (f < r.freq && L < target - 0.05) { r.freq = Math.max(f, r.freq - 2); push('freq-'); }
+  if (f > r.freq) act('freq+', { freq: Math.min(f, r.freq + 2) });
+  else if (f < r.freq && L < target - 0.05) act('freq-', { freq: Math.max(f, r.freq - 2) });
   // pris
-  if (r.mgr === 'agg' && minP && r.p.E > minP * 0.95) { if (scale(Math.max(0.92, minP * 0.95 / r.p.E))) push('match'); }
-  else if (L > (r.mgr === 'prof' ? 0.85 : 0.92)) { if (scale(r.mgr === 'prof' ? 1.05 : 1.03)) push('price+'); }
-  else if (L < (r.mgr === 'prof' ? 0.6 : 0.65) && r.freq <= bf) { if (scale(0.97)) push('price-'); }
+  if (r.mgr === 'agg' && minP && r.p.E > minP * 0.95 && r.p.E > lo) act('match', { f: Math.max(0.92, minP * 0.95 / r.p.E), lo, hi });
+  else if (L > (r.mgr === 'prof' ? 0.85 : 0.92) && r.p.E < hi) act('price+', { f: r.mgr === 'prof' ? 1.05 : 1.03, lo, hi });
+  else if (L < (r.mgr === 'prof' ? 0.6 : 0.65) && r.freq <= bf && r.p.E > lo) act('price-', { f: 0.97, lo, hi });
 }
 function assistants(g, me, y) {
-  const lvl = me.inv.admin ?? 2, mo = monthOf(g.m), done = [];
-  for (const r of me.routes) if (mgrOn(me, r) && r.st && r.st.m === g.m && !offSeason(r, mo)) manage(g, me, r, y, done);
-  if (!ASST_N[lvl] || me.asst === false) return done;
-  const cand = me.routes.filter((r) => r.st && r.st.m === g.m && !r.manual && !mgrOn(me, r) && !(r.promo && r.promo.until > g.m) && !offSeason(r, mo))
-    .map((r) => ({ r, need: Math.abs(r.st.load - 0.8) + (r.st.profit < 0 ? 0.15 : 0) })).filter((x) => x.need > 0.1)
-    .sort((a, b) => b.need - a.need).slice(0, ASST_N[lvl]);
-  for (const { r } of cand) {
-    if (rng(g) > 0.7) continue;
-    const d = distKm(W.airports[r.a], W.airports[r.b]), ref = refFare(d, y), mx = routeMaxFreq(g, me, r), L = r.st.load;
-    const lo = Math.max(ref * 0.7, r.floor && r.floor.until > g.m ? r.floor.p : 0);
-    const scale = (f) => { for (const c of CLS) if (r.p[c]) r.p[c] = Math.round(r.p[c] * f); r.p.E = Math.round(Math.max(lo, Math.min(ref * 1.6, r.p.E))); };
-    let what = null, why = null;
-    if (L > 0.95 && r.freq < mx) { r.freq++; what = 'freq+'; }
-    else if (L > 0.9 && r.p.E < ref * 1.6) { scale(1.03); what = 'price+'; }
-    else if (L < 0.65) {
-      // låg beläggning: efter orsaken. Ny linje och lågsäsong väntar de ut; för många platser ger färre turer.
-      const top = diagnose(g, me, r)[0], bf = bestFreq(g, me, r);
-      why = top ? top.k : null;
-      if (why === 'new' || why === 'season') what = null;
-      else if (why === 'price' && r.p.E > lo) { scale(0.97); what = 'price-'; }
-      else if (bf < r.freq) { r.freq = Math.max(bf, r.freq - (lvl >= 4 ? 2 : 1)); what = 'freq-'; }
-      else if (r.p.E > lo) { scale(0.97); what = 'price-'; }
+  const lvl = me.inv.admin ?? 2, mo = monthOf(g.m), acts = [];
+  for (const r of me.routes) if (mgrOn(me, r) && r.st && r.st.m === g.m && !offSeason(r, mo)) manage(g, me, r, y, acts);
+  if (ASST_N[lvl] && me.asst !== false) {
+    const cand = me.routes.filter((r) => r.st && r.st.m === g.m && !r.manual && !mgrOn(me, r) && !(r.promo && r.promo.until > g.m) && !offSeason(r, mo))
+      .map((r) => ({ r, need: Math.abs(r.st.load - 0.8) + (r.st.profit < 0 ? 0.15 : 0) })).filter((x) => x.need > 0.1)
+      .sort((a, b) => b.need - a.need).slice(0, ASST_N[lvl]);
+    for (const { r } of cand) {
+      if (rng(g) > 0.7) continue;
+      const d = distKm(W.airports[r.a], W.airports[r.b]), ref = refFare(d, y), mx = routeMaxFreq(g, me, r), L = r.st.load;
+      const lo = Math.round(Math.max(ref * 0.7, r.floor && r.floor.until > g.m ? r.floor.p : 0)), hi = Math.round(ref * 1.6);
+      const act = (what, o, why) => acts.push({ r: r.id, a: r.a, b: r.b, what, ...o, ...(why ? { why } : {}) });
+      if (L > 0.95 && r.freq < mx) act('freq+', { freq: r.freq + 1 });
+      else if (L > 0.9 && r.p.E < hi) act('price+', { f: 1.03, lo, hi });
+      else if (L < 0.65) {
+        // låg beläggning: efter orsaken. Ny linje och lågsäsong väntar de ut; för många platser ger färre turer.
+        const top = diagnose(g, me, r)[0], bf = bestFreq(g, me, r), why = top ? top.k : null;
+        if (why === 'new' || why === 'season') continue;
+        if (why === 'price' && r.p.E > lo) act('price-', { f: 0.97, lo, hi }, why);
+        else if (bf < r.freq) act('freq-', { freq: Math.max(bf, r.freq - (lvl >= 4 ? 2 : 1)) }, why);
+        else if (r.p.E > lo) act('price-', { f: 0.97, lo, hi }, why);
+      }
     }
-    if (what) done.push({ a: r.a, b: r.b, what, ...(why ? { why } : {}) });
   }
-  return done;
+  if (!me.ask) { for (const x of acts) doAct(g, me, x); return acts; }
+  // fråga först: förslagen ersätter äldre förslag för samma linje och gäller i två månader
+  const keep = (g.props || []).filter((x) => g.m - x.m < 2 && !acts.some((z) => z.r === x.r && (z.freq != null) === (x.freq != null)));
+  g.props = [...keep, ...acts.map((x) => ({ ...x, id: nid(g, 'x'), m: g.m }))].slice(-60);
+  return [];
 }
+export function approveProps(g, ids) {
+  const me = g.al[g.me], all = g.props || [], pick = ids ? all.filter((x) => ids.includes(x.id)) : all;
+  for (const x of pick) doAct(g, me, x);
+  g.props = all.filter((x) => !pick.includes(x));
+  return pick.length;
+}
+export function dropProps(g, ids) { g.props = ids ? (g.props || []).filter((x) => !ids.includes(x.id)) : []; }
 export function dismissAdvice(g, id) { g.advice = (g.advice || []).filter((x) => x.id !== id); }
 // Milstolpar (SPEC: Mål och avslut): datum när de nåddes sparas i g.ms; returnerar de som nåddes nu.
 export const MILESTONES = ['jet', 'long', 'routes10', 'pax1m', 'home', 'region', 'world'];

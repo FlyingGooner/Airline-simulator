@@ -25,5 +25,16 @@ Användaren: "se passagerarplan nå terminalen och ta emot passagerare via brygg
 
 Grafer och milstolpar; bonusprogram; säsongslinjer; bränslesäkring; relationer med andra bolag (hjälp, neka, värva); uppköp: dotterbolag, förhandling över månader, bud på ditt bolag, konkurrenter köper varandra; konkurrensmyndighet och underprissättning; premium ekonomi.
 
+## 3d. Chefer i stället för assistenter (användaren 2026-12-19) – NÄSTA
+0.2.16 gav assistenter och linjeansvariga en kostnad per linje, förslag att godkänna (Frågar först), råd om satsningar, färgad beläggning och kassa mot kostnad vid köp. Nästa steg ersätter assistenterna och den linjeansvarige med människor:
+- **Hubbchef** per nav (t.ex. London) och **linjechef** per linje från navet (t.ex. London–Paris). Hubbchefen är chef över linjecheferna, sköter administrationen för navet, återkommer med hur linjecheferna presterar och tar emot klagomål. Linjer utan linjechef bevakas lite av hubbchefen (som assistenterna nu).
+- **Anställa:** alltid 5 kandidater med påhittat namn som passar linjens länder (London–Paris: engelska eller franska namn), kvinnor och män, ålder, kompetens (1–5) och lön. Yngre är billigare och utvecklas längre, men ger sämre resultat direkt och vill ha mer i lön oftare.
+- Hubbchefen föreslår att anställa linjechefer där de saknas och säger vad som blir bättre på linjen; säger du ja sköter hubbchefen anställningen.
+- **Över tid:** startsträcka (ungefär ett halvår), sedan mest effektiva, efter några år kan de bli bekväma: sämre prestation eller HR-ärenden.
+- **Du som vd:** beröm, varna, sparka (avgångsvederlag) och byta ut. Klagomål från personalen på en linje går via hubbchefen till dig som ett beslut.
+- **Lönerevision** varje år (beslut: ge det de begär, mindre eller inget, med risk att de slutar).
+- **Konkurrenter** försöker locka dina chefer (beslut: matcha eller släpp), och du kan locka deras med ett bud och välja strategi.
+- Strategi per linjechef (balans, aggressiv, vinst), Frågar först och lönerna som egen kostnadsrad behålls.
+
 ## 4. Inför 1.0
 Manual och Hjälp (sv + en), säkerhetsgranskning (agenten `sakerhet` + `template/tools/security.mjs`), prestanda på telefon, texterna. Efter 1.0: allianser, två byten, frakt, scenarier.
