@@ -18,7 +18,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0 auto; max-width: 560px; min-height: 100vh; font: 17px/1.45 var(--font, system-ui); padding-top: env(safe-area-inset-top); }
+body { margin: 0 auto; max-width: 560px; min-height: 100vh; min-height: 100dvh; display: flow-root; font: 17px/1.45 var(--font, system-ui); padding-top: env(safe-area-inset-top); }
 html:not([data-theme="chalk"]) body:not(.x-none) { background: transparent; }
 html { background: var(--sky-low); }
 button, input, select { font: inherit; color: inherit; }
