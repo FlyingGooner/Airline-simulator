@@ -588,6 +588,15 @@ Under **Bolaget → Konkurrenter** har varje bolag en profil med det som skulle 
 - *Bud direkt till aktieägarna* (börsbolag, efter avregleringen): kringgår ledningen men kräver en högre premie och ger ett sämre rykte i landet en tid.
 - *Vänta på konkurs:* ett bolag som går i konkurs säljer sina plan på begagnatmarknaden och lämnar sina linjer öppna, men andra kan hinna före.
 
+**Så fungerar det i 0.2.7** (första versionen):
+- Budet ställs med ett **reglage**. Spelet sätter lägsta och högsta rimliga bud (60–200 % av bolagsvärdet, i kris från 35 %). Under reglaget visas en ungefärlig chans (*troligt ja*, *osäkert, kanske motbud*, *troligt nej*, *så lågt att de kan bli kränkta*).
+- **Skälen** visas med poäng: förlust, kreditbetyg, tom kassa, personlighet, rykte (ert mot deras), affärsidé (er servicenivå mot deras), storlek, press på gemensamma linjer, tidigare bud och statligt ägande.
+- **Spärrar:** ett premiumbolag säljer inte till ett lågprisbolag (servicenivå minimal/låg), ett bolag med mer än 20 poäng bättre rykte säljer inte, och statliga bolag säljer inte före avregleringen – utom i **kris**.
+- **Kris** (förlust senaste året och tom kassa eller betyg B/CCC): stoltheten är borta (personlighet, rykte och storlek väger 30 %), spärrarna släpper och priset blir 30 % lägre.
+- **Svar:** ja, motbud (budet minst 88 % av deras pris) eller nej. Efter ett nej går det att buda igen först efter **3 månader**, och nej-et sänker viljan i ett år. Ett bud under 70 % av deras pris är **kränkande**: inga bud tas emot på ett år.
+- **Betalning:** kassan först, resten som förvärvslån på högst 60 % av deras flottas värde (10 år). Deras lån följer med.
+- **Sammanslagning:** plan, linjer, lån, kassa, kännedom och lojalitet blir era; samma linje slås ihop; deras hemmabas blir ett nav; ryktet blir ett vägt snitt efter resenärer. Dotterbolag, förhandling över flera månader, bud på ditt bolag och konkurrensmyndigheten kommer senare.
+
 **Efter köpet** väljer du:
 - *Slå ihop:* flotta, linjer, personal och skulder blir ditt bolags. Överlappande linjer slås ihop. Ryktet blir ett vägt snitt. Personalavtalen följer med, och höga löner där kan ge strejk om de sänks.
 - *Behåll som dotterbolag:* namnet och identiteten finns kvar och sköts av automatiken, men vinsten går till dig. Bra för att behålla ett starkt varumärke i ett annat land eller ett lågprisbolag vid sidan av fullservice.

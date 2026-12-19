@@ -2,6 +2,22 @@
 // Mönster (regex) för texter med tal eller namn i; $1… översätts i sin tur. Saknas en text visas den svenska.
 I18N.setKey('ab.lang');
 I18N.add({
+  // Uppköp
+  'Lägg bud på bolaget': 'Bid for the airline', 'Bud på bolaget': 'Bid for the airline', 'Bolagsvärde': 'Company value', 'Lån som följer med': 'Loans taken over',
+  'Säljvilja': 'Willingness to sell', 'Inte till salu': 'Not for sale', 'Avvaktande': 'Hesitant', 'Öppna för bud': 'Open to bids', 'Söker köpare': 'Seeking a buyer',
+  'Priset är inte allt: rykte, service, storlek och hur det går för dem spelar in.': 'Price is not everything: reputation, service, size and how they are doing all matter.',
+  'De säljer inte till ett lågprisbolag. Höj er service eller vänta tills de hamnar i kris.': 'They will not sell to a low-cost airline. Raise your service or wait until they are in crisis.',
+  'Ert rykte är för svagt för dem. Bygg upp ryktet först.': 'Your reputation is too weak for them. Build it up first.',
+  'Staten säljer inte före avregleringen, utom om bolaget är nära konkurs.': 'The state will not sell before deregulation, unless the airline is close to bankruptcy.',
+  'Lånen på': 'Loans of', 'Ni kan lägga ett nytt bud om': 'You can bid again in', 'Ert bud': 'Your bid', 'Värde': 'Value', 'Osäkert, kanske motbud': 'Uncertain, maybe a counter-offer', 'Så lågt att de kan bli kränkta': 'So low they may be offended', 'Bolaget är i kris och kan köpas billigt.': 'The airline is in crisis and can be bought cheaply.', 'De känner sig kränkta av budet och tar inte emot bud på ett år.': 'They are offended by the bid and will not accept bids for a year.', 'Bolaget är i kris: stoltheten är borta': 'The airline is in crisis: the pride is gone', 'Premiumbolag går inte gärna upp i ett lågprisbolag': 'A premium airline is reluctant to merge into a low-cost one', 'Chans': 'Chance', 'Nej': 'No', 'Troligt ja': 'Likely yes', 'Osäkert': 'Uncertain', 'Troligt nej': 'Likely no',
+  'Ur kassan': 'From cash', 'Ur kassan (räcker inte)': 'From cash (not enough)', 'Förvärvslån (10 år)': 'Acquisition loan (10 years)', 'Lägg bud': 'Place bid', 'Dra er ur': 'Withdraw',
+  'Efter köpet slås bolagen ihop: plan, linjer, lån och kunder blir era, och deras hemmabas blir ett nav.': 'After the purchase the airlines merge: planes, routes, loans and customers become yours, and their home base becomes a hub.',
+  'De säger nej.': 'They say no.', 'Kassan och lånen räcker inte till budet.': 'Cash and loans do not cover the bid.', 'Ett nytt bud inom ett år möts med större misstro.': 'A new bid within a year meets more suspicion.',
+  'Förlust senaste året': 'Loss in the last year', 'Går bra just nu': 'Doing well right now', 'Kassan är tom': 'The cash is empty',
+  'Aggressivt bolag säljer motvilligt': 'Aggressive airline, reluctant to sell', 'Försiktigt bolag, lättare att förhandla med': 'Cautious airline, easier to negotiate with', 'Premiumbolag är stolta': 'Premium airlines are proud',
+  'Ert rykte är bättre än deras': 'Your reputation is better than theirs', 'Ert rykte är sämre än deras': 'Your reputation is worse than theirs',
+  'Premiumbolag går inte upp i ett lågprisbolag': 'A premium airline will not merge into a low-cost one', 'De tycker att er service är för enkel': 'They find your service too basic', 'Ni har samma affärsidé': 'You share the same business idea',
+  'Ni är mycket mindre än de': 'You are much smaller than them', 'Ni är större och stabilare': 'You are bigger and more stable',
   // Ram och flikar
   'Appversion': 'App version', 'Vyer': 'Views', 'Karta': 'Map', 'Linjer': 'Routes', 'Flotta': 'Fleet', 'Bolaget': 'Company', 'Inst.': 'Settings',
   'Detaljer': 'Details', 'Bekräfta': 'Confirm', 'Något gick fel': 'Something went wrong', 'Ladda om': 'Reload', 'Ny version finns': 'New version available',
@@ -250,4 +266,14 @@ I18N.add({
   [/^Airline buddy (\S*)\. Ett eget spel: påhittade bolag och plantyper, egna avrundade siffror\. Ingen data lämnar enheten\.$/, 'Airline buddy $1. An original game: invented airlines and aircraft types, own rounded figures. No data leaves the device.'],
   [/^Spelet på sparplats (\d) tas bort från den här enheten\. Det går inte att ångra\.$/, 'The game in slot $1 is removed from this device. This cannot be undone.'],
   [/^Sparplats (\d)$/, 'Slot $1'],
+  [/^(.+) · (\d+) % av värdet$/, '$1 · $2 % of the value'],
+  [/^Ni kan lägga ett nytt bud om (\d+) månader\. Inom ett år möts det med större misstro\.$/, 'You can bid again in $1 months. Within a year it meets more suspicion.'],
+  [/^De kände sig kränkta av ert förra bud och tar inte emot bud förrän (.+)\.$/, 'They were offended by your last bid and accept no bids until $1.'],
+  [/^De sade nej nyss\. Ni kan lägga ett nytt bud i (.+)\.$/, 'They just said no. You can bid again in $1.'],
+  [/^Kreditbetyg (\S+)$/, 'Credit rating $1'], [/^Starka finanser \((\S+)\)$/, 'Strong finances ($1)'],
+  [/^Ni pressar dem på (\d+) linjer$/, 'You pressure them on $1 routes'],
+  [/^Ni lade ett bud som de avvisade för (\d+) mån sedan$/, 'You made a bid they rejected $1 months ago'],
+  [/^De svarar med ett motbud: (.+)\.$/, 'They answer with a counter-offer: $1.'], [/^Acceptera (.+)$/, 'Accept $1'],
+  [/^Lånen på (.+) följer med bolaget\.$/, 'Loans of $1 come with the airline.'], [/^(.+) är ert nu$/, '$1 is yours now'], [/^(.+) har köpts upp$/, '$1 has been acquired'],
+  [/^(Inte till salu|Avvaktande|Öppna för bud|Söker köpare) \((\d+)\)$/, (g, tr) => tr(g[1]) + ' (' + g[2] + ')'],
 ]);

@@ -78,7 +78,7 @@ function vAirline(a) {
   for (const r of o.routes) r.planes = r.planes.filter((x) => pl.has(x));
   for (const x of o.fleet) if (x.r && !rt.has(x.r)) x.r = null;
   // Nav, störningar och säkerhet (0.2)
-  if (Array.isArray(a.hubs)) o.hubs = a.hubs.filter((h) => isObj(h) && apId(h.ap) && apId(h.ap) !== o.home).map((h) => ({ ap: apId(h.ap), since: int(h.since, 0, 30000) })).filter((h, i, all) => all.findIndex((x) => x.ap === h.ap) === i).slice(0, 6);
+  if (Array.isArray(a.hubs)) o.hubs = a.hubs.filter((h) => isObj(h) && apId(h.ap) && apId(h.ap) !== o.home).map((h) => ({ ap: apId(h.ap), since: int(h.since, 0, 30000) })).filter((h, i, all) => all.findIndex((x) => x.ap === h.ap) === i).slice(0, 12);
   if (isObj(a.hubStat)) o.hubStat = vMap(a.hubStat, (v) => int(v, 0, 1e9, null), 10);
   if (isObj(a.ground)) { o.ground = {}; for (const [k, v] of Object.entries(a.ground).slice(0, 40)) if (typeId(k)) o.ground[k] = int(v, 0, 99999); }
   if (isObj(a.risk) && typeId(a.risk.t)) o.risk = { t: a.risk.t, until: int(a.risk.until, 0, 30000) };
@@ -89,6 +89,8 @@ function vAirline(a) {
   if (a.xcost) o.xcost = num(a.xcost, 0, BIG, 0);
   if (a.tfM) o.tfM = int(a.tfM, 0, 30000);
   if (a.flag) o.flag = 1;
+  if (a.bidAt) o.bidAt = int(a.bidAt, 0, 30000);
+  if (a.bidBan) o.bidBan = int(a.bidBan, 0, 30000);
   if (a.idleM) o.idleM = int(a.idleM, 0, 999);
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
   if (isObj(a.last)) { o.last = {}; for (const [k, v] of Object.entries(a.last).slice(0, 30)) if (/^[a-z]{1,12}$/.test(k)) o.last[k] = num(v, -BIG, BIG, 0); }
@@ -107,7 +109,7 @@ export function validate(g) {
   const out = { v: 1, seed: int(g.seed, 0, 4294967295), rs: int(g.rs, -2147483648, 2147483647), m: int(g.m, 1960 * 12, 2041 * 12), start: int(g.start, 1960 * 12, 2041 * 12),
     cur: CURS.includes(g.cur) ? g.cur : 'SEK', diff: ['easy', 'normal', 'hard', 'expert'].includes(g.diff) ? g.diff : 'normal', nid: int(g.nid, 0, 1e9), me: 'P', al, over: null, events: [],
     stop: { events: stop.events !== false, delivery: stop.delivery !== false, cashLow: stop.cashLow !== false, loss: stop.loss !== false },
-    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40) })),
+    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40) })),
     usedPool: [] };
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };

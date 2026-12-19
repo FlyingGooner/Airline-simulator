@@ -1195,3 +1195,101 @@ export function campaign(g, al, kind, target, pct, months) {
 }
 export const campaignCost = (g, cc, months) => Math.round(60000 * months * (0.3 + countryWealth(cc, yearOf(g.m)) / 40));
 void uidN;
+
+/* ---------- Uppköp (docs/SPEC.md, Uppköp) ---------- */
+// Bolagsvärde: flotta och kassa minus skulder, plus fem års vinst (bara om bolaget tjänar pengar).
+const debtOf = (al) => al.loans.reduce((s, l) => s + l.bal, 0);
+const yearProfit = (al) => { const h = al.hist.slice(-12); return h.length ? h.reduce((s, x) => s + x.profit, 0) * 12 / h.length : 0; };
+export function companyValue(g, al) {
+  const net = fleetValue(g, al) + al.cash - debtOf(al);
+  return Math.round(Math.max(fleetValue(g, al) * 0.3, net + Math.max(0, yearProfit(al)) * 5));
+}
+// Köparens stil efter servicenivån: lågpris, normal eller premium.
+export const styleOf = (al) => (al.ai ? (al.persona === 'p' ? 'prem' : al.persona === 'l' ? 'budget' : 'norm') : al.inv.service <= 1 ? 'budget' : al.inv.service >= 3 ? 'prem' : 'norm');
+export const BID_WAIT = 3, BID_BAN = 12, INSULT = 0.7;   // vänta efter nej; ett kränkande bud (under 70 % av deras pris) stänger ett år
+// Säljvilja 0–100 med skäl ([text, poäng]); block = skäl till att de inte säljer alls.
+export function takeover(g, buyer, al) {
+  const y = yearOf(g.m), value = companyValue(g, al), why = [];
+  const add = (txt, v) => { if (v) why.push([txt, Math.round(v)]); return v; };
+  const prof = yearProfit(al), rev = (al.hist.slice(-12).reduce((s, x) => s + x.rev, 0)) || 1, rt = rating(g, al);
+  const crisis = prof < 0 && (al.cash < 0 || rt === 'CCC' || rt === 'B');
+  let will = 30, block = null;
+  will += prof < 0 ? add('Förlust senaste året', 25) : prof / rev > 0.08 ? add('Går bra just nu', -10) : 0;
+  will += rt === 'CCC' || rt === 'B' ? add('Kreditbetyg ' + rt, 20) : rt === 'AAA' || rt === 'AA' ? add('Starka finanser (' + rt + ')', -5) : 0;
+  if (al.cash < 0) will += add('Kassan är tom', 15);
+  // I kris är stoltheten borta: personlighet, rykte och storlek väger lite.
+  const pride = (v) => (crisis && v < 0 ? v * 0.3 : v);
+  will += add({ a: 'Aggressivt bolag säljer motvilligt', c: 'Försiktigt bolag, lättare att förhandla med', p: 'Premiumbolag är stolta', l: '' }[al.persona] || '', pride({ a: -15, c: 10, p: -10, l: 0 }[al.persona] || 0));
+  // Rykte och stil: ett fint bolag vill inte gå upp i ett sämre.
+  const gap = buyer.rep - al.rep;
+  will += add(gap >= 0 ? 'Ert rykte är bättre än deras' : 'Ert rykte är sämre än deras', pride(Math.max(-20, Math.min(15, gap * 0.6))));
+  const bs = styleOf(buyer), ts = styleOf(al);
+  if (ts === 'prem' && bs === 'budget') { if (!crisis) { add('Premiumbolag går inte upp i ett lågprisbolag', -40); block = 'style'; } else will += add('Premiumbolag går inte gärna upp i ett lågprisbolag', -15); }
+  else if (ts === 'prem' && bs === 'norm') will += add('De tycker att er service är för enkel', pride(-15));
+  else if (bs === ts) will += add('Ni har samma affärsidé', 5);
+  if (gap < -20 && !crisis && !block) block = 'rep';
+  // Storlek: ett litet bolag tas inte på allvar som köpare.
+  const bp = (buyer.last && buyer.last.pax) || 0, tp = (al.last && al.last.pax) || 1;
+  if (bp < tp * 0.2) will += add('Ni är mycket mindre än de', pride(-20)); else if (bp > tp * 2) will += add('Ni är större och stabilare', 5);
+  // Press: linjer där ni möts.
+  const shared = al.routes.filter((r) => buyer.routes.some((m) => (m.a === r.a && m.b === r.b) || (m.a === r.b && m.b === r.a))).length;
+  if (shared) will += add('Ni pressar dem på ' + shared + ' linjer', Math.min(15, shared * 3));
+  if (al.bidAt && g.m - al.bidAt < 12) will += add('Ni lade ett bud som de avvisade för ' + (g.m - al.bidAt) + ' mån sedan', -20);
+  if (al.bidBan > g.m) block = block || 'insult';
+  else if (al.bidAt && g.m - al.bidAt < BID_WAIT) block = block || 'wait';
+  if (al.flag && !deregulated(W.airports[al.home].cc, y)) { add('Staten äger bolaget före avregleringen', -40); if (!(al.cash < 0 || rt === 'CCC')) block = 'state'; else will -= 40; }
+  if (crisis) will += add('Bolaget är i kris: stoltheten är borta', 15);
+  will = Math.round(Math.max(0, Math.min(100, will)));
+  // Deras pris: en premie som sjunker med säljviljan, och lite som bara de vet (samma hela året).
+  const noise = 0.94 + (((g.seed ^ (y * 2654435761) ^ al.id.split('').reduce((s, c) => s * 31 + c.charCodeAt(0), 7)) >>> 0) % 1200) / 10000;
+  // I kris säljer de billigt: bara en del av värdet när kassan är tom eller betyget lågt.
+  const ask = Math.round(value * (1.45 - will / 100 * 0.6) * noise * (crisis ? 0.7 : 1));
+  // Budreglaget: spelet sätter lägsta och högsta rimliga bud.
+  const min = Math.round(value * (crisis ? 0.35 : 0.6) / 1e5) * 1e5, max = Math.round(value * 2 / 1e5) * 1e5;
+  return { value, will, min, max, why: why.sort((x, z) => Math.abs(z[1]) - Math.abs(x[1])), block, ask, debt: debtOf(al), crisis };
+}
+// Svaret på ett bud: 'yes', 'counter' (med motbud) eller 'no'.
+export function bidAnswer(tk, amount) {
+  if (tk.block) return { ans: 'no' };
+  const r = amount / tk.ask;
+  if (r >= 1) return { ans: 'yes' };
+  if (r >= 0.88 && tk.will >= 25) return { ans: 'counter', amount: Math.ceil(tk.ask / 1e5) * 1e5 };
+  return { ans: r < INSULT ? 'insult' : 'no' };
+}
+// Finansiering: kassa först, resten som förvärvslån (högst 60 % av deras flotta, 10 år).
+export function bidFunding(g, buyer, al, amount) {
+  const loan = Math.max(0, Math.min(fleetValue(g, al) * 0.6, amount - Math.max(0, buyer.cash - 2e6)));
+  return { loan: Math.round(loan), cash: Math.round(amount - loan), ok: buyer.cash - (amount - loan) >= 0 };
+}
+export function placeBid(g, buyer, aid, amount) {
+  const al = g.al[aid];
+  if (!al || al.dead || !al.ai) return { ans: 'gone' };
+  const tk = takeover(g, buyer, al), res = bidAnswer(tk, amount);
+  if (res.ans === 'no' || res.ans === 'insult') al.bidAt = g.m;
+  if (res.ans === 'insult') al.bidBan = g.m + BID_BAN;
+  if (res.ans !== 'yes') return res;
+  const f = bidFunding(g, buyer, al, amount);
+  if (!f.ok) return { ans: 'cash' };
+  if (f.loan > 0) takeLoan(g, buyer, f.loan, 'bank', 10, true);
+  buyer.cash -= amount;
+  mergeInto(g, buyer, al);
+  return res;
+}
+// Slå ihop: flotta, linjer, lån, kassa och kunder blir köparens. Deras hemmabas blir ett nav.
+function mergeInto(g, buyer, al) {
+  if (al.home !== buyer.home && !hubsOf(buyer).includes(al.home)) (buyer.hubs = buyer.hubs || []).push({ ap: al.home, since: g.m });
+  const pax = (x) => (x.last && x.last.pax) || 1, w = pax(al) / (pax(al) + pax(buyer));
+  buyer.rep = Math.round(buyer.rep * (1 - w) + al.rep * w);
+  for (const p of al.fleet) buyer.fleet.push(p);
+  for (const r of al.routes) {
+    const same = buyer.routes.find((m) => (m.a === r.a && m.b === r.b) || (m.a === r.b && m.b === r.a));
+    if (same) { for (const id of r.planes) { same.planes.push(id); const p = buyer.fleet.find((x) => x.id === id); if (p) p.r = same.id; } same.freq = Math.min(same.freq + r.freq, routeMaxFreq(g, buyer, same)); }
+    else { r.since = g.m; buyer.routes.push(r); }
+  }
+  for (const l of al.loans) buyer.loans.push(l);
+  buyer.cash += al.cash;
+  for (const [k, v] of Object.entries(al.aware)) buyer.aware[k] = Math.max(buyer.aware[k] || 0, v);
+  for (const [k, v] of Object.entries(al.loyal)) { const c = buyer.loyal[k] || [0, 0]; buyer.loyal[k] = [Math.max(c[0], v[0]), Math.max(c[1], v[1])]; }
+  al.dead = g.m; al.fleet = []; al.routes = []; al.loans = []; al.loyal = {}; al.aware = {}; al.hist = []; al.last = null; al.cash = 0;
+  (g.news = g.news || []).push({ m: g.m, kind: 'acquired', id: al.id, name: al.name });
+}

@@ -176,3 +176,45 @@ T.test('leasing: köpa loss kostar marknadsvärdet plus 8 % under avtalet', () =
   T.ok(!p.lease && P.cash < 2, 'ägt och betalt');
   T.eq(S.buyoutLease(g, P, p.id, 'cash'), 'gone');
 });
+T.test('uppköp: skäl, spärrar och sammanslagning', () => {
+  const g = game(1995, 2), P = g.al.P;
+  for (let i = 0; i < 3; i++) S.stepMonth(g);
+  const ais = Object.values(g.al).filter((a) => a.ai && !a.dead && a.fleet.length);
+  const prem = ais.find((a) => a.persona === 'p');
+  P.inv.service = 0;   // lågpris köper inte premium (utan kris)
+  const tk = S.takeover(g, P, prem);
+  T.ok(tk.value > 0 && tk.why.length > 0, 'värde och skäl');
+  if (!tk.crisis) T.eq(tk.block, 'style');
+  T.eq(S.placeBid(g, P, prem.id, tk.value * 3).ans, 'no');
+  P.inv.service = 3; P.rep = 90;
+  const tgt = ais.filter((a) => a !== prem && !a.flag).sort((x, z) => x.fleet.length - z.fleet.length)[0] || ais.find((a) => a !== prem);
+  const t2 = S.takeover(g, P, tgt);
+  T.eq(S.bidAnswer(t2, t2.ask * 0.5).ans, t2.block ? "no" : "insult");
+  T.ok(t2.min < t2.value && t2.max > t2.value, "reglagets gränser");
+  const planes = tgt.fleet.length, mine = P.fleet.length; P.cash = t2.ask * 3;
+  const res = S.placeBid(g, P, tgt.id, Math.ceil(t2.ask) + 1);
+  if (t2.block) T.eq(res.ans, 'no');
+  else {
+    T.eq(res.ans, 'yes'); T.ok(tgt.dead === g.m && P.fleet.length === mine + planes, 'planen flyttade');
+    T.ok(S.hubsOf(P).includes(tgt.home), 'hemmabasen blir nav');
+    const v = ST.validate(JSON.parse(ST.pack(g)));
+    T.ok(v.al.P.fleet.length === P.fleet.length && v.news.some((n) => n.kind === 'acquired'), 'sparas');
+    S.stepMonth(g); T.ok(Number.isFinite(P.cash), 'nästa månad går');
+  }
+});
+T.test('uppköp: kränkande bud stänger ett år, nej ger väntetid', () => {
+  const g = game(1995, 3), P = g.al.P; for (let i = 0; i < 2; i++) S.stepMonth(g);
+  P.inv.service = 3; P.rep = 90;
+  const a = Object.values(g.al).find((x) => x.ai && !x.dead && x.fleet.length && !S.takeover(g, P, x).block);
+  const tk = S.takeover(g, P, a);
+  T.eq(S.placeBid(g, P, a.id, tk.ask * 0.5).ans, 'insult');
+  T.eq(S.takeover(g, P, a).block, 'insult');
+  for (let i = 0; i < 12; i++) S.stepMonth(g);
+  T.ok(S.takeover(g, P, a).block !== 'insult', 'efter ett år');
+  // kris: billigare och ingen stolthet
+  const b = Object.values(g.al).find((x) => x.ai && !x.dead && x.fleet.length && x !== a);
+  const t0 = S.takeover(g, P, b);
+  b.hist = b.hist.map((h) => ({ ...h, profit: -Math.abs(h.rev) * 0.2 })); b.cash = -1e6;
+  const t1 = S.takeover(g, P, b);
+  T.ok(t1.crisis && t1.ask / t1.value < t0.ask / t0.value, 'billigare i kris');
+});

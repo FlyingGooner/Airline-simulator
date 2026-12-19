@@ -1,6 +1,6 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign } from '../sim.js';
-import { S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
+import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT } from '../sim.js';
+import { slider, S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
 const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
 // Kostnad per nivå under knapparna: kronor per månad och skillnad mot nuvarande nivå.
@@ -102,7 +102,7 @@ function hubCloseQ(sh) {
     el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'hubcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
 export function newsText(n) {
-  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name }[n.kind] || n.name;
+  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name, acquired: n.name + ' har köpts upp' }[n.kind] || n.name;
 }
 function rivalSheet(sh) {
   const g = S.g, a = g.al[sh.id];
@@ -118,7 +118,46 @@ function rivalSheet(sh) {
     el('h3', { class: 'sub-h', text: 'Linjer' }), el('p', { class: 'muted', 'data-no-tr': '', text: a.routes.slice(0, 30).map((r) => cityName(W.airports[r.b].city)).join(', ') || '–' }),
     shared.length ? el('p', { text: 'Ni möts på ' + shared.length + ' linjer.' }) : null,
     el('p', { class: 'muted', text: 'Resultat per månad' }), spark(a.hist.map((h) => h.profit)),
-    el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+    el('div', { class: 'dlg-actions' }, btn('Lägg bud på bolaget', 'bid', { class: 'btn primary', 'data-id': a.id }), btn('Stäng', 'close', { class: 'btn' }))];
+}
+// Uppköp: värde, säljvilja med skäl, tre budnivåer, svar och motbud.
+const WILL = (w) => (w < 20 ? 'Inte till salu' : w < 40 ? 'Avvaktande' : w < 65 ? 'Öppna för bud' : 'Söker köpare');
+const BLOCK = { style: 'De säljer inte till ett lågprisbolag. Höj er service eller vänta tills de hamnar i kris.', rep: 'Ert rykte är för svagt för dem. Bygg upp ryktet först.', state: 'Staten säljer inte före avregleringen, utom om bolaget är nära konkurs.' };
+const bidAmt = (tk, pct) => Math.max(tk.min, Math.min(tk.max, Math.round(tk.value * pct / 100 / 1e5) * 1e5));
+const bidText = (tk, pct) => money(bidAmt(tk, pct)) + ' · ' + Math.round(bidAmt(tk, pct) / tk.value * 100) + ' % av värdet';
+const guessOf = (tk, amt) => { const r = amt / tk.ask; return tk.block ? ['Nej', 'neg'] : r >= 1.05 ? ['Troligt ja', 'pos'] : r >= 0.88 ? ['Osäkert, kanske motbud', ''] : r >= INSULT ? ['Troligt nej', 'neg'] : ['Så lågt att de kan bli kränkta', 'neg']; };
+function bidSheet(sh) {
+  const g = S.g, a = g.al[sh.id], P = me();
+  if (!a || a.dead) return [el('p', { text: 'Bolaget finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
+  const tk = takeover(g, P, a);
+  const head = [el('div', { class: 'id-preview' }, logo(a, 48), el('div', {}, el('h2', { class: 'sheet-title', text: 'Bud på bolaget' }), el('small', { 'data-no-tr': '', text: a.name })))];
+  if (sh.res) {
+    const r = sh.res;
+    if (r.ans === 'counter') return [...head, el('p', { class: 'bid-ans', text: 'De svarar med ett motbud: ' + money(r.amount) + '.' }),
+      el('p', { class: 'muted', text: 'Lånen på ' + money(tk.debt) + ' följer med bolaget.' }),
+      el('div', { class: 'dlg-actions' }, btn('Acceptera ' + money(r.amount), 'bidaccept', { class: 'btn primary' }), btn('Dra er ur', 'close', { class: 'btn' }))];
+    const neg = tk.why.filter((w) => w[1] < 0).slice(0, 3);
+    return [...head, el('p', { class: 'bid-ans', text: r.ans === 'cash' ? 'Kassan och lånen räcker inte till budet.' : r.ans === 'insult' ? 'De känner sig kränkta av budet och tar inte emot bud på ett år.' : 'De säger nej.' }),
+      r.ans === 'no' && neg.length ? el('ul', { class: 'bid-why' }, neg.map((w) => el('li', { class: 'neg', text: w[0] }))) : null,
+      r.ans === 'no' ? el('p', { class: 'muted', text: 'Ni kan lägga ett nytt bud om ' + BID_WAIT + ' månader. Inom ett år möts det med större misstro.' }) : null,
+      el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+  }
+  const lo = Math.ceil(tk.min / tk.value * 100), hi = Math.floor(tk.max / tk.value * 100);
+  const pct = Math.max(lo, Math.min(hi, sh.pct || 100)), amt = bidAmt(tk, pct);
+  const f = bidFunding(g, P, a, amt), [guess, gc] = guessOf(tk, amt);
+  const blockText = tk.block === 'insult' ? 'De kände sig kränkta av ert förra bud och tar inte emot bud förrän ' + monthName(a.bidAt + 12) + '.'
+    : tk.block === 'wait' ? 'De sade nej nyss. Ni kan lägga ett nytt bud i ' + monthName(a.bidAt + BID_WAIT) + '.' : BLOCK[tk.block];
+  return [...head,
+    el('div', { class: 'est' }, kv('Bolagsvärde', money(tk.value)), kv('Lån som följer med', money(tk.debt)), kv('Säljvilja', WILL(tk.will) + ' (' + tk.will + ')')),
+    tk.crisis ? el('p', { class: 'bid-crisis', text: 'Bolaget är i kris och kan köpas billigt.' }) : null,
+    el('p', { class: 'muted', text: 'Priset är inte allt: rykte, service, storlek och hur det går för dem spelar in.' }),
+    el('ul', { class: 'bid-why' }, tk.why.filter((w) => w[0]).map((w) => el('li', { class: w[1] > 0 ? 'pos' : w[1] < 0 ? 'neg' : '' }, el('span', { text: w[0] }), el('b', { text: w[1] ? (w[1] > 0 ? '+' : '−') + Math.abs(w[1]) : '' })))),
+    tk.block ? el('p', { class: 'bid-block', text: blockText }) : null,
+    tk.block ? null : slider({ label: 'Ert bud', act: 'bidamt', value: pct, min: lo, max: hi, step: 1, text: bidText(tk, pct), marks: [[100, 'Värde']] }),
+    tk.block ? null : el('div', { class: 'est' }, kv('Chans', guess, gc),
+      kv(f.ok ? 'Ur kassan' : 'Ur kassan (räcker inte)', money(f.cash), f.ok ? '' : 'neg'), f.loan ? kv('Förvärvslån (10 år)', money(f.loan)) : null),
+    tk.block ? null : el('p', { class: 'muted', text: 'Efter köpet slås bolagen ihop: plan, linjer, lån och kunder blir era, och deras hemmabas blir ett nav.' }),
+    el('div', { class: 'dlg-actions' }, tk.block ? null : btn('Lägg bud', 'bidgo', { class: 'btn primary', 'data-amt': String(amt), disabled: !f.ok ? true : null }), btn(tk.block ? 'Stäng' : 'Avbryt', 'close', { class: 'btn' }))];
 }
 function loanSheet(sh) {
   const g = S.g, P = me(), lim = bankLimit(g, P);
@@ -131,11 +170,20 @@ function loanSheet(sh) {
     el('div', { class: 'est' }, kv('Belopp', money(amt)), kv('Ränta', pct(loanRate(g, P, 'bank') / 100, 1)), kv('Amortering per månad', money(amt / (sh.years * 12)))),
     el('div', { class: 'dlg-actions' }, btn('Låna', 'loanok', { class: 'btn primary', disabled: amt < 1000 ? true : null }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
-export const SHEETS = { rival: rivalSheet, loan: loanSheet, hubcloseq: hubCloseQ };
+export const SHEETS = { rival: rivalSheet, bid: bidSheet, loan: loanSheet, hubcloseq: hubCloseQ };
+function bidDone(r, c) {
+  if (r.ans === 'yes') { const n = S.g.al[S.sheet.id].name; S.sheet = null; c.persist(); c.render(); c.toast(n + ' är ert nu'); return; }
+  S.sheet.res = r; c.persist(); c.render();
+}
 export const ACTS = {
   hubcloseq: (t, c) => { S.sheet2 = { kind: 'hubcloseq', id: t.dataset.id }; c.render(); },
   hubcloseok: (t, c) => { closeHub(S.g, me(), t.dataset.id); if (S.hub === t.dataset.id) S.hub = me().home; S.sheet2 = null; c.persist(); c.render(); c.toast('Navet är nedlagt'); },
   rival: (t, c) => { S.sheet = { kind: 'rival', id: t.dataset.id }; c.render(); },
+  bid: (t, c) => { S.sheet = { kind: 'bid', id: t.dataset.id }; c.render(); },
+  bidamt: (t, c) => { const tk = takeover(S.g, me(), S.g.al[S.sheet.id]); S.sheet.pct = Math.max(Math.ceil(tk.min / tk.value * 100), Math.min(Math.floor(tk.max / tk.value * 100), (S.sheet.pct || 100) + 2 * +t.dataset.d)); c.render(); },
+  bidamt_set: (v) => { S.sheet.pct = v; const a = S.g.al[S.sheet.id], tk = takeover(S.g, me(), a); return bidText(tk, v); },
+  bidgo: (t, c) => bidDone(placeBid(S.g, me(), S.sheet.id, +t.dataset.amt), c),
+  bidaccept: (t, c) => bidDone(placeBid(S.g, me(), S.sheet.id, S.sheet.res.amount), c),
   loan: (t, c) => { S.sheet = { kind: 'loan' }; c.render(); },
   seg_lshare: (t, c) => { S.sheet.share = +t.dataset.v; c.render(); },
   seg_lyears: (t, c) => { S.sheet.years = +t.dataset.v; c.render(); },
