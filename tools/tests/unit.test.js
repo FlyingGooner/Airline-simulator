@@ -127,3 +127,11 @@ T.test('validate: okända flygplatser, plantyper och prototyp-nycklar tas bort, 
   for (let i = 0; i < 3; i++) S.stepMonth(v);
   T.ok(v.m === g.m + 3, 'spelbart');
 });
+T.test('validate: begagnatutbudet släpper okända typer och datum i framtiden', () => {
+  const g = game(1990, 2);
+  const raw = JSON.parse(ST.pack(g));
+  raw.usedPool = [{ id: 'x', t: 'zzz', built: 1, since: 30000 }, { id: 'y', t: 'toString', since: 1 }, { id: 'z', t: W.typeList[0].id, built: 99999, since: 30000, cond: 0.8 }];
+  const v = ST.validate(raw);
+  T.eq(v.usedPool.map((u) => u.id), ['z']);
+  T.ok(v.usedPool[0].since <= v.m && v.usedPool[0].built <= v.m, 'datum');
+});

@@ -35,7 +35,7 @@ function routeSheet(sh) {
     el('h2', { class: 'sheet-title', 'data-no-tr': '', text: A.name + ' – ' + B.name }),
     el('p', { class: 'muted', text: int(d) + ' km · ' + (g.m > r.since ? 'öppnad för ' + (g.m - r.since) + ' mån sedan' : 'ny linje') }),
   ];
-  if (st) out.push(el('div', { class: 'est' }, kv('Resenärer förra månaden', int(st.pax) + (st.paxC.B || st.paxC.F ? ' (' + int(st.paxC.B + st.paxC.F) + ' i premium)' : '')), kv('Beläggning', pct(st.load)),
+  if (st) out.push(el('div', { class: 'est' }, kv('Resenärer förra månaden', int(st.pax) + (st.paxC.B || st.paxC.F ? ' (' + int(st.paxC.B + st.paxC.F) + ' i premium)' : '')), st.xfer ? kv('Varav bytesresenärer', int(st.xfer)) : null, kv('Beläggning', pct(st.load)),
     kv('Andel av sträckan', pct(st.share)), kv('Intäkter', money(st.rev)), kv('Kostnader', money(st.cost)), kv('Resultat', money(st.profit, { sign: true }), st.profit >= 0 ? 'pos' : 'neg')));
   else out.push(el('p', { class: 'muted', text: 'Resultatet kommer efter första månaden.' }));
   // Priser

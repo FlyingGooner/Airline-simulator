@@ -236,3 +236,14 @@ dialog .dlg-actions .btn { width: 100%; }
 .dl-app { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; } .dl-app b { flex: 1 1 100%; }
 main, main .card { min-width: 0; } main { overflow-wrap: anywhere; }
 html, body { overflow-x: clip; }
+
+/* Beslut vid störningar (0.2) */
+.choices { display: grid; gap: 8px; margin: 12px 0; }
+.choice { display: grid; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--card2, rgba(127,127,127,.08)); color: inherit; font: inherit; cursor: pointer; }
+.choice b { font-weight: 600; }
+.choice small { font-size: .85rem; }
+.choice:active { transform: scale(.98); }
+.hub-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.map-card .segs { margin: 0 0 10px; }
+.map-dot.far circle:not(.map-hit) { fill: color-mix(in srgb, var(--on-surface-variant) 75%, transparent); }
+.map.world { aspect-ratio: 360 / 140; }

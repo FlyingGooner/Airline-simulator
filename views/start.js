@@ -1,7 +1,8 @@
 // views/start.js – startskärmen (tre sparplatser) och Nytt spel (fyra steg: år och valuta, startpaket, bolaget, svårighet).
-import { W, newGame, apOpen, typeAvail, typeExists, CURRENCIES, DIFFS } from '../sim.js';
+import { W, apOpen, CURRENCIES, DIFFS } from '../sim.js';
 import { S, el, btn, card, money, monthName, logo, seg, country } from '../ui.js';
 import { SLOTS, slotInfo, deleteSlot, loadSlot } from '../store.js';
+import { PACKS, suggestHome, startGame } from '../packs.js';
 
 /* ---------- Sparplatser ---------- */
 export function render() {
@@ -21,31 +22,6 @@ export function render() {
   ];
 }
 
-/* ---------- Startpaket ---------- */
-// Plantyper som finns ett visst år, närmast önskat antal platser inom storleksklasserna.
-function pickType(y, sizes, seats, used) {
-  const ok = W.typeList.filter((t) => sizes.includes(t.size) && (used ? typeExists(t, y) && y <= t.to + 20 : typeAvail(t, y)));
-  ok.sort((a, b) => Math.abs(a.seats - seats) - Math.abs(b.seats - seats) || b.from - a.from);
-  return ok[0] || W.typeList.filter((t) => typeAvail(t, y))[0];
-}
-export const PACKS = {
-  region: { name: 'Regionalbolaget', text: 'Små plan, låga kostnader och en mindre flygplats som bas. Säkert men långsamt.', cash: 9e6,
-    planes: (y) => { const t = pickType(y, ['turbo', 'prop', 'region'], 70); return [{ t: t.id }, { t: t.id }]; }, inv: { service: 2, marketing: 2 }, aware: 0.25 },
-  challenger: { name: 'Utmanaren', text: 'Begagnade plan med tät stolsrad, låga priser och mycket reklam. Snabb tillväxt men tunna marginaler.', cash: 12e6,
-    planes: (y) => { const t = pickType(y, ['jet'], 150, true); const age = Math.min(14, Math.max(2, y - t.from - 1)); return [{ t: t.id, age, cond: 0.75, preset: 'max' }, { t: t.id, age, cond: 0.75, preset: 'max' }, { t: t.id, age: age + 2, cond: 0.7, preset: 'max' }]; },
-    inv: { service: 1, marketing: 3 }, aware: 0.2 },
-  big: { name: 'Det nya stora', text: 'Nya plan, bra service och en stor flygplats. Stora lån – det måste gå bra från start.', cash: 20e6,
-    planes: (y) => { const t = pickType(y, ['jet'], 170); const w = pickType(y, ['wide', 'jumbo', 'jet'], 280); return [{ t: t.id, preset: 'prem' }, { t: t.id, preset: 'prem' }, { t: w.id, preset: 'prem' }]; },
-    loan: true, inv: { service: 3, marketing: 2 }, aware: 0.3 },
-};
-// Förslag på bas efter valuta och paket.
-const HOMES = { SEK: ['ARN', 'VST', 'ARN'], NOK: ['OSL', 'BGO', 'OSL'], DKK: ['CPH', 'BIL', 'CPH'], EUR: ['CDG', 'BVA', 'FRA'], GBP: ['LHR', 'STN', 'LHR'], USD: ['JFK', 'MDW', 'JFK'],
-  JPY: ['HND', 'ITM', 'HND'], AUD: ['SYD', 'MEL', 'SYD'], CAD: ['YYZ', 'YVR', 'YYZ'], CHF: ['ZRH', 'GVA', 'ZRH'] };
-function suggestHome(cur, pack, y) {
-  const list = HOMES[cur] || HOMES.SEK, i = pack === 'region' ? 1 : pack === 'big' ? 2 : 0;
-  for (const id of [list[i], list[0], 'LHR']) { const a = W.airports[id]; if (a && apOpen(a, y)) return id; }
-  return 'LHR';
-}
 const YEARS = [1960, 1965, 1970, 1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
 const COLORS = ['#1d4e89', '#b3261e', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#37474f', '#c2185b'];
 const SYMS = ['star', 'wave', 'bird', 'arrow', 'sun', 'leaf', 'crown'];
@@ -70,7 +46,7 @@ export function wizard() {
       el('p', { class: 'muted', text: 'Alla belopp visas i den här valutan. Du kan byta under Inställningar.' })),
   ];
   else if (w.step === 1) body = Object.entries(PACKS).map(([k, p]) => {
-    const planes = p.planes(y);
+    const planes = p.planes(y, W.airports[w.home] ? W.airports[w.home].runway : 9999);
     return el('button', { type: 'button', class: 'pack' + (w.pack === k ? ' on' : ''), 'data-act': 'wset', 'data-k': 'pack', 'data-v': k },
       el('b', { text: p.name }), el('span', { text: p.text }),
       el('small', { 'data-no-tr': '', text: planes.map((x) => W.types[x.t].name).join(', ') }),
@@ -142,14 +118,9 @@ export const ACTS = {
   },
   wstep: (t, c) => { const w = S.wiz; if (w.step === 2 && (!w.name.trim() || w.code.length < 2)) { document.querySelector('.field input')?.focus(); return; } w.step = Math.max(0, Math.min(3, w.step + +t.dataset.d)); c.render(); scrollTo(0, 0); },
   wstart: (t, c) => {
-    const w = S.wiz, p = PACKS[w.pack], y = w.year;
-    const planes = p.planes(y);
-    const loanAmt = p.loan ? planes.reduce((s, x) => s + W.types[x.t].price, 0) * 0.8 : 0;
-    const g = newGame({ year: y, cur: w.cur, diff: w.diff, seed: (Date.now() ^ (Math.random() * 4294967296)) >>> 0,
-      me: { name: w.name.trim(), code: w.code, color: w.color, accent: '#ffffff', logo: { sym: w.sym, shape: 'circle' }, home: w.home },
-      cash: p.cash + (p.loan ? 0 : 0), planes, inv: p.inv, aware: p.aware, loans: p.loan ? [{ amount: loanAmt, kind: 'plane', years: 12 }] : [] });
-    // Nya plan på lån: lånet betalar planen (kassan rörs inte).
-    if (p.loan) g.al.P.cash -= loanAmt;
+    const w = S.wiz;
+    const g = startGame({ year: w.year, cur: w.cur, diff: w.diff, pack: w.pack, seed: (Date.now() ^ (Math.random() * 4294967296)) >>> 0,
+      me: { name: w.name.trim(), code: w.code, color: w.color, accent: '#ffffff', logo: { sym: w.sym, shape: 'circle' }, home: w.home } });
     S.wiz = null;
     c.openGame(w.n, g);
     c.persist();

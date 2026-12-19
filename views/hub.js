@@ -1,11 +1,15 @@
 // views/hub.js – fliken Karta: basen med karta eller lista, utforska linjer och flygplatsens lager (underlag, konkurrenter, öppna linje).
-import { W, yearOf, distKm, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, canFly, addRoute, apOpen, classMult, CLASS_MULT, seatsOf } from '../sim.js';
+import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, canFly, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
 
 const myRouteTo = (P, a, b) => P.routes.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
-const hubOf = () => S.hub || me().home;
+const hubOf = () => (S.hub && hubsOf(me()).includes(S.hub) ? S.hub : me().home);
 
+function campText(cc) {
+  const on = me().camp && me().camp[cc] > S.g.m;
+  return 'Introduktionspris −35 % i 6 månader' + (on ? '. Reklam pågår redan i landet.' : ' och reklam i landet i 3 månader för ' + money(campaignCost(S.g, cc, 3)) + '.');
+}
 export function render() {
   const P = me(), hub = hubOf(), A = W.airports[hub], y = yearOf(S.g.m);
   const cands = routeCandidates(S.g, P, hub, 14);
@@ -14,14 +18,23 @@ export function render() {
     el('div', { class: 'hub-id' }, logo(P, 36), el('div', {}, el('b', { 'data-no-tr': '', text: P.name }), el('small', { 'data-no-tr': '', text: A.name + ' · ' + W.cities[A.city].name }))),
     seg('mapmode', [['map', 'Karta'], ['list', 'Lista']], S.set.view));
   const out = [head];
+  const hs = hubsOf(P);
+  if (hs.length > 1) out.push(el('div', { class: 'hub-chips', role: 'group', 'aria-label': 'Nav' }, hs.map((h) => btn(W.airports[h].id, 'sethub', { class: 'chip' + (h === hub ? ' on' : ''), 'data-id': h, 'data-no-tr': '', title: W.airports[h].name }))));
+  if (P.hubStat && P.hubStat[hub]) out.push(el('p', { class: 'muted hub-xfer', text: 'Bytesresenärer här förra månaden: ' + int(P.hubStat[hub]) }));
   if (S.set.view === 'map') {
+    const world = S.set.zoom === 'world';
     const near = cands.filter((c) => distKm(A, W.airports[c.ap]) < 2500).slice(0, 8);
     const ids = [hub, ...mine.map((r) => (r.a === hub ? r.b : r.a)), ...(near.length >= 3 ? near : cands.slice(0, 6)).map((c) => c.ap)];
+    // Världen: hela kartan med stadens största öppna flygplats i de största städerna (utan namn, tryck för att se mer)
+    const big = world ? W.cityList.filter((c) => c.p20 >= 2).map((c) => mainAirport(c.id, y)).filter((id) => id && id !== hub && !ids.includes(id)) : [];
     const all = P.routes.map((r) => ({ a: r.a, b: r.b, cls: 'mine' }));
     const rivals = [];
     for (const al of Object.values(S.g.al)) if (al.id !== 'P' && !al.dead) for (const r of al.routes) if (r.a === hub || r.b === hub) rivals.push({ a: r.a, b: r.b, cls: 'rival' });
-    const dots = [...new Set(ids)].map((id) => ({ id, cls: id === hub ? 'hub' : mine.some((r) => r.a === id || r.b === id) ? 'mine' : 'cand', label: W.cities[W.airports[id].city].name }));
-    out.push(card('map-card', drawMap(bounds(ids), [...rivals.slice(0, 60), ...all], dots, hub),
+    const dots = [...new Set([...ids, ...hs.filter((h) => world || distKm(A, W.airports[h]) < 3000)])].map((id) => ({ id, cls: hs.includes(id) ? 'hub' : mine.some((r) => r.a === id || r.b === id) ? 'mine' : 'cand', label: world && id !== hub && !hs.includes(id) ? '' : W.cities[W.airports[id].city].name }));
+    for (const id of big) dots.unshift({ id, cls: 'far', label: '' });
+    const mapSvg = drawMap(world ? [0, 18, 360, 140] : bounds(ids), [...rivals.slice(0, 60), ...all], dots, hub);
+    if (world) mapSvg.classList.add('world');
+    out.push(card('map-card', seg('mapzoom', [['near', 'Nära'], ['world', 'Världen']], world ? 'world' : 'near'), mapSvg,
       el('p', { class: 'legend' }, el('span', { class: 'lg mine', text: 'Dina linjer' }), el('span', { class: 'lg rival', text: 'Konkurrenter' }), el('span', { class: 'lg cand', text: 'Möjliga mål' }))));
   }
   if (mine.length) out.push(card('', el('h2', { text: 'Dina linjer härifrån' }), el('ul', { class: 'rows' }, mine.map((r) => {
@@ -67,11 +80,30 @@ function airportSheet(sh) {
   ];
   if (mine) out.push(btn('Visa din linje', 'route', { class: 'btn primary', 'data-id': mine.id }));
   else if (sh.id !== hub) out.push(openForm(sh, A, B, y));
+  out.push(hubBox(sh.id, y));
   out.push(el('h3', { class: 'sub-h', text: 'Flygplatsen förra månaden' }),
     el('p', { class: 'muted', text: int(stats.pax) + ' resenärer · ' + int(stats.deps) + ' avgångar' }),
     stats.dest.length ? el('p', { class: 'muted', 'data-no-tr': '', text: stats.dest.slice(0, 6).map(([c]) => cityName(c)).join(', ') }) : null,
     el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' })));
   return out;
+}
+// Nav: bygga ett nav här, eller gå till det om det redan är ett.
+const WHY = { closed: 'Flygplatsen är inte öppen än.', country: 'Före avregleringen får du bara ha nav i ditt hemland.', region: 'Nav får bara ligga i din egen världsdel.', max: 'Du har redan sex nav utöver hemmabasen.' };
+function hubBox(ap, y) {
+  const P = me(), box = el('div', { class: 'open-form' }, el('h3', { class: 'sub-h', text: 'Nav' }));
+  if (hubsOf(P).includes(ap)) { box.append(el('p', { class: 'muted', text: 'Det här är ett av dina nav.' }), btn('Gå till navet', 'sethub', { class: 'btn', 'data-id': ap })); return box; }
+  const c = hubCost(ap, y), why = hubBlock(S.g, P, ap);
+  box.append(el('p', { class: 'muted', text: 'Från ett nav kan du öppna linjer, och resenärer kan byta mellan dina linjer där. Ett nav lönar sig när många linjer går därifrån.' }),
+    el('div', { class: 'est' }, kv('Bygga', money(c.one)), kv('Per månad', money(c.month))));
+  if (why) box.append(el('p', { class: 'muted', text: WHY[why] || '' }));
+  else box.append(btn('Bygg nav här', 'hubq', { class: 'btn', 'data-id': ap }));
+  return box;
+}
+function hubConfirm(sh) {
+  const c = hubCost(sh.id, yearOf(S.g.m)), A = W.airports[sh.id];
+  return [el('h2', { text: 'Bygga nav?' }), el('p', { 'data-no-tr': '', text: A.name }),
+    el('p', { text: 'Engångskostnad ' + money(c.one) + ', sedan ' + money(c.month) + ' i månaden.' }),
+    el('div', { class: 'dlg-actions' }, btn('Bygg', 'hubok', { class: 'btn primary', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
 function seasonBars(season, cur) {
   const mx = Math.max(...season), s = svg('svg', { viewBox: '0 0 240 44', class: 'season', role: 'img', 'aria-label': 'Säsong' });
@@ -94,7 +126,8 @@ function openForm(sh, A, B, y) {
   const P = me(), d = distKm(A, B);
   const idle = P.fleet.filter((p) => !p.r && !(p.del > S.g.m));
   const fit = idle.filter((p) => canFly(W.types[p.t], A, B, y));
-  const box = el('div', { class: 'open-form' }, el('h3', { class: 'sub-h', text: 'Öppna linje' }));
+  const box = el('div', { class: 'open-form' }, el('h3', { class: 'sub-h', text: 'Öppna linje' }),
+    el('p', { class: 'muted' }, el('span', { text: 'Från ditt nav ' }), el('b', { 'data-no-tr': '', text: A.name + ' (' + W.cities[A.city].name + ')' }), el('span', { text: '. Linjer kan bara gå från ett nav; byt nav överst på kartan.' })));
   if (!fit.length) {
     box.append(el('p', { class: 'muted', text: idle.length ? 'Inget av dina lediga plan når hit (räckvidd eller banlängd).' : 'Du har inget ledigt plan. Köp eller flytta ett plan under Flotta.' }), btn('Till Flotta', 'gofleet', { class: 'btn' }));
     return box;
@@ -114,25 +147,43 @@ function openForm(sh, A, B, y) {
     el('div', { class: 'est' }, kv('Uppskattade resenärer/mån', int(est.pax)), kv('Beläggning', pct(est.load)), kv('Intäkter/mån', money(est.rev)), kv('Kostnader/mån', money(est.cost)),
       kv('Resultat/mån', money(est.profit, { sign: true }), est.profit >= 0 ? 'pos' : 'neg')),
     el('p', { class: 'muted', text: 'Uppskattningen gäller när resenärerna lärt känna dig. Nya linjer tar några månader att växa.' }),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', role: 'switch', 'data-on': 'ocamp', checked: sh.camp ? true : null }), el('span', { text: 'Öppningskampanj' })),
+    el('p', { class: 'muted', text: campText(B.cc) }),
     btn('Öppna linjen', 'openroute', { class: 'btn primary' }));
   return box;
 }
 const stepper = (label, value, act) => el('div', { class: 'stepper' }, el('span', { class: 'st-label', text: label }),
   el('div', { class: 'st-row' }, btn('−', act, { class: 'icon-btn', 'data-d': -1, 'aria-label': 'Minska' }), el('b', { text: value }), btn('+', act, { class: 'icon-btn', 'data-d': 1, 'aria-label': 'Öka' })));
 
-export const SHEETS = { airport: airportSheet };
+export const SHEETS = { airport: airportSheet, hubq: hubConfirm };
 export const ACTS = {
-  seg: (t, c) => { if (t.dataset.name === 'mapmode') { S.set.view = t.dataset.v; c.render(); } else if (ACTS['seg_' + t.dataset.name]) ACTS['seg_' + t.dataset.name](t, c); },
+  seg: (t, c) => { if (t.dataset.name === 'mapmode') { S.set.view = t.dataset.v; c.render(); } else if (t.dataset.name === 'mapzoom') { S.set.zoom = t.dataset.v; c.render(); } else if (ACTS['seg_' + t.dataset.name]) ACTS['seg_' + t.dataset.name](t, c); },
   airport: (t, c) => { if (t.dataset.id === hubOf()) return; S.sheet = { kind: 'airport', id: t.dataset.id }; S.sheet2 = null; c.render(); },
   apsearch: (t) => { S.q = t.value; document.getElementById('ap-search')?.replaceChildren(...searchHits(S.q, yearOf(S.g.m))); },
   gofleet: (t, c) => { S.sheet = null; c.go('fleet'); },
+  sethub: (t, c) => { S.hub = t.dataset.id; S.sheet = null; S.sheet2 = null; if (S.view !== 'map') c.go('map'); else c.render(); },
+  hubq: (t, c) => { S.sheet2 = { kind: 'hubq', id: t.dataset.id }; c.render(); },
+  hubok: (t, c) => {
+    const why = openHub(S.g, me(), t.dataset.id);
+    if (why) { S.sheet2 = null; c.render(); c.toast(why === 'cash' ? 'Kassan räcker inte' : 'Det gick inte'); return; }
+    S.hub = t.dataset.id; S.sheet2 = null; S.sheet = null; c.persist(); c.render(); c.toast('Navet är byggt');
+  },
+  ocamp: (t, c) => { S.sheet.camp = t.checked; c.render(); },
   oplane: (t, c) => { S.sheet.plane = t.value; S.sheet.freq = 0; c.render(); },
   ofreq: (t, c) => { S.sheet.freq = Math.max(1, S.sheet.freq + +t.dataset.d); c.render(); },
   oprice: (t, c) => { S.sheet.pE = Math.max(5, Math.round(S.sheet.pE * (+t.dataset.d > 0 ? 1.05 : 0.95))); c.render(); },
   openroute: (t, c) => {
     const sh = S.sheet, P = me(), hub = hubOf(), d = distKm(W.airports[hub], W.airports[sh.id]);
     const r = addRoute(S.g, P, hub, sh.id, [sh.plane], sh.freq, { E: sh.pE, B: Math.round(sh.pE * classMult('B', d)), F: Math.round(sh.pE * CLASS_MULT.F) });
+    if (!r) { c.toast('Linjer kan bara gå från ett nav'); return; }
+    // öppningskampanj: introduktionspris −35 % i 6 månader, och reklam i landet i 3 månader om ingen redan pågår
+    let msg = '';
+    if (sh.camp) {
+      campaign(S.g, P, 'promo', r.id, 35, 6);
+      const cc = W.airports[sh.id].cc;
+      if (!(P.camp && P.camp[cc] > S.g.m)) msg = campaign(S.g, P, 'ad', cc, 0, 3) ? 'Kampanjen startar' : 'Kassan räcker inte till reklamen';
+    }
     S.sheet = { kind: 'route', id: r.id };
-    c.persist(); c.render();
+    c.persist(); c.render(); if (msg) c.toast(msg);
   },
 };

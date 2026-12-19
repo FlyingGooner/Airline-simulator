@@ -28,7 +28,7 @@ export function render() {
     el('div', { class: 'stat' }, el('b', { class: 'stat-n ' + (sum('profit') >= 0 ? 'pos' : 'neg'), text: money(sum('profit'), { sign: true }) }), el('span', { text: 'resultat' }))));
   if (n > 1) out.push(spark(reps.map((x) => x.profit)));
   out.push(el('div', { class: 'est' }, kv('Bränsle', money(-sum('fuel'))), kv('Besättning', money(-sum('crew'))), kv('Underhåll', money(-sum('maint'))), kv('Avgifter', money(-sum('fees'))),
-    kv('Service och försäljning', money(-(sum('service') + sum('sales')))), kv('Marknadsföring', money(-sum('marketing'))), kv('Administration', money(-sum('admin'))), kv('Räntor', money(-sum('interest'))), kv('Avskrivningar (planens värdeminskning)', money(-sum('dep'))),
+    kv('Service och försäljning', money(-(sum('service') + sum('sales')))), kv('Marknadsföring', money(-sum('marketing'))), kv('Administration', money(-sum('admin'))), sum('xfer') ? kv('Bytesresenärer (räknat per sträcka)', int(sum('xfer'))) : null, sum('hub') ? kv('Nav', money(-sum('hub'))) : null, sum('ins') ? kv('Försäkring', money(-sum('ins'))) : null, sum('disr') ? kv('Störningar och tillbud', money(-sum('disr'))) : null, kv('Räntor', money(-sum('interest'))), kv('Avskrivningar (planens värdeminskning)', money(-sum('dep'))),
     kv('Kassa nu', money(last.cash), last.cash < 0 ? 'neg' : '')));
   // Linjerna förra månaden
   const rs = P.routes.filter((x) => x.st).sort((a, b) => b.st.profit - a.st.profit);
@@ -45,6 +45,7 @@ function eventText(e) {
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';
   if (e.kind === 'loss') return 'Linjen ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' har gått med förlust i tre månader';
+  if (e.kind === 'auto') return { cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning' }[e.d] + ' · ' + { A: 'generöst', B: 'efter reglerna', C: 'billigast' }[e.k] + ' · ' + money(e.cost);
   return newsText(e);
 }
 export const ACTS = {

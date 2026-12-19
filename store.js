@@ -20,7 +20,9 @@ const ID = /^[A-Za-z0-9_-]{1,24}$/;
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 const id = (v) => (typeof v === 'string' && ID.test(v) && !BAD.has(v) ? v : null);
 // Flygplatser och plantyper måste finnas i spelvärlden, annars kraschar simuleringen.
-const apId = (v) => { const x = id(v); return x && Object.hasOwn(W.airports, x) ? x : null; };
+// Flygplatser som tagits bort (för kort bana, 0.2) flyttas till stadens huvudflygplats i gamla sparningar.
+const MOVED = { BMA: 'ARN', LCY: 'LHR' };
+const apId = (v) => { let x = id(v); if (x && Object.hasOwn(MOVED, x)) x = MOVED[x]; return x && Object.hasOwn(W.airports, x) ? x : null; };
 const typeId = (v) => { const x = id(v); return x && Object.hasOwn(W.types, x) ? x : null; };
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const color = (v, d) => (typeof v === 'string' && COLOR.test(v) ? v : d);
@@ -40,7 +42,8 @@ function vPlane(p) {
 }
 function vRoute(r) {
   r = routeObj(r);
-  if (!isObj(r) || !id(r.id) || !apId(r.a) || !apId(r.b) || r.a === r.b || !Array.isArray(r.planes)) return null;
+  if (!isObj(r) || !id(r.id) || !apId(r.a) || !apId(r.b) || apId(r.a) === apId(r.b) || !Array.isArray(r.planes)) return null;
+  r = { ...r, a: apId(r.a), b: apId(r.b) };
   const p = isObj(r.p) ? r.p : {};
   const o = { id: r.id, a: r.a, b: r.b, planes: r.planes.map(id).filter(Boolean).slice(0, 200), freq: int(r.freq, 0, 200), p: { E: int(p.E, 0, 1e6), B: int(p.B, 0, 1e6), F: int(p.F, 0, 1e6) },
     promo: null, st: null, loss: int(r.loss, 0, 9999), since: int(r.since, 0, 30000) };
@@ -55,6 +58,7 @@ function vRoute(r) {
 const vMap = (m, f, max = 400) => { const o = {}; if (isObj(m)) for (const [k, v] of Object.entries(m).slice(0, max)) { const x = f(v); if (id(k) && x != null) o[k] = x; } return o; };
 function vAirline(a) {
   if (!isObj(a) || !id(a.id) || !apId(a.home)) return null;
+  a = { ...a, home: apId(a.home) };
   const inv = isObj(a.inv) ? a.inv : {};
   const logo = isObj(a.logo) ? a.logo : {};
   const o = { id: a.id, name: str(a.name, 40, '?') || '?', code: str(a.code, 3, '??'), color: color(a.color, '#336699'), accent: color(a.accent, '#ffffff'),
@@ -72,6 +76,17 @@ function vAirline(a) {
   const pl = new Set(o.fleet.map((x) => x.id)), rt = new Set(o.routes.map((x) => x.id));
   for (const r of o.routes) r.planes = r.planes.filter((x) => pl.has(x));
   for (const x of o.fleet) if (x.r && !rt.has(x.r)) x.r = null;
+  // Nav, störningar och säkerhet (0.2)
+  if (Array.isArray(a.hubs)) o.hubs = a.hubs.filter((h) => isObj(h) && apId(h.ap) && apId(h.ap) !== o.home).slice(0, 6).map((h) => ({ ap: apId(h.ap), since: int(h.since, 0, 30000) }));
+  if (isObj(a.hubStat)) o.hubStat = vMap(a.hubStat, (v) => int(v, 0, 1e9, null), 10);
+  if (isObj(a.ground)) { o.ground = {}; for (const [k, v] of Object.entries(a.ground).slice(0, 40)) if (typeId(k)) o.ground[k] = int(v, 0, 99999); }
+  if (isObj(a.risk) && typeId(a.risk.t)) o.risk = { t: a.risk.t, until: int(a.risk.until, 0, 30000) };
+  if (a.strike) o.strike = int(a.strike, 0, 6);
+  if (a.wageM) { o.wageM = int(a.wageM, 0, 36); o.wageF = num(a.wageF, 1, 1.3, 1); }
+  if (Array.isArray(a.accY)) o.accY = a.accY.slice(-10).map((m) => int(m, 0, 30000));
+  if (Array.isArray(a.incT)) o.incT = a.incT.filter((z) => isObj(z) && typeId(z.t)).slice(-20).map((z) => ({ m: int(z.m, 0, 30000), t: z.t }));
+  if (a.xcost) o.xcost = num(a.xcost, 0, BIG, 0);
+  if (a.tfM) o.tfM = int(a.tfM, 0, 30000);
   if (a.flag) o.flag = 1;
   if (a.idleM) o.idleM = int(a.idleM, 0, 999);
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
@@ -91,8 +106,24 @@ export function validate(g) {
   const out = { v: 1, seed: int(g.seed, 0, 4294967295), rs: int(g.rs, -2147483648, 2147483647), m: int(g.m, 1960 * 12, 2041 * 12), start: int(g.start, 1960 * 12, 2041 * 12),
     cur: CURS.includes(g.cur) ? g.cur : 'SEK', diff: ['easy', 'normal', 'hard', 'expert'].includes(g.diff) ? g.diff : 'normal', nid: int(g.nid, 0, 1e9), me: 'P', al, over: null, events: [],
     stop: { events: stop.events !== false, delivery: stop.delivery !== false, cashLow: stop.cashLow !== false, loss: stop.loss !== false },
-    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40) })),
-    usedPool: (Array.isArray(g.usedPool) ? g.usedPool : []).filter(isObj).slice(-200).map((u) => ({ id: str(u.id, 30), t: id(u.t) || 'a30', built: int(u.built, 0, 30000), cond: num(u.cond, 0.1, 1, 0.7), since: int(u.since, 0, 30000) })) };
+    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40) })),
+    usedPool: [] };
+  const opt = isObj(g.opt) ? g.opt : {};
+  out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
+  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
+  out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 3).map((d) => {
+    const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };
+    if (CAUSES.includes(d.cause)) x.cause = d.cause;
+    if (id(d.r)) x.r = d.r;
+    if (typeId(d.t)) x.t = d.t;
+    for (const k of ['pax', 'fare', 'n']) if (d[k] != null) x[k] = int(d[k], 0, 1e7);
+    if (apId(d.a) && apId(d.b)) { x.a = d.a; x.b = d.b; }
+    return x;
+  }).filter((d) => (d.kind !== 'typefault' && d.kind !== 'accident') || d.t);
+  out.log = (Array.isArray(g.log) ? g.log : []).filter((l) => isObj(l) && KINDS.includes(l.kind)).slice(-40).map((l) => ({ m: int(l.m, 0, 30000), kind: l.kind, cause: CAUSES.includes(l.cause) ? l.cause : undefined, k: ['A', 'B', 'C'].includes(l.k) ? l.k : 'B', auto: !!l.auto, cost: num(l.cost, 0, BIG, 0) }));
+  // Begagnatutbudet: bara plantyper som finns, och inga datum efter spelets månad (säkerhetsgranskning 2026-12-19).
+  out.usedPool = (Array.isArray(g.usedPool) ? g.usedPool : []).filter((u) => isObj(u) && typeId(u.t)).slice(-200)
+    .map((u) => ({ id: str(u.id, 30), t: u.t, built: int(u.built, 0, out.m), cond: num(u.cond, 0.1, 1, 0.7), since: int(u.since, 0, out.m) }));
   if (isObj(g.over)) out.over = { m: int(g.over.m, 0, 30000), why: g.over.why === 'end' ? 'end' : 'bankrupt' };
   if (isObj(g.meta)) out.meta = { name: str(g.meta.name, 40), saved: str(g.meta.saved, 30) };
   return out;
@@ -153,7 +184,7 @@ export function slotInfo(n) {
 export function loadSettings() {
   let s = {};
   try { s = JSON.parse(ls().getItem('ab.settings') || '{}') || {}; } catch { s = {}; }
-  return { slot: SLOTS.includes(s.slot) ? s.slot : 0, ff: [1, 3, 6, 12, 24, 60].includes(s.ff) ? s.ff : 1, view: s.view === 'list' ? 'list' : 'map', bk: str(s.bk, 30) };
+  return { slot: SLOTS.includes(s.slot) ? s.slot : 0, ff: [1, 3, 6, 12, 24, 60].includes(s.ff) ? s.ff : 1, view: s.view === 'list' ? 'list' : 'map', zoom: s.zoom === 'world' ? 'world' : 'near', bk: str(s.bk, 30) };
 }
 export function saveSettings(s) { try { ls().setItem('ab.settings', JSON.stringify(s)); } catch { /* blockerad lagring */ } }
 

@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { W, yearOf, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign } from '../sim.js';
+import { W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign } from '../sim.js';
 import { S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
 const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
@@ -26,6 +26,7 @@ export function render() {
   if (L) {
     res.append(el('div', { class: 'est' }, kv('Intäkter', money(L.rev)), kv('Bränsle', money(-L.fuel)), kv('Besättning', money(-L.crew)), kv('Underhåll', money(-L.maint)), kv('Avgifter', money(-L.fees)),
       kv('Service', money(-L.service)), kv('Försäljning', money(-(L.sales || 0))), kv('Marknadsföring', money(-L.marketing)), kv('Administration', money(-L.admin)), kv('Räntor', money(-L.interest)),
+      L.hub ? kv('Nav', money(-L.hub)) : null, L.ins ? kv('Försäkring', money(-L.ins)) : null, L.disr ? kv('Störningar och tillbud', money(-L.disr)) : null,
       kv('Avskrivningar', money(-L.dep)), kv('Resultat', money(L.profit, { sign: true }), L.profit >= 0 ? 'pos' : 'neg')),
       el('p', { class: 'muted', text: 'Resultat per månad, senaste två åren' }), spark(P.hist.slice(-24).map((h) => h.profit)));
   } else res.append(el('p', { class: 'muted', text: 'Spela en månad så kommer första rapporten.' }));
@@ -45,12 +46,14 @@ export function render() {
     el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })));
   // Reklam
   const ccs = [...new Set(P.routes.flatMap((r) => [W.airports[r.a].cc, W.airports[r.b].cc]).concat(homeCC))];
-  out.push(card('', el('h2', { text: 'Reklamkampanj' }), el('p', { class: 'muted', text: 'Tre månader i ett land höjer kännedomen snabbt. Okända bolag väljs mer sällan även med bra pris.' }),
+  out.push(card('', el('h2', { text: 'Reklamkampanj' }), el('p', { class: 'muted', text: 'Tre månader i ett land höjer kännedomen snabbt. Okända bolag väljs mer sällan även med bra pris. Introduktionspris på en linje ställer du in under Linjer, eller när linjen öppnas.' }),
     el('ul', { class: 'rows' }, ccs.map((cc) => {
       const on = P.camp && P.camp[cc] > g.m;
       return el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: country(cc) }), el('small', { text: 'kännedom ' + pct(P.aware[cc] || 0) + (on ? ' · kampanj pågår' : '') })),
         on ? null : btn(money(campaignCost(g, cc, 3)), 'ad', { class: 'link', 'data-cc': cc })));
     }))));
+  // Nav och säkerhet
+  out.push(hubCard(g, P, y), safetyCard(g, P));
   // Konkurrenterna
   const rivals = Object.values(g.al).filter((a) => a.id !== 'P' && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 25);
   out.push(card('', el('h2', { text: 'Största bolagen' }), el('p', { class: 'muted', text: 'Resenärer förra månaden' }), el('ul', { class: 'rows' }, rivals.map((a) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'rival', 'data-id': a.id },
@@ -61,8 +64,36 @@ export function render() {
   if (news.length) out.push(card('', el('h2', { text: 'Nyheter' }), el('ul', { class: 'news' }, news.map((n) => el('li', {}, el('small', { text: monthName(n.m) }), el('span', { text: newsText(n) }))))));
   return out;
 }
+const LOGK = { cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka' };
+function hubCard(g, P, y) {
+  return card('', el('h2', { text: 'Nav' }), el('p', { class: 'muted', text: 'Linjer kan bara gå från ett nav. Resenärer byter mellan dina linjer på naven, om omvägen är rimlig.' }),
+    el('ul', { class: 'rows' }, hubsOf(P).map((h) => {
+      const A = W.airports[h], n = P.routes.filter((r) => r.a === h || r.b === h).length, home = h === P.home;
+      return el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: A.name }),
+        el('small', { text: (home ? 'hemmabas · ' : money(hubCost(h, y).month) + '/mån · ') + n + ' linjer · ' + int((P.hubStat || {})[h] || 0) + ' byten/mån' })),
+        home ? null : btn('Lägg ned', 'hubcloseq', { class: 'link', 'data-id': h })));
+    })),
+    el('p', { class: 'muted', text: 'Bygg ett nav genom att trycka på en flygplats på kartan eller söka efter den.' }));
+}
+function safetyCard(g, P) {
+  const acc = (P.accY || []).length, ground = Object.keys(P.ground || {}).filter((t) => P.ground[t] > g.m);
+  const out = card('', el('h2', { text: 'Säkerhet och störningar' }),
+    el('div', { class: 'est' }, kv('Allvarliga olyckor (3 år)', String(acc), acc ? 'neg' : ''), kv('Tillbud (6 mån)', String((P.incT || []).filter((z) => g.m - z.m < 6).length)),
+      P.strike > 0 ? kv('Strejk', 'pågår', 'neg') : null, P.wageM > 0 ? kv('Löneavtal', '+10 % i ' + P.wageM + ' mån') : null),
+    ground.length ? el('p', { class: 'neg' }, el('span', { text: 'Flygförbud: ' }), el('span', { 'data-no-tr': '', text: ground.map(typeName).join(', ') })) : null,
+    el('p', { class: 'muted', text: 'Risken för tillbud och olyckor beror på underhåll, personal, planens skick och epok. Små störningar hanteras som du valt under Inställningar.' }));
+  const log = (g.log || []).slice(-6).reverse();
+  if (log.length) out.append(el('ul', { class: 'news' }, log.map((l) => el('li', {}, el('small', { text: monthName(l.m) }), el('span', { text: LOGK[l.kind] + ' · ' + l.k + (l.auto ? ' (automatiskt)' : '') + ' · ' + money(l.cost) })))));
+  return out;
+}
+function hubCloseQ(sh) {
+  const A = W.airports[sh.id];
+  return [el('h2', { text: 'Lägga ned navet?' }), el('p', { 'data-no-tr': '', text: A.name }),
+    el('p', { text: 'Linjer som inte rör något annat nav läggs ned, och planen blir lediga. Byggkostnaden får du inte tillbaka.' }),
+    el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'hubcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))];
+}
 export function newsText(n) {
-  return { bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name }[n.kind] || n.name;
+  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name }[n.kind] || n.name;
 }
 function rivalSheet(sh) {
   const g = S.g, a = g.al[sh.id];
@@ -91,8 +122,10 @@ function loanSheet(sh) {
     el('div', { class: 'est' }, kv('Belopp', money(amt)), kv('Ränta', pct(loanRate(g, P, 'bank') / 100, 1)), kv('Amortering per månad', money(amt / (sh.years * 12)))),
     el('div', { class: 'dlg-actions' }, btn('Låna', 'loanok', { class: 'btn primary', disabled: amt < 1000 ? true : null }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
-export const SHEETS = { rival: rivalSheet, loan: loanSheet };
+export const SHEETS = { rival: rivalSheet, loan: loanSheet, hubcloseq: hubCloseQ };
 export const ACTS = {
+  hubcloseq: (t, c) => { S.sheet2 = { kind: 'hubcloseq', id: t.dataset.id }; c.render(); },
+  hubcloseok: (t, c) => { closeHub(S.g, me(), t.dataset.id); if (S.hub === t.dataset.id) S.hub = me().home; S.sheet2 = null; c.persist(); c.render(); c.toast('Navet är nedlagt'); },
   rival: (t, c) => { S.sheet = { kind: 'rival', id: t.dataset.id }; c.render(); },
   loan: (t, c) => { S.sheet = { kind: 'loan' }; c.render(); },
   seg_lshare: (t, c) => { S.sheet.share = +t.dataset.v; c.render(); },

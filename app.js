@@ -13,6 +13,7 @@ import * as fleet from './views/fleet.js';
 import * as company from './views/company.js';
 import * as settings from './views/settings.js';
 import * as report from './views/report.js';
+import * as decide from './views/decide.js';
 
 const CONFIG = {
   startView: 'map',
@@ -23,8 +24,8 @@ const CONFIG = {
 const app = document.getElementById('app'), tabbar = document.querySelector('.tabbar'), sceneHost = document.getElementById('scene');
 const dlg = document.getElementById('sheet'), dlg2 = document.getElementById('sheet2');
 const VIEWS = { map: hub.render, routes: routes.render, fleet: fleet.render, company: company.render, settings: settings.render };
-const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, report: report.render };
-const ACTS = { ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS };
+const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, ...decide.SHEETS, report: report.render };
+const ACTS = { ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS };
 
 /* ---------- Ritning ---------- */
 function safe(fn, ...a) {
@@ -175,6 +176,7 @@ function quit() {
 // Spela n månader. Stannar vid det som valts under Inställningar → Framspolning.
 async function play(n) {
   if (!S.g || S.g.over || S.busy) return;
+  if (S.g.pending && S.g.pending.length) { S.sheet2 = { kind: 'decide' }; render(); return; }   // ett beslut väntar
   S.busy = true; document.body.classList.add('busy');
   const bar = document.getElementById('playbar');
   const reps = [], events = [];
@@ -186,6 +188,7 @@ async function play(n) {
       reps.push(r);
       events.push(...S.g.events.map((e) => ({ ...e, m: S.g.m - 1 })));
       if (S.g.over) break;
+      if (S.g.pending && S.g.pending.length) break;
       if (n > 1 && stops(S.g.events)) break;
       if (n > 1 && i % CONFIG.chunk === CONFIG.chunk - 1 && i < n - 1) {
         bar.dataset.progress = monthName(S.g.m);
@@ -198,6 +201,7 @@ async function play(n) {
   }
   if (CONFIG.autosave) persist();
   S.report = { from, to: S.g.m, reps, events };
+  if (S.g.pending && S.g.pending.length && !S.g.over) S.sheet2 = { kind: 'decide' };
   render();
 }
 function stops(evs) {

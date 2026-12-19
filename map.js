@@ -89,7 +89,7 @@ export function drawMap(box, lines, dots, hub) {
     if (!A) continue;
     const own = d.id === hub, cx = px(A.lon), cy = py(A.lat);
     const hit = svg('g', own ? { class: 'map-dot ' + (d.cls || '') } : { class: 'map-dot ' + (d.cls || ''), 'data-act': 'airport', 'data-id': d.id, role: 'button', tabindex: 0, 'aria-label': A.name });
-    hit.append(svg('circle', { cx, cy, r: (2.6 * k).toFixed(2), class: 'map-hit' }), svg('circle', { cx, cy, r: ((d.id === hub ? 1.1 : 0.7) * k).toFixed(2) }));
+    hit.append(svg('circle', { cx, cy, r: (2.6 * k).toFixed(2), class: 'map-hit' }), svg('circle', { cx, cy, r: ((d.id === hub ? 1.1 : d.cls === 'hub' ? 0.95 : 0.7) * k).toFixed(2) }));
     if (d.label) hit.append(svg('text', { x: (cx + 1.2 * k).toFixed(2), y: (cy - 1 * k).toFixed(2), 'font-size': (2.6 * k).toFixed(2), text: d.label, 'data-no-tr': '' }));
     s.append(hit);
   }

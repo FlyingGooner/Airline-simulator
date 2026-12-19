@@ -15,6 +15,12 @@ export function render() {
     card('', el('h2', { text: 'Framspolning stannar vid' }),
       sw('stopev', st.events, 'Viktiga händelser (konkurser, nya bolag)'), sw('stopdel', st.delivery, 'Plan som levereras'),
       sw('stopcash', st.cashLow, 'Negativ kassa'), sw('stoploss', st.loss, 'Linje med förlust i tre månader')),
+    card('', el('h2', { text: 'Störningar och olyckor' }),
+      el('label', { class: 'field' }, el('span', { text: 'Små störningar (inställt, försening, överbokning)' }),
+        el('select', { 'data-on': 'autod' }, [['ask', 'Fråga mig'], ['A', 'Generöst'], ['B', 'Efter reglerna'], ['C', 'Billigast']].map(([v, l]) => el('option', { value: v, selected: g.opt.auto === v ? true : null, text: l })))),
+      el('p', { class: 'muted', text: 'Strejk, fel på en plantyp och olyckor frågar alltid.' }),
+      sw('accon', g.opt.acc, 'Allvarliga olyckor'),
+      el('p', { class: 'muted', text: 'Av betyder att bara tillbud finns kvar. Dåligt underhåll ger ändå fel, förseningar och flygförbud.' })),
     card('', el('h2', { text: 'Allmänt' }),
       el('div', { class: 'row static' }, el('span', { class: 'row-main', text: 'Språk' }), btn('Svenska / English', 'lang', { class: 'link' })),
       sw('glass', !self.Glass || self.Glass.on, 'Genomskinligt glas')),
@@ -38,6 +44,8 @@ export const SHEETS = {
     el('div', { class: 'dlg-actions' }, btn('Radera allt', 'wipeok', { class: 'btn danger' }), btn('Avbryt', 'close', { class: 'btn' }))],
 };
 export const ACTS = {
+  autod: (t) => { S.g.opt.auto = t.value; },
+  accon: (t) => { S.g.opt.acc = t.checked; },
   setcur: (t, c) => { S.g.cur = t.dataset.v; c.persist(); c.render(); },
   stopev: (t) => { S.g.stop.events = t.checked; },
   stopdel: (t) => { S.g.stop.delivery = t.checked; },
