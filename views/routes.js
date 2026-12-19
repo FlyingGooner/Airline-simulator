@@ -88,15 +88,19 @@ function routeSheet(sh) {
   else if (r.under >= 4) { const warn = 'Varning: ni säljer under kostnad med över 60 % av marknaden (' + r.under + ' mån). Efter 12 månader blir det böter.'; out.push(el('p', { class: 'neg', text: warn })); }
   // Priser
   out.push(el('h3', { class: 'sub-h', text: 'Priser (enkel resa)' }));
+  // ekonomi syns alltid; övriga klasser fälls ut (förenkling 2026-12-19)
+  const more = ['W', 'B', 'F'].filter((c) => cls[c]);
   for (const c of ['E', 'W', 'B', 'F']) {
     if (!cls[c]) continue;
+    if (c !== 'E' && !sh.cls) continue;
     const refC = ref * classMult(c, d), name = { E: 'Ekonomi', W: 'Premium ekonomi', B: 'Business', F: 'Första klass' }[c];
     out.push(slider({ label: name + ' · referens ' + fare(refC), act: 'rprice', value: Math.round(r.p[c] / refC * 100), min: 40, max: 200, text: priceText(r.p[c], refC),
       marks: [[70, 'Lågt'], [100, 'Referens'], [130, 'Högt']], data: { c } }));
     const rp = rivalPrices(g, P, r, c);
-    if (rp) { const dv = Math.round((r.p[c] / rp.avg - 1) * 100), line = 'Konkurrenterna: snitt ' + fare(rp.avg) + ', lägst ' + fare(rp.min) + ' · du ' + (dv === 0 ? '±0' : (dv > 0 ? '+' : '−') + Math.abs(dv)) + ' %';
+    if (rp) { const dv = Math.round((r.p[c] / rp.avg - 1) * 100), line = 'Konkurrenterna i snitt ' + fare(rp.avg) + ' · du ' + (dv === 0 ? '±0' : (dv > 0 ? '+' : '−') + Math.abs(dv)) + ' %';
       out.push(el('p', { class: 'rival-price ' + (dv > 10 ? 'neg' : dv < -10 ? 'pos' : 'muted'), text: line })); }
   }
+  if (more.length) out.push(el('div', { class: 'btn-row' }, btn(sh.cls ? 'Dölj övriga klasser' : `Övriga klasser (${more.length})`, 'rcls', { class: 'btn' })));
   out.push(slider({ label: 'Turer per vecka (högst ' + mx + ' med planen)', act: 'rfreq', value: r.freq, min: 1, max: Math.max(1, mx), text: String(r.freq) }));
   out.push(...routeStaff(g, P, r));
   if (lineChief(P, r.id)) out.push(el('h3', { class: 'sub-h', text: 'Pris mot konkurrenterna' }),
@@ -138,6 +142,7 @@ export const SHEETS = {
     el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'rcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))],
 };
 export const ACTS = {
+  rcls: (t, c) => { S.sheet.cls = !S.sheet.cls; c.render(); },
   gomap: (t, c) => c.go('map'),
   seg_rhub: (t, c) => { const v = t.dataset.v; if (v === 'all') S.rhub = 'all'; else { S.rhub = null; S.hub = v; } c.render(); },
   route: (t, c) => { S.sheet = { kind: 'route', id: t.dataset.id }; S.sheet2 = null; c.render(); },

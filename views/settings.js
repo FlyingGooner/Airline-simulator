@@ -1,7 +1,7 @@
 // views/settings.js – fliken Inställningar: spelet (valuta, framspolning, avsluta), allmänt (språk, glas), kortet Data
 // (okrypterad backup-fil enligt undantag U7, import med Ångra, radera all data sist), Alla mina appar och Om.
 import { CURRENCIES } from '../sim.js';
-import { S, el, btn, card, toast } from '../ui.js';
+import { S, el, btn, card, fold, toast } from '../ui.js';
 import { exportText, importText, allSlots, restoreSlots, undoRestore, saveSettings, MAX_CHARS, SLOTS, deleteSlot, validate } from '../store.js';
 
 const sw = (act, on, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', role: 'switch', 'data-on': act, checked: on ? true : null }), el('span', { text: label }));
@@ -10,8 +10,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function render() {
   const g = S.g, st = g.stop;
   return [el('h1', { class: 'title', text: 'Inställningar' }),
-    card('', el('h2', { text: 'Valuta' }), el('div', { class: 'chips' }, Object.keys(CURRENCIES).map((c) => el('button', { type: 'button', class: 'chip' + (c === g.cur ? ' on' : ''), 'data-act': 'setcur', 'data-v': c, text: c }))),
-      el('p', { class: 'muted', text: 'Spelet räknar i fast penningvärde. Valutan ändrar bara hur beloppen visas.' })),
+    fold('cur', card('', el('h2', { text: 'Valuta' }), el('div', { class: 'chips' }, Object.keys(CURRENCIES).map((c) => el('button', { type: 'button', class: 'chip' + (c === g.cur ? ' on' : ''), 'data-act': 'setcur', 'data-v': c, text: c }))),
+      el('p', { class: 'muted', text: 'Spelet räknar i fast penningvärde. Valutan ändrar bara hur beloppen visas.' })), ['', g.cur]),
     card('', el('h2', { text: 'Framspolning stannar vid' }),
       sw('stopev', st.events, 'Viktiga händelser (konkurser, nya bolag)'), sw('stopdel', st.delivery, 'Plan som levereras'),
       sw('stopcash', st.cashLow, 'Negativ kassa'), sw('stoploss', st.loss, 'Linje med förlust i tre månader')),
@@ -27,7 +27,7 @@ export function render() {
     dataCard(),
     card('', el('h2', { text: 'Spelet' }), el('p', { class: 'muted', text: 'Spelet sparas efter varje spelad period och när appen stängs.' }),
       btn('Spara och gå till start', 'quit', { class: 'btn' })),
-    card('apps', el('h2', { text: 'Alla mina appar' }), self.appsRows ? self.appsRows('Airline-simulator') : null),
+    fold('apps', card('apps', el('h2', { text: 'Alla mina appar' }), self.appsRows ? self.appsRows('Airline-simulator') : null)),
     card('', el('h2', { text: 'Om' }), el('p', { class: 'muted', text: 'Airline buddy ' + (self.APP_VERSION || '') + '. Ett eget spel: påhittade bolag och plantyper, egna avrundade siffror. Ingen data lämnar enheten.' })),
   ];
 }

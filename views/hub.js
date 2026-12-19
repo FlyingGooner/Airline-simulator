@@ -41,7 +41,7 @@ export function render() {
     const mapSvg = drawMap(world ? [0, 18, 360, 140] : bounds(ids), [...rivals.slice(0, 60), ...all], dots, hub);
     if (world) mapSvg.classList.add('world');
     out.push(card('map-card', seg('mapzoom', [['near', 'Nära'], ['world', 'Världen']], world ? 'world' : 'near'), mapSvg,
-      el('p', { class: 'legend' }, el('span', { class: 'lg mine', text: 'Dina linjer' }), el('span', { class: 'lg rival', text: 'Konkurrenter' }), el('span', { class: 'lg cand', text: 'Möjliga mål' }))));
+      el('p', { class: 'legend' }, el('span', { class: 'lg mine', text: 'Dina linjer' }), el('span', { class: 'lg rival', text: 'Konkurrenter' }), el('span', { class: 'lg lg-cand', text: 'Möjliga mål' }))));
   }
   if (mine.length) out.push(card('', el('h2', { text: 'Dina linjer härifrån' }), el('ul', { class: 'rows' }, mine.map((r) => {
     const other = r.a === hub ? r.b : r.a, st = r.st;

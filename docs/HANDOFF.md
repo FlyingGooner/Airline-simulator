@@ -127,3 +127,11 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
 - **Dotterbolag:** vd (`al.ceo`, `subCandidates`/`hireSubCeo`, `subSkill` styr AI-skickligheten med startsträcka) och driftsätt `al.sm` Växa/Balans/Ta ut vinst (`SUB_MODES`: utdelning, utbyggnad, nedläggning). Kortet öppnas direkt efter köp som dotterbolag. Vd:n går i pension (nyhet `subceo`).
 - **Balans:** underhåll stiger snabbt efter 25 år (`ageF` + 0,012·(ålder−25)²) och bränslet 0,4 %/år efter 10 år. AI-marginalen 1980–2000 hamnar på 3–8 % (förut 8–13 %). Nya bolag startar mer sällan när branschens marginal är under 3 %, men antalet når ändå ~90 runt 2010 och marginalen ~2 % (rimligt för flygbranschen).
 - **Balansboten** (`tools/balance.mjs`) går i konkurs i alla 12 spel – den bygger ut utan lönsamhetskrav och anställer inga chefer. Se den ogranskade patchen. Lång körning med hubbchef + linjechefer (long4.mjs i scratchpad): vinst 85 mn mot 43 mn utan chefer – cheferna lönar sig när de sköter linjerna.
+
+## 0.2.32 (2026-12-19) – polering och förenkling
+- Tunnare, jämna ramar: `--frame`/`--frame-btn` i `styles.css` i stället för den tjocka, förskjutna konturen (kort, knappar, flikrad, spelrad).
+- Personal → Administration: utan lång förklaring, utan hubbchefslista (finns under Hubbchefer), utan Flottan-kortet, Råd bara när det finns råd. Kostnadsnivåer (`invCosts`) som en rad.
+- Linjen: bara ekonomi syns, övriga klasser under en knapp (`S.sheet.cls`). Kortare rad om konkurrenterna.
+- Planet: Ersättare bara för gamla/slitna/utgångna plan eller när en är beställd.
+- Rapporten: kostnaderna som en summa med Visa kostnaderna (`S.repCost`).
+- Inställningar: Valuta och Alla mina appar hopfällda. Kartans "Möjliga mål" krockade med CSS-klassen `.cand`.

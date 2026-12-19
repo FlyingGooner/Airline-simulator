@@ -3,6 +3,7 @@
 :root {
   --primary: #1f6fc5; --on-primary: #ffffff; --primary-text: #155aa3;
   --pos: #1e7d3a; --neg: #c62828; --warn: #a35a00;
+  --frame: 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent), 0 2px 8px rgba(20, 30, 60, .10); --frame-btn: 0 1px 3px rgba(20, 30, 60, .25); --frame-press: 0 0 1px rgba(20, 30, 60, .3);
   --ink: #23263a; --sky-top: #3a86ff; --sky-mid: #74c0ff; --sky-low: #cdeeff; --sky-hor: #fff1c4; --sun: #ffd23f; --cloud: #ffffff;
   --grd-far: #8cc47a; --grd-near: #5d9e4e; --runway: #5b6068; --mark: #f4f4f4; --bld: #e9edf2; --win: #7fb0dc; --tower: #b9d6f2;
   --land: #e7e2d4; --sea: #cfe3f5; --line-mine: var(--primary); --line-rival: #9aa3ad;
@@ -11,6 +12,7 @@
   :root:not([data-theme="light"]) {
     --primary: #5aa9ff; --on-primary: #00203f; --primary-text: #8cc4ff;
     --pos: #5fd57b; --neg: #ff7b72; --warn: #ffb95c;
+    --frame: 0 0 0 1px rgba(255, 255, 255, .12), 0 2px 10px rgba(0, 0, 0, .35); --frame-btn: 0 1px 3px rgba(0, 0, 0, .4); --frame-press: 0 0 1px rgba(0, 0, 0, .4);
     --ink: #05060f; --sky-top: #060a26; --sky-mid: #18205a; --sky-low: #33306e; --sky-hor: #6a4c86; --sun: #fff6d6; --cloud: #3b4486;
     --grd-far: #1f3324; --grd-near: #142219; --runway: #2a2d33; --mark: #e8d36a; --bld: #3b4252; --win: #ffd97a; --tower: #ffe7a3;
     --land: #2b2f36; --sea: #121a26; --line-rival: #6b7480;
@@ -197,7 +199,7 @@ h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 8px; }
 .map-dot text { fill: var(--on-surface); paint-order: stroke; stroke: var(--surface); stroke-width: .25; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .75rem; color: var(--on-surface-variant); margin: 6px 6px 2px; }
 .lg::before { content: ''; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--line-mine); }
-.lg.rival::before { background: var(--line-rival); } .lg.cand::before { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.lg.rival::before { background: var(--line-rival); } .lg.lg-cand::before { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .season { width: 100%; height: 56px; display: block; } .season .bar { fill: var(--outline-variant); } .season .bar-cur { fill: var(--primary); } .season text { fill: var(--on-surface-variant); }
 .rivals { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .rivals li { display: flex; gap: 10px; align-items: flex-start; } .rivals li.me .row-main b { color: var(--primary-text); }
@@ -296,10 +298,10 @@ html, body { overflow-x: clip; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sunrays { display: none; } :root:not([data-theme="light"]) .glass { fill: var(--win); } :root:not([data-theme="light"]) .shadow { opacity: .3; } }
 :root[data-theme="dark"] .sunrays { display: none; }
 /* Kort, knappar och rubriker med tunn kontur som i ett tecknat spel */
-html:not([data-theme="chalk"]) body .card { border-radius: 16px; box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); margin-bottom: 14px; }
+html:not([data-theme="chalk"]) body .card { border-radius: 16px; box-shadow: var(--frame); margin-bottom: 14px; }
 html:not([data-theme="chalk"]) body .card .card { box-shadow: none; }
-.btn.primary, .card .btn.primary { box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); font-weight: 800; }
-.btn.primary:active { transform: translateY(2px); box-shadow: 0 0 0 1.5px var(--ink), 0 1px 0 1.5px var(--ink); }
+.btn.primary, .card .btn.primary { box-shadow: var(--frame-btn); font-weight: 800; }
+.btn.primary:active { transform: translateY(1px); box-shadow: var(--frame-press); }
 main .title, .start-head .title, .brand, .hub-head b { color: var(--ink); text-shadow: 1.5px 0 0 #fff, -1.5px 0 0 #fff, 0 1.5px 0 #fff, 0 -1.5px 0 #fff, 1px 1px 0 #fff, -1px 1px 0 #fff, 1px -1px 0 #fff, -1px -1px 0 #fff, 0 3px 0 #fff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(main .title, .start-head .title, .brand, .hub-head b) { color: #fff; text-shadow: 1.5px 0 0 #05060f, -1.5px 0 0 #05060f, 0 1.5px 0 #05060f, 0 -1.5px 0 #05060f, 1px 1px 0 #05060f, -1px 1px 0 #05060f, 1px -1px 0 #05060f, -1px -1px 0 #05060f, 0 3px 0 #05060f; }
   html:not([data-theme="chalk"]):not([data-theme="light"]) body .card { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000; } }
@@ -313,10 +315,10 @@ main .title, .start-head .title, .brand, .hub-head b { color: var(--ink); text-s
 :root[data-theme="dark"] :is(#version.version, p.muted.center) { color: #c9c9d8 !important; }
 .far-piano { stroke-width: 1.6; }
 /* Menyraden: nästan ogenomskinlig bas så att texten syns över den färgglada flygplatsen */
-html:not([data-theme="chalk"]) body .tabbar { background: rgba(255, 255, 255, .93) !important; box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink) !important; }
+html:not([data-theme="chalk"]) body .tabbar { background: rgba(255, 255, 255, .93) !important; box-shadow: var(--frame) !important; }
 @media (prefers-color-scheme: dark) { html:not([data-theme="chalk"]):not([data-theme="light"]) body .tabbar { background: rgba(22, 24, 34, .94) !important; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000 !important; } }
 html[data-theme="dark"] body .tabbar { background: rgba(22, 24, 34, .94) !important; }
-body .playbar { background: rgba(255, 255, 255, .93); box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); }
+body .playbar { background: rgba(255, 255, 255, .93); box-shadow: var(--frame); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body .playbar { background: rgba(22, 24, 34, .94); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000; } }
 :root[data-theme="dark"] body .playbar { background: rgba(22, 24, 34, .94); }
 

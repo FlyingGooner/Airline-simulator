@@ -29,12 +29,10 @@ export function staffRow(g, P, p) {
 // Order till den administrativa chefen: koll på hubbcheferna (och flottan), anställa, byta ut och hålla kvar.
 export function admOrders(g, P) {
   const hubs = hubsOf(P), ac = admChief(P);
-  const rows = hubs.map((ap) => { const h = hubChief(P, ap); return h ? staffRow(g, P, h) : el('li', { class: 'row' }, el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[ap].city) }), el('small', { class: 'neg', text: 'Ingen hubbchef' }))); });
   return el('div', { class: 'keep orders' },
     el('h3', { class: 'sub-h', text: ac ? 'Order till den administrativa chefen' : 'Order till administrationen' }),
     el('div', { class: 'btn-row' }, btn('Se över hubbcheferna nu', 'aord', { class: 'btn' })),
     el('h3', { class: 'sub-h', text: 'Hubbcheferna' }),
-    el('ul', { class: 'rows' }, rows),
     seg('admauto', [['on', 'Administrationen sköter dem'], ['off', 'Jag sköter dem']], P.autoHub ? 'on' : 'off'),
     el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }));
 }

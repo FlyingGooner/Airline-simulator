@@ -201,7 +201,8 @@ function planeSheet(sh) {
       el('p', { class: 'muted', text: p.lease.until > g.m ? 'Leasingbolaget säljer till marknadsvärdet plus 8 % så länge avtalet gäller. Efter avtalet bara marknadsvärdet.' : 'Avtalet har gått ut: planet kan köpas till marknadsvärdet.' }),
       el('div', { class: 'btn-row' }, btn('Kontant ' + money(bp), 'buyout', { class: 'btn', 'data-id': p.id, 'data-pay': 'cash' }), btn('Lån 80 %, ' + money(bp * 0.2) + ' nu', 'buyout', { class: 'btn', 'data-id': p.id, 'data-pay': 'loan' })));
   }
-  if (!(p.del > g.m)) out.push(...replBox(g, P, p, sh));
+  // ersättare bara för gamla, slitna eller utgångna plan, eller om en redan är beställd (förenkling 2026-12-19)
+  if (!(p.del > g.m) && ((g.m - p.built) / 12 >= 15 || p.cond < 0.7 || !typeAvail(W.types[p.t], yearOf(g.m)) || P.fleet.some((x) => x.rep === p.id))) out.push(...replBox(g, P, p, sh));
   if (r) out.push(btn('Visa linjen', 'route', { class: 'btn', 'data-id': r.id }));
   else if (!(p.del > g.m)) out.push(el('p', { class: 'muted', text: 'Ett ledigt plan sätter du in på en ny linje under Karta eller på en linje du redan har under Linjer.' }));
   out.push(el('div', { class: 'dlg-actions' }, p.del > g.m ? null : p.lease ? btn(p.lease.until > g.m ? 'Lämna tillbaka (' + money(p.lease.fee * 3) + ')' : 'Lämna tillbaka', 'sellq', { class: 'btn danger' }) : btn('Sälj för ' + money(v * 0.95), 'sellq', { class: 'btn danger' }), btn('Stäng', 'close', { class: 'btn' })));

@@ -1,6 +1,6 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, cutPlan, cutLines, distKm, rating } from '../sim.js';
+import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, cutPlan, cutLines, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
 import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
@@ -65,24 +65,18 @@ export function render() {
   if (sub === 'line') return [...out, ...lineView(g, P)];
   return [...out, ...adminView(g, P)];
 }
-// Administrationen: nivå och kostnad, råd, hur cheferna gör ändringar, flottan.
+// Administrationen: chef, nivå och kostnad, råd, hur cheferna gör ändringar.
 function adminView(g, P) {
-  const admin = INV.find(([k]) => k === 'admin'), live = P.fleet.filter((p) => !(p.del > g.m));
-  const old = live.filter((p) => (g.m - p.built) / 12 >= 22).length, ordered = P.fleet.filter((p) => p.del > g.m).length;
+  const admin = INV.find(([k]) => k === 'admin');
   const ac = admChief(P);
   const out = [card('', el('h2', { text: 'Administrativ chef' }),
-    ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: 'Ingen administrativ chef. Utan chef ger administrationen färre råd och kostar lite mer.' }),
-    ac ? null : el('div', { class: 'est' }, kv('En administrativ chef kostar ungefär', money(marketPay('adm', 3, W.airports[P.home].cc, yearOf(g.m))) + '/mån')),
+    ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: `Ingen administrativ chef: färre råd och lite dyrare drift. En chef kostar ungefär ${money(marketPay('adm', 3, W.airports[P.home].cc, yearOf(g.m)))}/mån.` }),
     ac ? null : el('div', { class: 'btn-row' }, btn('Anställ administrativ chef', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
-    el('p', { class: 'muted', text: 'Den administrativa chefen leder administrationen och är chef över hubbcheferna. En bra chef ser mer (fler och bättre råd) och driver den billigare. Tryck på chefen för att byta ut eller sparka.' }),
     admOrders(g, P)),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
   const adv = adviceList(g);
-  out.push(card('', el('h2', { text: 'Råd' }), adv || el('p', { class: 'muted', text: 'Inga råd just nu. Administrationen och hubbcheferna återkommer när de ser något.' })));
-  out.push(fold('fleetadm', card('', el('h2', { text: 'Flottan' }),
-    el('div', { class: 'est' }, kv('Plan i trafik', String(live.length - sparesOf(g, P))), kv('Plan i reserv', String(sparesOf(g, P))), kv('Beställda', String(ordered)), kv('Äldre än 22 år', String(old), old ? 'neg' : '')),
-    el('p', { class: 'muted', text: 'Plan utan linje står i reserv och flyger när ett annat plan står still. Ungefär ett reservplan per tolv plan i trafik tar bort de flesta inställda turerna.' })), ['I reserv', String(sparesOf(g, P))]));
+  if (adv) out.push(card('', el('h2', { text: 'Råd' }), adv));   // tomt kort visas inte (förenkling 2026-12-19)
   out.push(fold('ask', card('', el('h2', { text: 'Ändringar på linjerna' }),
     seg('askmode', [['do', 'Alla sköter själva'], ['ask', 'Alla frågar först']], P.ask ? 'ask' : 'do'),
     el('p', { class: 'muted', text: 'Frågar först: chefens ändringar av turer och pris blir förslag som du godkänner. Du kan också välja för varje chef på hens kort.' })), ['', P.ask ? 'Alla frågar först' : 'Alla sköter själva']));

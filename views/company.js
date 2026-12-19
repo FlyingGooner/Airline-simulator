@@ -9,10 +9,8 @@ export const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
 export function invCosts(P, k) {
   const lv = P.inv[k] ?? 2, now = invCost(P, k, lv);
   if (now == null || !(P.last.rev > 0)) return el('p', { class: 'muted inv-cost', text: 'Kostnaden visas efter första spelade månaden.' });
-  return el('div', {}, el('div', { class: 'inv-grid' }, LEVEL.map((_, i) => {
-    const c = invCost(P, k, i), d = now > 0 ? Math.round((c / now - 1) * 100) : 0;
-    return el('span', { class: i === lv ? 'on' : '' }, el('b', { text: money(c) }), el('small', { class: i === lv ? '' : d > 0 ? 'neg' : 'pos', text: i === lv ? 'nu' : (d > 0 ? '+' : '−') + Math.abs(d) + ' %' }));
-  })), el('p', { class: 'muted inv-cost', text: 'Kostnad per månad nu: ' + money(now) + '. Under varje nivå: ny kostnad och skillnad mot nu.' }));
+  const up = lv < LEVEL.length - 1 ? invCost(P, k, lv + 1) - now : null, dn = lv > 0 ? now - invCost(P, k, lv - 1) : null;   // en rad i stället för en tabell (förenkling 2026-12-19)
+  return el('p', { class: 'muted inv-cost', text: 'Nu ' + money(now) + '/mån' + (up != null ? ' · ett steg upp ' + money(up, { sign: true }) : '') + (dn != null ? ' · ett steg ned ' + money(-dn, { sign: true }) : '') });
 }
 export const INV = [
   ['service', 'Service', 'Mat, bemötande, komfort. Höjer rykte och lojalitet, kostar per resenär.'],
