@@ -635,7 +635,7 @@ T.test('ersättare: motsvarande plan beställs, tar över linjen direkt, det gam
   const r = S.addRoute(g, P, P.home, other, [old.id], 3, S.suggestPrices(P.home, other, 1995));
   P.cash = 5e9;
   const rt = S.replacementType(g, P, old);
-  T.ok(rt && rt.id === S.successor(g, t, 1995).id, 'motsvarande plan som säljs nu');
+  T.ok(rt && (rt.id === S.successor(g, t, 1995).id || S.fitFor(rt, d) === 'ok'), 'motsvarande plan som säljs nu (som passar sträckan)');
   const nw = S.orderReplacement(g, P, old.id, 'cash');
   T.ok(nw && nw.t === rt.id && !nw.rep && !nw.for, 'köpt och levererat direkt');
   T.ok(nw.r === r.id && P.routes.some((x) => x.id === r.id), 'nya planet på linjen direkt');
@@ -874,6 +874,16 @@ T.test('konkurrera, stanna eller skifta: hubbchefen flyttar plan till en full li
   T.eq(lc.at, nr.id, 'linjechefen följer med');
   g.advice = [{ ...y2, id: 'a1', m: g.m }]; for (const r of P.routes) if (r.st && !r.st.paxC) r.st = null;
   T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.length === 1, 'förslaget sparas');
+});
+T.test('plantyp och sträcka: stora plan har en kortaste sträcka, kortare linjer går inte', () => {
+  const g = game(1995, 5), P = g.al.P;
+  const jumbo = W.typeList.find((t) => t.size === 'jumbo'), wide = W.typeList.find((t) => t.size === 'wide'), jet = W.typeList.find((t) => t.size === 'jet');
+  T.eq(S.fitFor(jumbo, 550), 'no', 'jumbo London–Glasgow'); T.eq(S.fitFor(wide, 350), 'no', 'bredkropp London–Paris');
+  T.eq(S.fitFor(jumbo, 9000), 'ok', 'jumbo långt'); T.eq(S.fitFor(jet, 350), 'ok', 'jetplan London–Paris');
+  const A = W.airports[P.home], B = Object.values(W.airports).find((b) => b.id !== A.id && S.distKm(A, b) > 300 && S.distKm(A, b) < 700 && b.runway >= jumbo.runway);
+  T.ok(B && !S.flyOk(jumbo, A, B, 1995) && S.canFly(jumbo, A, B, 1995), 'når fram men är inte tillåten');
+  const bt = S.bestType(S.distKm(A, B), A, B, 1995, 400);
+  T.ok(bt && S.fitFor(bt, S.distKm(A, B)) === 'ok', 'bästa typen är tillåten även när man vill ha många platser');
 });
 T.test('ersätt markerade plan: en typ som klarar alla linjer, oavsett skick, alla på en gång', () => {
   const g = game(1995, 27), P = g.al.P;

@@ -170,3 +170,11 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Ett plan flyttas bara om källan beräknas ligga under 85 % efteråt och den fulla linjen över 60 %.
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
+
+## 0.2.37 (2026-12-19) – räckviddsklass och kortaste sträcka
+- Varje plantyp har ett märke med bakgrundsfärg: **Kort** (propeller, turboprop, regionaljet), **Medel** (jetplan), **Lång** (bredkropp, jumbo). Det syns i Flotta, Köp nytt plan, Ersätt plan och på planet (`haulTag` i `ui.js`).
+- **Kortaste sträcka** (användaren: ingen varning, det ska inte gå): bredkropp minst 1 500 km, jumbo minst 3 000 km (`MIN_DIST`, `minDist`, `fitFor`).
+  - `flyOk()` (räckvidd + bana + kortaste sträcka) ersätter `canFly()` överallt där plan väljs: öppna linje, lägga till plan, ersättare, Ersätt plan, skiften, hubbchefens nya linjer, `bestType` och dator-bolagen.
+  - Köp nytt plan visar intervallet, t.ex. "1 500–11 000 km".
+  - Gamla sparfiler med stora plan på korta linjer flyger vidare, men planet visar "Får inte flyga kortare än … km".
+- **Lång simulering** (normal, big, frö 3, 1960–2010): dator-bolagens marginal 8–12 % 1985–1995 och 4–5 % 2000, 87 bolag 2010. Ungefär som före ändringen.

@@ -1,5 +1,5 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief } from '../sim.js';
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, flyOk, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 import { routeStaff } from './staff.js';
@@ -73,7 +73,7 @@ function routeSheet(sh) {
   const cls = { E: planes.some((p) => p.cab.E), W: planes.some((p) => p.cab.W), B: planes.some((p) => p.cab.B), F: planes.some((p) => p.cab.F) };
   if (cls.W && !r.p.W) r.p.W = Math.round(r.p.E * classMult('W', d));
   const info = marketInfo(g, r.a, r.b);
-  const idle = P.fleet.filter((p) => !p.r && !(p.del > g.m) && canFly(W.types[p.t], A, B, y));
+  const idle = P.fleet.filter((p) => !p.r && !(p.del > g.m) && flyOk(W.types[p.t], A, B, y));
   const promo = r.promo && r.promo.until > g.m ? r.promo : null;
   const out = [
     el('h2', { class: 'sheet-title', 'data-no-tr': '', text: A.name + ' – ' + B.name }),

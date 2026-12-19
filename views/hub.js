@@ -1,5 +1,5 @@
 // views/hub.js – fliken Karta: basen med karta eller lista, utforska linjer och flygplatsens lager (underlag, konkurrenter, öppna linje).
-import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, canFly, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
+import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, flyOk, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
 import { hubChief } from '../sim.js';
@@ -131,11 +131,11 @@ const hasClass = (al, r, c) => al.fleet.some((p) => p.r === r.id && p.cab[c] > 0
 function openForm(sh, A, B, y) {
   const P = me(), d = distKm(A, B);
   const idle = P.fleet.filter((p) => !p.r && !(p.del > S.g.m));
-  const fit = idle.filter((p) => canFly(W.types[p.t], A, B, y));
+  const fit = idle.filter((p) => flyOk(W.types[p.t], A, B, y));
   const box = el('div', { class: 'open-form' }, el('h3', { class: 'sub-h', text: 'Öppna linje' }),
     el('p', { class: 'muted' }, el('span', { text: 'Från ditt nav ' }), el('b', { 'data-no-tr': '', text: A.name + ' (' + W.cities[A.city].name + ')' }), el('span', { text: '. Linjer kan bara gå från ett nav; byt nav överst på kartan.' })));
   if (!fit.length) {
-    box.append(el('p', { class: 'muted', text: idle.length ? 'Inget av dina lediga plan når hit (räckvidd eller banlängd).' : 'Du har inget ledigt plan. Köp eller flytta ett plan under Flotta.' }), btn('Till Flotta', 'gofleet', { class: 'btn' }));
+    box.append(el('p', { class: 'muted', text: idle.length ? 'Inget av dina lediga plan passar här (räckvidd, banlängd eller kortaste sträcka för stora plan).' : 'Du har inget ledigt plan. Köp eller flytta ett plan under Flotta.' }), btn('Till Flotta', 'gofleet', { class: 'btn' }));
     return box;
   }
   if (!fit.some((p) => p.id === sh.plane)) sh.plane = fit[0].id;

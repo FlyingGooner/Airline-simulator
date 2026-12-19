@@ -1,7 +1,7 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
+import { distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
 import { launchCard } from './report.js';
-import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
+import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName, haulTag, fitNote } from '../ui.js';
 
 const CAB_NAME = { max: 'Tät, bara ekonomi', eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
 const cabText = (cab) => [cab.F ? cab.F + ' F' : null, cab.B ? cab.B + ' B' : null, cab.W ? cab.W + ' PE' : null, cab.E + ' E'].filter(Boolean).join(' · ');
@@ -68,7 +68,7 @@ export function render() {
     const flags = [worn ? worn + (worn === 1 ? ' slitet' : ' slitna') : null, free ? free + (free === 1 ? ' ledigt' : ' lediga') : null, coming ? coming + ' levereras' : null].filter(Boolean).join(' · ');
     out.push(card('', el('button', { type: 'button', class: 'type-head type-toggle', 'data-act': 'ftype', 'data-id': x.tid, 'aria-expanded': isOpen ? 'true' : 'false' },
       planeIcon(t),
-      el('div', { class: 'row-main' }, el('h2', { 'data-no-tr': '', text: typeName(x.tid) }),
+      el('div', { class: 'row-main' }, el('h2', {}, el('span', { 'data-no-tr': '', text: typeName(x.tid) }), haulTag(t)),
         el('p', { class: 'muted', text: x.list.length + ' st · ' + SIZE[t.size] }),
         info ? el('p', { class: worn ? 'neg' : 'muted', text: info }) : null,
         flags ? el('p', { class: 'muted', text: flags }) : null),
@@ -99,8 +99,8 @@ function buySheet(sh) {
   const afford = (t) => newPlanePrice(t) <= P.cash ? ['ok', 'Ryms i kassan'] : !credit ? ['no', 'Kassan räcker inte'] : loanDown(t) <= P.cash ? ['mid', 'Med lån'] : ['mid', 'Bara leasing'];
   if (!sh.t || !types.some((t) => t.id === sh.t)) {
     out.push(el('ul', { class: 'rows' }, types.map((t) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'pickt', 'data-id': t.id },
-      planeIcon(t), el('span', { class: 'row-main' }, el('b', {}, el('span', { 'data-no-tr': '', text: typeName(t.id) }), t.from >= y - 1 ? el('span', { class: 'tag-new', text: 'Nyhet' }) : null),
-        el('small', { text: t.seats + ' platser · ' + int(t.range) + ' km · ' + SIZE[t.size] }),
+      planeIcon(t), el('span', { class: 'row-main' }, el('b', {}, el('span', { 'data-no-tr': '', text: typeName(t.id) }), haulTag(t), t.from >= y - 1 ? el('span', { class: 'tag-new', text: 'Nyhet' }) : null),
+        el('small', { text: t.seats + ' platser · ' + (minDist(t) ? int(minDist(t)) + '–' : '') + int(t.range) + ' km · ' + SIZE[t.size] }),
         el('small', { text: 'bränsle ' + fuelSeat(t, y) + ' per plats och timme · ' + money(newPlanePrice(t)) }),
         replaceable(g, P, t).length ? el('small', { class: 'repl-hint', text: `Kan ersätta ${replaceable(g, P, t).length} äldre plan` }) : null,
         el('span', { class: 'afford ' + afford(t)[0], text: afford(t)[1] })))))),
@@ -116,7 +116,7 @@ function buySheet(sh) {
   const nOpts = repl ? [...new Set([1, 2, 3, 5, cand.length].filter((v) => v <= cand.length))].sort((a, b) => a - b).map((v) => [String(v), v === cand.length && v > 1 ? 'Alla ' + v : String(v)]) : [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']];
   const ageOf = (p) => Math.round((g.m - p.built) / 12), where = (p) => { const r = p.r && P.routes.find((x) => x.id === p.r); return r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : 'ledigt'; };
   const price = newPlanePrice(t, sh.n) * sh.n, down = sh.pay === 'loan' ? price * 0.2 : price, cab = cabinSeats(t, sh.preset, y);
-  out.push(el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h3', { 'data-no-tr': '', text: typeName(t.id) }), el('p', { class: 'muted', text: 'Tillverkas till ' + t.to + ' · bana ' + int(t.runway) + ' m · ' + int(t.speed) + ' km/h' }))),
+  out.push(el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h3', {}, el('span', { 'data-no-tr': '', text: typeName(t.id) }), haulTag(t)), el('p', { class: 'muted', text: 'Tillverkas till ' + t.to + ' · bana ' + int(t.runway) + ' m · ' + int(t.speed) + ' km/h' + (minDist(t) ? ' · linjer från ' + int(minDist(t)) + ' km' : '') }))),
     launchCard(t),
     cand.length ? el('h3', { class: 'sub-h', text: 'Ersätta äldre plan' }) : null,
     cand.length ? seg('brep', [['sell', 'Ersätt och sälj'], ['keep', 'Ersätt, behåll'], ['no', 'Bara köpa']], sh.rep) : null,
@@ -207,7 +207,7 @@ function mrepSheet(sh) {
   out.push(el('h3', { class: 'sub-h', text: `Ersättare för ${n} plan` }),
     el('ul', { class: 'rows' }, types.slice(0, 3).map((x) => el('li', {}, el('button', { type: 'button', class: 'row pick' + (x.id === t.id ? ' on' : ''), 'data-act': 'mtype', 'data-id': x.id, 'aria-pressed': x.id === t.id ? 'true' : 'false' },
       el('span', { class: 'mk', 'aria-hidden': 'true', text: x.id === t.id ? '✓' : '' }), planeIcon(x),
-      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(x.id) }), el('small', { text: x.seats + ' platser · ' + int(x.range) + ' km · ' + money(newPlanePrice(x)) })))))),
+      el('span', { class: 'row-main' }, el('b', {}, el('span', { 'data-no-tr': '', text: typeName(x.id) }), haulTag(x)), el('small', { text: x.seats + ' platser · ' + int(x.range) + ' km · ' + money(newPlanePrice(x)) })))))),
     seg('mrs', [['sell', 'Sälj de gamla'], ['keep', 'Behåll de gamla']], rs),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('mpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], pay),
     pay === 'lease' ? el('div', { class: 'est' }, kv('Hyra', money(leaseFee(t, 1, y) * n) + '/mån'), kv('Avtal', '8 år')) : el('div', { class: 'est' }, kv('Pris', money(price)), pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null),
@@ -236,7 +236,8 @@ function planeSheet(sh) {
   const g = S.g, P = me(), p = P.fleet.find((x) => x.id === sh.id);
   if (!p) return [el('p', { text: 'Planet finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
   const t = W.types[p.t], v = planeValue(p, t, g.m), r = p.r && P.routes.find((x) => x.id === p.r);
-  const out = [el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h2', { class: 'sheet-title', 'data-no-tr': '', text: typeName(p.t) }), el('p', { class: 'muted', text: SIZE[t.size] + ' · ' + int(t.range) + ' km' }))),
+  const out = [el('div', { class: 'type-head' }, planeIcon(t), el('div', {}, el('h2', { class: 'sheet-title' }, el('span', { 'data-no-tr': '', text: typeName(p.t) }), haulTag(t)), el('p', { class: 'muted', text: SIZE[t.size] + ' · ' + int(t.range) + ' km' }),
+      r ? fitNote(t, distKm(W.airports[r.a], W.airports[r.b])) : null)),
     el('div', { class: 'est' }, kv('Ålder', Math.max(0, Math.round((g.m - p.built) / 12)) + ' år'), kv('Skick', pct(p.cond)), p.lease ? kv('Leasat', money(p.lease.fee) + '/mån till ' + monthName(p.lease.until)) : kv('Värde', money(v)), kv('Kabin', cabText(p.cab)),
       kv('Linje', r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : p.del > g.m ? 'levereras om ' + (p.del - g.m) + ' mån' : 'ledigt'))];
   out.push(el('h3', { class: 'sub-h', text: 'Byt kabin' }), seg('pcab', CABINS.map((c) => [c, CAB_NAME[c]]), p.preset),

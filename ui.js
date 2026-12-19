@@ -1,5 +1,5 @@
 // ui.js – delat tillstånd och hjälpfunktioner för app.js och views/*.js. Rendering bara via el()/svg() (Trusted Types).
-import { W, CURRENCIES, yearOf, monthOf } from './sim.js';
+import { W, CURRENCIES, yearOf, monthOf, HAUL, fitFor, minDist } from './sim.js';
 import { loadSettings } from './store.js';
 
 export const S = {
@@ -157,4 +157,12 @@ export function spark(vals, w = 300, h = 56) {
     s.append(svg('rect', { x: (i * bw + bw * 0.15).toFixed(1), y: (v >= 0 ? mid - bh : mid).toFixed(1), width: (bw * 0.7).toFixed(1), height: bh.toFixed(1), class: v >= 0 ? 'bar-pos' : 'bar-neg', rx: 1 }));
   });
   return s;
+}
+
+// Räckviddsklass som märke (användaren 2026-12-19): Kort, Medel eller Lång linje, med egen färg.
+const HAUL_TXT = { short: 'Kort', mid: 'Medel', long: 'Lång' };
+export const haulTag = (t) => el('span', { class: 'haul haul-' + (HAUL[t.size] || 'mid'), text: HAUL_TXT[HAUL[t.size]] || 'Medel' });
+// Kortaste sträcka: syns på planet om en gammal linje är kortare än typen får flyga (äldre sparfiler).
+export function fitNote(t, d) {
+  return fitFor(t, d) === 'ok' ? null : el('small', { class: 'fit-no', text: `Får inte flyga kortare än ${int(minDist(t))} km` });
 }

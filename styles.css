@@ -7,6 +7,7 @@
   --ink: #23263a; --sky-top: #3a86ff; --sky-mid: #74c0ff; --sky-low: #cdeeff; --sky-hor: #fff1c4; --sun: #ffd23f; --cloud: #ffffff;
   --grd-far: #8cc47a; --grd-near: #5d9e4e; --runway: #5b6068; --mark: #f4f4f4; --bld: #e9edf2; --win: #7fb0dc; --tower: #b9d6f2;
   --land: #e7e2d4; --sea: #cfe3f5; --line-mine: var(--primary); --line-rival: #9aa3ad;
+  --h-short: #dff3e6; --h-short-t: #1b6a3c; --h-mid: #e0ecfb; --h-mid-t: #1d5ca4; --h-long: #eee4f8; --h-long-t: #66399c;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -16,6 +17,7 @@
     --ink: #05060f; --sky-top: #060a26; --sky-mid: #18205a; --sky-low: #33306e; --sky-hor: #6a4c86; --sun: #fff6d6; --cloud: #3b4486;
     --grd-far: #1f3324; --grd-near: #142219; --runway: #2a2d33; --mark: #e8d36a; --bld: #3b4252; --win: #ffd97a; --tower: #ffe7a3;
     --land: #2b2f36; --sea: #121a26; --line-rival: #6b7480;
+    --h-short: #1d3b28; --h-short-t: #8fe0ab; --h-mid: #1c2f4d; --h-mid-t: #9cc8ff; --h-long: #33244a; --h-long-t: #d4b6ff;
   }
 }
 * { box-sizing: border-box; }
@@ -379,3 +381,10 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: var(--frame); 
 .fold-c { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 4px; opacity: .6; transition: transform .2s; flex: none; }
 .fold.open .fold-c { transform: rotate(-135deg); margin-bottom: -4px; }
 .fold:not(.open) > :not(.fold-h2):not(.keep) { display: none; }
+/* Räckviddsklass på plantyper (användaren 2026-12-19) */
+.haul { display: inline-block; font-size: .6875rem; font-weight: 600; line-height: 1.5; padding: 0 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+.haul-short { background: var(--h-short); color: var(--h-short-t); }
+.haul-mid { background: var(--h-mid); color: var(--h-mid-t); }
+.haul-long { background: var(--h-long); color: var(--h-long-t); }
+.fit-no { color: var(--neg); }
+:root[data-theme="dark"] { --h-short: #1d3b28; --h-short-t: #8fe0ab; --h-mid: #1c2f4d; --h-mid-t: #9cc8ff; --h-long: #33244a; --h-long-t: #d4b6ff; }

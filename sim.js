@@ -187,6 +187,14 @@ export function planeValue(p, t, m) {
 }
 export const MIN_RUNWAY = 2100;
 export const canFly = (t, a, b, y) => distKm(a, b) <= t.range && a.runway >= t.runway && b.runway >= t.runway;
+// Räckviddsklass och kortaste sträcka (användaren 2026-12-19): en bredkropp eller jumbo får inte flyga korta linjer,
+// t.ex. ingen jumbo London–Glasgow eller bredkropp London–Paris. Ingen varning: kortare än minDist går helt enkelt inte.
+// Cheferna och dator-bolagen följer samma regel (flyOk används i stället för canFly överallt utom för att visa räckvidd).
+export const HAUL = { prop: 'short', turbo: 'short', region: 'short', jet: 'mid', wide: 'long', jumbo: 'long' };
+const MIN_DIST = { wide: 1500, jumbo: 3000 };
+export const minDist = (t) => MIN_DIST[t.size] || 0;
+export const fitFor = (t, d) => (d < minDist(t) ? 'no' : 'ok');
+export const flyOk = (t, a, b, y) => canFly(t, a, b, y) && distKm(a, b) >= minDist(t);
 
 /* ---------- Kostnader ---------- */
 const FEE_DEP = [0, 350, 800, 1500, 2600];
@@ -241,7 +249,7 @@ export function homeAirport(spec, y) {
 export function bestType(d, a, b, y, sizeWanted) {
   let best = null, bestC = Infinity;
   for (const t of W.typeList) {
-    if (!typeAvail(t, y) || !canFly(t, a, b, y)) continue;
+    if (!typeAvail(t, y) || !flyOk(t, a, b, y)) continue;
     const c = (t.burn * fuelPrice(y) + t.price / 1e6 * 9) / t.seats + Math.abs(t.seats - sizeWanted) / 400;
     if (c < bestC) { bestC = c; best = t; }
   }
@@ -1198,7 +1206,7 @@ function aiCompete(g, al, y, PP, skill) {
     .sort((x, z) => z.st.pax - x.st.pax)[0];
   if (!best) return;
   const from = hs.has(best.a) ? best.a : best.b, other = from === best.a ? best.b : best.a, A = W.airports[from], B = W.airports[other], d = distKm(A, B);
-  const idle = al.fleet.find((p) => !p.r && !(p.del > g.m) && canFly(W.types[p.t], A, B, y));
+  const idle = al.fleet.find((p) => !p.r && !(p.del > g.m) && flyOk(W.types[p.t], A, B, y));
   let p = idle;
   if (!p) {
     const t = bestType(d, A, B, y, 150);
@@ -1360,7 +1368,7 @@ function expand(g, al, y, idle) {
   for (const c of cands) {
     if (c.gap < 120) break;
     const A = W.airports[from], B = W.airports[c.ap], d = distKm(A, B);
-    let p = idle.find((x) => canFly(W.types[x.t], A, B, y));
+    let p = idle.find((x) => flyOk(W.types[x.t], A, B, y));
     if (!p) {
       const t = bestType(d, A, B, y, Math.min(300, c.gap / 30));
       if (!t || al.cash < t.price * 0.3 + reserveOf(al) * 0.5) continue;
@@ -1864,7 +1872,7 @@ export function routeIdeas(g, me, h) {
       if (!best || v > best.v) best = { n, f, e, v, cap };
     }
     // lediga plan som klarar sträckan: flyger direkt, ingen hyra eller kostnad
-    const own = {}; for (const p of idle) if (canFly(W.types[p.t], A, B, y)) (own[p.t] = own[p.t] || []).push(p.id);
+    const own = {}; for (const p of idle) if (flyOk(W.types[p.t], A, B, y)) (own[p.t] = own[p.t] || []).push(p.id);
     for (const [tid, ids] of Object.entries(own)) {
       const per2 = maxTrips(d, W.types[tid], y);
       for (let n = 1; n <= Math.min(2, ids.length); n++) for (let f = 1; f <= per2 * n; f++) {
@@ -1891,7 +1899,7 @@ export function launchIdea(g, me, h, x, pay, hire = true) {
   let res;
   if (x.use) {   // lediga plan: måste fortfarande vara lediga
     res = x.use.map((id) => me.fleet.find((p) => p.id === id));
-    if (res.some((p) => !p || p.r || p.del > g.m || p.lent > g.m || me.fleet.some((z) => z.rep === p.id) || !canFly(W.types[p.t], A, B, yearOf(g.m)))) return 'busy';
+    if (res.some((p) => !p || p.r || p.del > g.m || p.lent > g.m || me.fleet.some((z) => z.rep === p.id) || !flyOk(W.types[p.t], A, B, yearOf(g.m)))) return 'busy';
   } else {
     res = buyNew(g, me, t, x.n, 'std', pay);
     if (!Array.isArray(res)) return res;
@@ -2089,7 +2097,7 @@ export function shiftIdea(g, me, h) {
     const pk = peak(s), types = new Set(me.fleet.filter((x) => x.r === s.id).map((x) => x.t));
     const from = pk ? [...weak, ...rs.filter((r) => r !== s && r.planes.length >= 2 && r.st.load < 0.8 && !weak.includes(r)).sort((a, b) => a.st.load - b.st.load)] : weak;
     for (const w of from) {
-      const ok = me.fleet.filter((x) => x.r === w.id && !(x.del > g.m) && !(x.lent > g.m) && canFly(W.types[x.t], W.airports[s.a], W.airports[s.b], y));
+      const ok = me.fleet.filter((x) => x.r === w.id && !(x.del > g.m) && !(x.lent > g.m) && flyOk(W.types[x.t], W.airports[s.a], W.airports[s.b], y));
       const p = ok.find((x) => types.has(x.t)) || ok[0];
       if (!p) continue;
       // ingen pendling (snabbtest 2026-12-19): källan ska ha plats kvar efteråt och den fulla linjen inte bli halvtom
@@ -2107,7 +2115,7 @@ export function shiftIdea(g, me, h) {
   let best = null;
   for (const c of routeCandidates(g, me, h.at, 8)) {
     const B = W.airports[c.ap];
-    if (!planes.every((p) => canFly(W.types[p.t], A, B, y)) || me.routes.some((r) => (r.a === h.at && r.b === c.ap) || (r.b === h.at && r.a === c.ap))) continue;
+    if (!planes.every((p) => flyOk(W.types[p.t], A, B, y)) || me.routes.some((r) => (r.a === h.at && r.b === c.ap) || (r.b === h.at && r.a === c.ap))) continue;
     const prices = suggestPrices(h.at, c.ap, y), per = maxTrips(distKm(A, B), t, y) * planes.length;
     for (let f = 1; f <= Math.min(per, 40); f++) { const e = routeEstimate(g, me, h.at, c.ap, t.id, planes[0].preset || 'std', f, prices); if (!best || e.profit > best.pr) best = { b: c.ap, f, pr: e.profit }; }
   }
@@ -2123,7 +2131,7 @@ export function doShift(g, me, a, how) {
   if (how !== 'shift') return null;
   if (a.to) {
     const s = me.routes.find((x) => x.id === a.to), p = me.fleet.find((x) => x.id === a.pl && x.r === r.id);
-    if (!s || !p || !canFly(W.types[p.t], W.airports[s.a], W.airports[s.b], y)) return null;
+    if (!s || !p || !flyOk(W.types[p.t], W.airports[s.a], W.airports[s.b], y)) return null;
     detachPlane(g, me, p); allocPlane(g, me, p, s);
     if (me.routes.includes(r)) { r.freq = Math.max(1, Math.min(r.freq, bestFreq(g, me, r))); r.nm = g.m + 6; }   // källan ber inte om planet tillbaka på ett halvår
     return true;
@@ -2142,7 +2150,7 @@ export function commonTypes(g, me, ids) {
   const y = yearOf(g.m), ps = ids.map((id) => me.fleet.find((p) => p.id === id)).filter(Boolean);
   if (!ps.length) return [];
   const rs = ps.map((p) => me.routes.find((r) => r.id === p.r)).filter(Boolean), seats = ps.reduce((s, p) => s + W.types[p.t].seats, 0) / ps.length;
-  return W.typeList.filter((t) => typeAvail(t, y) && rs.every((r) => canFly(t, W.airports[r.a], W.airports[r.b], y)))
+  return W.typeList.filter((t) => typeAvail(t, y) && rs.every((r) => flyOk(t, W.airports[r.a], W.airports[r.b], y)))
     .sort((a, b) => Math.abs(a.seats - seats) - Math.abs(b.seats - seats) || b.from - a.from);
 }
 // Plan som kan markeras för ersättning: på en linje, levererade, inte utlånade, ingen ersättare på väg.
@@ -2160,15 +2168,15 @@ export function replaceMany(g, me, ids, t, pay, sell) {
 export function replacementType(g, me, p) {
   const y = yearOf(g.m), r = p.r && me.routes.find((x) => x.id === p.r), o = W.types[p.t];
   const A = W.airports[r ? r.a : me.home], B = W.airports[r ? r.b : me.home], best = successor(g, o, y);
-  if (best && (!r || canFly(best, A, B, y))) return best;
-  return W.typeList.filter((t) => typeAvail(t, y) && (!r || canFly(t, A, B, y))).sort((x, z) => Math.abs(x.seats - o.seats) - Math.abs(z.seats - o.seats) || z.from - x.from)[0] || null;
+  if (best && (!r || flyOk(best, A, B, y))) return best;
+  return W.typeList.filter((t) => typeAvail(t, y) && (!r || flyOk(t, A, B, y))).sort((x, z) => Math.abs(x.seats - o.seats) - Math.abs(z.seats - o.seats) || z.from - x.from)[0] || null;
 }
 // Levererade ersättare: in på linjen, det gamla planet blir ledigt. ev får en händelse per byte.
 function fleetDeliver(g, me, y, ev) {
   for (const p of me.fleet.filter((x) => (x.for || x.rep) && !(x.del > g.m)).slice()) {
     const old = p.rep && me.fleet.find((z) => z.id === p.rep), r = (old && old.r && me.routes.find((z) => z.id === old.r)) || me.routes.find((z) => z.id === p.for), sell = p.rs;
     delete p.for; delete p.rep; delete p.rs;
-    const fits = r && !p.r && canFly(W.types[p.t], W.airports[r.a], W.airports[r.b], y);
+    const fits = r && !p.r && flyOk(W.types[p.t], W.airports[r.a], W.airports[r.b], y);
     if (fits) { attachPlane(g, me, p, r); if (!old) r.freq = Math.min(routeMaxFreq(g, me, r), r.freq + Math.max(1, Math.round(maxTrips(distKm(W.airports[r.a], W.airports[r.b]), W.types[p.t], y) * 0.8))); }
     if (old && fits && old.r === r.id) detachPlane(g, me, old);
     if (!old) { if (fits) ev.push({ kind: 'added', t: p.t, a: r.a, b: r.b, m: g.m }); continue; }
@@ -2184,7 +2192,7 @@ export function swapPlan(g, me) {
   for (const p of free) {
     const t = W.types[p.t];
     const old = me.fleet.filter((o) => o.r && !(o.del > g.m) && !(o.lent > g.m) && !used.has(o.id) && !repl.has(o.id) && o.built < p.built && W.types[o.t].size === t.size)
-      .map((o) => ({ o, r: me.routes.find((r) => r.id === o.r) })).filter((x) => x.r && canFly(t, W.airports[x.r.a], W.airports[x.r.b], y))
+      .map((o) => ({ o, r: me.routes.find((r) => r.id === o.r) })).filter((x) => x.r && flyOk(t, W.airports[x.r.a], W.airports[x.r.b], y))
       .sort((a, b) => a.o.built - b.o.built || a.o.cond - b.o.cond)[0];
     if (!old) continue;
     used.add(old.o.id);
@@ -2205,7 +2213,7 @@ export function doSwaps(g, me) {
 }
 // Kan planet sättas in på linjen? Ledigt, levererat, inte utlånat och klarar sträckan.
 export function allocOk(g, me, p, r) {
-  return !!(p && r && !p.r && !(p.del > g.m) && !(p.lent > g.m) && !me.fleet.some((x) => x.rep === p.id) && canFly(W.types[p.t], W.airports[r.a], W.airports[r.b], yearOf(g.m)));
+  return !!(p && r && !p.r && !(p.del > g.m) && !(p.lent > g.m) && !me.fleet.some((x) => x.rep === p.id) && flyOk(W.types[p.t], W.airports[r.a], W.airports[r.b], yearOf(g.m)));
 }
 // Sätt in ett ledigt plan på linjen och lägg till de turer det hinner.
 export function allocPlane(g, me, p, r) {
