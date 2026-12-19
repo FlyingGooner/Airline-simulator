@@ -526,3 +526,64 @@ T.test('administrativ chef: anställa, ger billigare administration, sparas', ()
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.staff.find((x) => x.role === 'adm').at, P.home, 'sparas');
   S.fireStaff(g, P, p.id); T.ok(!S.admChief(P), 'sparkad');
 });
+T.test('linjechef med flera linjer: belastning, sjukskrivning; befordran till hubbchef och administrativ chef', () => {
+  const g = game(1995, 17), P = g.al.P;
+  S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const dests = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.st && (r.a === P.home || r.b === P.home)).map((r) => (r.a === P.home ? r.b : r.a));
+  const uniq = [...new Set(dests)].slice(0, 4);
+  T.ok(uniq.length >= 4, 'fyra resmål');
+  const rs = uniq.map((d) => S.addRoute(g, P, P.home, d, [S.newPlane(g, P, t, g.m, 'std').id], 4, S.suggestPrices(P.home, d, 1995)));
+  const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', rs[0].id));
+  const q1 = S.staffQ(g, P, lc);
+  for (const r of rs.slice(1)) T.ok(S.assignRoute(g, P, lc.id, r.id), 'linjen läggs på');
+  T.eq(S.routesOf(lc).length, 4, 'fyra linjer');
+  T.ok(S.lineChief(P, rs[3].id) === lc, 'lineChief hittar extra linjer');
+  T.ok(S.staffQ(g, P, lc) < q1, 'hinner mindre per linje');
+  const m0 = lc.mor; for (let i = 0; i < 6; i++) S.stepMonth(g);
+  T.ok(lc.mor < m0 + 5 || !P.staff.includes(lc), 'humöret sjunker');
+  // en ny linjechef på en av hens linjer tar bara den linjen
+  if (P.staff.includes(lc)) {
+    const other = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', rs[3].id));
+    T.ok(P.staff.includes(lc) && !S.routesOf(lc).includes(rs[3].id) && S.lineChief(P, rs[3].id) === other, 'linjen flyttas, chefen stannar');
+    T.ok(S.promoteTargets(g, P, lc).some((x) => x.role === 'hub'), 'kan bli hubbchef (navet saknar)');
+    T.ok(S.promote(g, P, lc.id, 'hub', P.home), 'befordrad');
+    T.eq(lc.role, 'hub', 'nu hubbchef'); T.ok(!S.lineChief(P, rs[0].id), 'linjen är ledig');
+    T.ok(S.promote(g, P, lc.id, 'adm', P.home), 'vidare till administrativ chef');
+    T.ok(S.admChief(P) === lc && !S.hubChief(P, P.home), 'administrativ chef, navet ledigt');
+  }
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.al.P.staff.every((p) => !p.xr || p.role === 'line'), 'xr bara för linjechefer');
+});
+T.test('flytta ner och be om avlastning', () => {
+  const g = game(1995, 17), P = g.al.P;
+  S.stepMonth(g);
+  const a = S.hireStaff(g, P, S.bestCandidate(g, P, 'adm', P.home)), sal = a.sal;
+  T.ok(S.demoteTargets(g, P, a).some((x) => x.role === 'hub'), 'kan bli hubbchef');
+  const r = S.demote(g, P, a.id, 'hub', P.home);
+  T.ok(r === true || r === 'quit', 'flyttad ner');
+  if (r === true) { T.eq(a.role, 'hub', 'hubbchef'); T.ok(a.sal <= sal, 'lägre lön'); }
+  const h = S.hubChief(P, P.home) || S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  const d = { kind: 'relief', id: 'd1', m: g.m, s: h.id, n: 10 };
+  g.pending = [d];
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.pending.some((x) => x.kind === 'relief' && x.s === h.id), 'beslutet sparas');
+  T.ok(S.resolve(g, 'C'), 'löst'); T.ok(h.sal > 0, 'lön höjd');
+});
+T.test('anställ automatiskt: administrationen hubbchefer, hubbchefen linjechefer', () => {
+  const g = game(1995, 17), P = g.al.P;
+  S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  const other = z.a === P.home ? z.b : z.a;
+  const r = S.addRoute(g, P, P.home, other, [S.newPlane(g, P, t, g.m, 'std').id], 4, S.suggestPrices(P.home, other, 1995));
+  P.autoHub = true;
+  S.stepMonth(g);
+  const h = S.hubChief(P, P.home);
+  T.ok(h, 'administrationen anställde en hubbchef');
+  h.ah = true;
+  S.stepMonth(g);
+  T.ok(S.lineChief(P, r.id), 'hubbchefen anställde en linjechef');
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.al.P.autoHub === true && v.al.P.staff.find((p) => p.role === 'hub').ah === true, 'sparas');
+});

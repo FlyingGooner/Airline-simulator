@@ -76,7 +76,10 @@ function adminView(g, P) {
     ac ? null : el('div', { class: 'btn-row' }, btn('Anställ administrativ chef', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
     el('p', { class: 'muted', text: 'Den administrativa chefen leder administrationen. En bra chef ser mer (fler och bättre råd) och driver den billigare. Tryck på chefen för att berömma, varna, byta ut eller sparka.' })),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
-    seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
+    seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'),
+    el('h3', { class: 'sub-h', text: 'Anställ hubbchefer automatiskt' }),
+    seg('admauto', [['on', 'Alltid'], ['off', 'Bara när jag ber om det']], P.autoHub ? 'on' : 'off'),
+    el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer en hubbchef i månaden till nav som saknar. Den administrativa chefen väljer, och en svag chef väljer ibland fel.' : 'Administrationen föreslår men anställer bara när du ber om det.' }))];
   const adv = adviceList(g);
   out.push(card('', el('h2', { text: 'Råd' }), adv || el('p', { class: 'muted', text: 'Inga råd just nu. Administrationen och hubbcheferna återkommer när de ser något.' })));
   out.push(fold('fleetadm', card('', el('h2', { text: 'Flottan' }),
@@ -129,7 +132,7 @@ function hireOrderSheet(sh) {
 }
 export const SHEETS = { hordhire: hireOrderSheet };
 export const ACTS = {
-  hord: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, t.dataset.w); c.persist(); c.render(); c.toast(n ? n + ' nya råd från hubbchefen' : 'Inget nytt att föreslå just nu'); },
+  hord: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, t.dataset.w); c.persist(); c.render(); c.toast(t.dataset.w === 'spread' ? 'Linjer fördelade: ' + n : n ? n + ' nya råd från hubbchefen' : 'Inget nytt att föreslå just nu'); },
   hordhire: (t, c) => { const o = { kind: 'hordhire', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   hordok: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, 'hire'); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast('Linjechefer anställda: ' + n); },
   seg_psub: (t, c) => { S.psub = t.dataset.v; c.render(); window.scrollTo(0, 0); },

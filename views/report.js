@@ -86,6 +86,9 @@ function eventText(e) {
   if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
   if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
+  if (e.kind === 'admhire') return 'Administrationen anställde ' + e.n + ' som hubbchef i ' + cityName(W.airports[e.ap].city);
+  if (e.kind === 'hubhire') return 'Hubbchefen ' + e.h + ' anställde ' + e.n + ' som linjechef för ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city);
+  if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
   if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
   if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';

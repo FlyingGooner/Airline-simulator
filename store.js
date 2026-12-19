@@ -116,12 +116,16 @@ function vAirline(a) {
     if (p.pr != null) x.pr = int(p.pr, 0, 30000);
     x.cf = num(p.cf, 0, 100, 50);
     if (p.ask === true) x.ask = true;
+    if (p.ah === true && role === 'hub') x.ah = true;
     if (p.lead === true && role === 'hub') x.lead = true;
     if (role === 'hub' && ['bal', 'agg', 'prof'].includes(p.hs)) x.hs = p.hs;
+    if (role === 'line' && Array.isArray(p.xr)) { const xr = [...new Set(p.xr.filter((v) => id(v) && v !== at))].slice(0, 5); if (xr.length) x.xr = xr; }
+    if (p.sick != null) x.sick = int(p.sick, 0, 30000);
     if (p.w) x.w = int(p.w, 0, 9);
     return x;
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
+  if (a.autoHub === true) o.autoHub = true;
   if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
   if (isObj(a.last)) { o.last = {}; for (const [k, v] of Object.entries(a.last).slice(0, 30)) if (/^[a-z]{1,12}$/.test(k)) o.last[k] = num(v, -BIG, BIG, 0); }
@@ -171,7 +175,7 @@ export function validate(g) {
     return o;
   }).filter((o) => o.a && (o.freq != null || o.f != null || o.cab));
   if (isObj(g.ms)) { out.ms = {}; for (const k of ['jet', 'long', 'routes10', 'pax1m', 'home', 'region', 'world']) if (g.ms[k] != null) out.ms[k] = int(g.ms[k], 0, 30000); }
-  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share', 'bidme', 'salary', 'poach', 'complaint', 'chiefq'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
+  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share', 'bidme', 'salary', 'poach', 'complaint', 'chiefq', 'relief'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
   out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 10).map((d) => {
     const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };
     if (CAUSES.includes(d.cause)) x.cause = d.cause;
@@ -190,7 +194,7 @@ export function validate(g) {
     if (d.kind === 'chiefq') { x.qa = act(d.qa); x.qc = act(d.qc); if (['full', 'low', 'dear', 'cheap'].includes(d.why)) x.why = d.why; }
     if (Array.isArray(d.list)) x.list = d.list.filter((v) => Array.isArray(v) && id(v[0])).slice(0, 40).map((v) => [v[0], num(v[1], 0, 1e8, 0)]);
     return x;
-  }).filter((d) => (d.kind !== 'salary' || (d.list && d.list.length)) && (d.kind !== 'poach' || (d.s && d.al && al[d.al] && d.amt)) && (d.kind !== 'complaint' || (d.s && d.r)) && (d.kind !== 'chiefq' || (d.s && d.r && d.qa && d.qc)) && (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b)) && (!['strand', 'lend', 'recruit', 'share', 'bidme'].includes(d.kind) || (d.al && al[d.al] && (d.kind !== 'lend' || d.p) && (d.kind !== 'share' || d.ap) && (d.kind !== 'strand' || d.r)))).slice(0, 3);
+  }).filter((d) => (d.kind !== 'relief' || d.s) && (d.kind !== 'salary' || (d.list && d.list.length)) && (d.kind !== 'poach' || (d.s && d.al && al[d.al] && d.amt)) && (d.kind !== 'complaint' || (d.s && d.r)) && (d.kind !== 'chiefq' || (d.s && d.r && d.qa && d.qc)) && (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b)) && (!['strand', 'lend', 'recruit', 'share', 'bidme'].includes(d.kind) || (d.al && al[d.al] && (d.kind !== 'lend' || d.p) && (d.kind !== 'share' || d.ap) && (d.kind !== 'strand' || d.r)))).slice(0, 3);
   out.log = (Array.isArray(g.log) ? g.log : []).filter((l) => isObj(l) && KINDS.includes(l.kind)).slice(-40).map((l) => ({ m: int(l.m, 0, 30000), kind: l.kind, cause: CAUSES.includes(l.cause) ? l.cause : undefined, k: ['A', 'B', 'C'].includes(l.k) ? l.k : 'B', auto: !!l.auto, cost: num(l.cost, 0, BIG, 0) }));
   // Begagnatutbudet: bara plantyper som finns, och inga datum efter spelets månad (säkerhetsgranskning 2026-12-19).
   out.usedPool = (Array.isArray(g.usedPool) ? g.usedPool : []).filter((u) => isObj(u) && typeId(u.t)).slice(-200)

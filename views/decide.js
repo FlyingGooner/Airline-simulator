@@ -8,7 +8,7 @@ const TITLE = {
   cancel: { tech: 'Inställt flyg: tekniskt fel', staff: 'Inställt flyg: personalen räcker inte', weather: 'Inställt flyg: storm och snö' },
   delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka',
   strand: 'De ber om hjälp med strandade resenärer', lend: 'De vill låna ett plan', recruit: 'Ett bolag i kris', share: 'De vill hyra plats på ert nav', bidme: 'Bud på ert bolag',
-  salary: 'Lönerevision', poach: 'En konkurrent vill anställa er chef', complaint: 'Klagomål på en linjechef', chiefq: 'Er chef ber om ett beslut',
+  salary: 'Lönerevision', poach: 'En konkurrent vill anställa er chef', complaint: 'Klagomål på en linjechef', chiefq: 'Er chef ber om ett beslut', relief: 'En chef ber om avlastning eller högre lön',
 };
 const ACC_TITLE = { minor: 'Olycka: planet skadat', hull: 'Allvarlig olycka: planet förstört', fatal: 'Katastrof: dödsolycka' };
 const LABEL = {
@@ -27,6 +27,7 @@ const LABEL = {
   poach: ['Matcha deras bud', 'Låt hen gå', 'Möt hen halvvägs'],
   complaint: ['Stå bakom chefen', 'Varna chefen', 'Utred vad som hänt'],
   chiefq: ['', 'Låt det vara som det är', ''],
+  relief: ['Ge avlastning', 'Neka', 'Höj lönen 15 %'],
 };
 const NOTE = {
   strike: ['Lönerna höjs 10 % i två år. Strejken slutar direkt.', 'Kostar nu, ryktet påverkas inte.', 'Strejken pågår i två månader med färre turer.'],
@@ -38,6 +39,7 @@ const NOTE = {
   bidme: ['Spelet slutar och budet blir er poäng.', 'Ni spelar vidare.', 'Ungefär varannan gång går de med på det, annars drar de sig ur.'],
   salary: ['Alla blir nöjdare.', 'Lite missnöje. Yngre som är missnöjda kan sluta.', 'Missnöje. De som ville ha mycket kan sluta.'],
   poach: ['Lönen höjs till deras bud.', 'Hen börjar hos dem. Platsen står tom tills du anställer.', 'Ungefär varannan gång stannar hen.'],
+  relief: ['Humöret stiger. Linjerna blir lediga, eller hen flyttas ner till ett lättare jobb.', 'Humöret sjunker. Den som redan är missnöjd kan säga upp sig.', 'Hen stannar på samma jobb med högre lön, men belastningen är kvar.'],
   complaint: ['Chefen blir nöjdare, personalen mindre. Ryktet sjunker lite.', 'Humöret sjunker, men chefen skärper sig.', 'Kostar två månadslöner. Ungefär varannan gång är det chefens fel och hen får en varning.'],
   chiefq: ['Att gå på chefens förslag bygger självförtroende. Nya chefer har inte alltid rätt.', 'Chefen får lite mindre självförtroende.', ''],
 };
@@ -72,6 +74,8 @@ function body(d) {
   }
   if (d.kind === 'poach' && sp) out.push(who(sp), el('div', { class: 'est' }, kv('Lön nu', money(sp.sal)), kv('Deras bud', money(d.amt)), kv('Marknadslön', money(marketPay(sp.role, sp.sk, sp.cc, y)))),
     el('p', { class: 'muted', text: 'Bra chefer med låg lön lockas oftare.' }));
+  if (d.kind === 'relief' && sp) out.push(who(sp), el('div', { class: 'est' }, kv('Humör', pct(sp.mor / 100), sp.mor < 35 ? 'neg' : ''), kv('Lön per månad', money(sp.sal)), sp.role !== 'adm' ? kv(sp.role === 'line' ? 'Linjer' : 'Linjer utan linjechef', String(d.n || 0)) : null),
+    el('p', { class: 'muted', text: sp.role === 'line' ? 'Hen har för många linjer och hinner inte med. Avlastning: hen behåller två linjer, de andra blir lediga.' : sp.role === 'hub' ? 'Navet har för många linjer utan linjechef och hubbchefen orkar inte. Avlastning: hen blir linjechef och navet står utan hubbchef tills du anställer.' : 'Den administrativa chefen är sliten och vill ha ett annat jobb. Avlastning: hen blir hubbchef på ett ledigt nav.' }));
   if (d.kind === 'complaint' && sp) out.push(who(sp), el('p', { class: 'muted', text: 'Personalen på linjen har gått till hubbchefen, som tar det vidare till dig: chefen sägs inte bry sig längre och skyller på andra.' }));
   if (d.kind === 'chiefq' && sp) {
     const r = me().routes.find((x) => x.id === d.r);
@@ -119,6 +123,7 @@ export const ACTS = {
     S.sheet2 = S.g.pending.length && !S.g.over ? { kind: 'decide' } : null; c.persist(); c.render();
     if (d && d.kind === 'salary' && d.res) c.toast(d.res === 1 ? 'En chef sa upp sig' : d.res + ' chefer sa upp sig');
     if (d && d.kind === 'poach') c.toast(d.res === 'stay' ? 'Chefen stannar' : 'Chefen går till konkurrenten');
+    if (d && d.kind === 'relief' && d.res) c.toast(d.res === 'quit' ? 'Chefen sa upp sig' : 'Chefen har flyttats ner');
     if (d && d.kind === 'complaint' && d.res) c.toast(d.res === 'fault' ? 'Utredningen: chefens fel, hen får en varning' : 'Utredningen: inget fel hos chefen');
     if (d && d.kind === 'bidme') c.toast(d.res === 'sold' ? 'Bolaget är sålt' : d.res === 'withdrew' ? 'De drar tillbaka budet' : 'Ni tackade nej');
   },
