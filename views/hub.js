@@ -156,7 +156,21 @@ function openForm(sh, A, B, y) {
 // Pris med nivå: "1 234 kr · medel (100 %)"
 export const priceText = (p, ref) => fare(p) + ' · ' + priceZone(p / ref) + ' (' + Math.round(p / ref * 100) + ' %)';
 
-export const SHEETS = { airport: airportSheet, hubq: hubConfirm };
+// Bygga nytt nav: flygplatser där du får bygga, störst ledigt underlag först (efterfrågan som ingen flyger i dag).
+function hubPick() {
+  const g = S.g, P = me(), y = yearOf(g.m), have = new Set(hubsOf(P));
+  const list = W.apList.filter((a) => a.size >= 2 && apOpen(a, y) && !have.has(a.id) && !hubBlock(g, P, a.id))
+    .map((a) => ({ a, gap: routeCandidates(g, P, a.id, 8).reduce((s2, c) => s2 + Math.max(0, c.gap), 0), c: hubCost(a.id, y) }))
+    .sort((x, z) => z.gap - x.gap).slice(0, 12);
+  return [el('h2', { class: 'sheet-title', text: 'Bygg nytt nav' }),
+    el('p', { class: 'muted', text: 'Från ett nav kan du öppna linjer, och resenärer kan byta mellan dina linjer där. Före avregleringen bara i hemlandet, efter i hela världsdelen.' }),
+    list.length ? el('ul', { class: 'rows' }, list.map(({ a, gap, c }) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'hubq', 'data-id': a.id },
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', { text: money(c.one) + ' + ' + money(c.month) + '/mån · ledigt underlag ' + int(gap) + ' resenärer/mån' })))))) 
+      : el('p', { text: 'Det finns ingen flygplats där du kan bygga ett nav just nu.' }),
+    el('p', { class: 'muted', text: 'Ledigt underlag: resenärer per månad på de bästa nya linjerna därifrån som ingen flyger i dag.' }),
+    el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
+}
+export const SHEETS = { airport: airportSheet, hubq: hubConfirm, hubpick: hubPick };
 export const ACTS = {
   seg_mapmode: (t, c) => { S.set.view = t.dataset.v; c.render(); },
   seg_mapzoom: (t, c) => { S.set.zoom = t.dataset.v; c.render(); },
@@ -165,6 +179,7 @@ export const ACTS = {
   gofleet: (t, c) => { S.sheet = null; c.go('fleet'); },
   sethub: (t, c) => { S.hub = t.dataset.id; S.sheet = null; S.sheet2 = null; if (S.view !== 'map') c.go('map'); else c.render(); },
   hubq: (t, c) => { S.sheet2 = { kind: 'hubq', id: t.dataset.id }; c.render(); },
+  hubpick: (t, c) => { S.sheet = { kind: 'hubpick' }; S.sheet2 = null; c.render(); },
   hubok: (t, c) => {
     const why = openHub(S.g, me(), t.dataset.id);
     if (why) { S.sheet2 = null; c.render(); c.toast(why === 'cash' ? 'Kassan räcker inte' : 'Det gick inte'); return; }

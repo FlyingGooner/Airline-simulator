@@ -5,7 +5,7 @@ import { newsText } from './company.js';
 import { saveSettings } from '../store.js';
 import { fleetValue, predecessor, fuelPerSeat } from '../sim.js';
 
-const FF = [[1, '1 mån'], [3, '3 mån'], [6, '6 mån'], [12, '1 år'], [24, '2 år'], [60, '5 år']];
+const FF = [[1, '1 mån'], [2, '2 mån'], [3, '3 mån']];   // högst ett kvartal i taget (användaren 2026-12-19)
 // Knappraden ovanför menyn: datum, kassa, hur långt och Spela.
 export function playbar() {
   const g = S.g, P = me();

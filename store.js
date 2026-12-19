@@ -39,6 +39,8 @@ function vPlane(p) {
   if (p.idle) o.idle = int(p.idle, 0, 999);
   if (isObj(p.lease)) o.lease = { fee: num(p.lease.fee, 0, 1e8, 0), until: int(p.lease.until, 0, 30000) };
   if (p.name) o.name = str(p.name, 30);
+  if (p.lent) o.lent = int(p.lent, 0, 30000);
+  if (p.fix) o.fix = int(p.fix, 0, 30000);
   return o;
 }
 function vRoute(r) {
@@ -92,6 +94,10 @@ function vAirline(a) {
   if (a.bidAt) o.bidAt = int(a.bidAt, 0, 30000);
   if (a.bidBan) o.bidBan = int(a.bidBan, 0, 30000);
   if (a.idleM) o.idleM = int(a.idleM, 0, 999);
+  // Relationer (0.3): relation per bolag, övriga intäkter, värvad personal
+  if (isObj(a.rel)) o.rel = vMap(a.rel, (v) => num(v, -100, 100, null), 300);
+  if (Array.isArray(a.extra)) o.extra = a.extra.filter(isObj).slice(0, 20).map((e) => ({ amt: num(e.amt, 0, 1e9, 0), left: int(e.left, 1, 24) }));
+  if (a.recruitM) { o.recruitM = int(a.recruitM, 0, 12); o.recruitF = num(a.recruitF, 0.9, 1, 1); }
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
   if (isObj(a.last)) { o.last = {}; for (const [k, v] of Object.entries(a.last).slice(0, 30)) if (/^[a-z]{1,12}$/.test(k)) o.last[k] = num(v, -BIG, BIG, 0); }
   return o;
@@ -113,7 +119,7 @@ export function validate(g) {
     usedPool: [] };
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
-  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
+  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
   out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 10).map((d) => {
     const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };
     if (CAUSES.includes(d.cause)) x.cause = d.cause;
@@ -122,12 +128,17 @@ export function validate(g) {
     for (const k of ['pax', 'fare', 'n']) if (d[k] != null) x[k] = int(d[k], 0, 1e7);
     const a = apId(d.a), b = apId(d.b);
     if (a && b) { x.a = a; x.b = b; }
+    for (const k of ['al', 'p', 'friend', 'foe']) if (id(d[k])) x[k] = d[k];
+    if (['minor', 'hull', 'fatal'].includes(d.sev)) x.sev = d.sev;
+    for (const k of ['dmg', 'onboard']) if (d[k] != null) x[k] = num(d[k], 0, 1e11, 0);
+    if (apId(d.ap)) x.ap = apId(d.ap);
     return x;
-  }).filter((d) => (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b))).slice(0, 3);
+  }).filter((d) => (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b)) && (!['strand', 'lend', 'recruit', 'share'].includes(d.kind) || (d.al && al[d.al] && (d.kind !== 'lend' || d.p) && (d.kind !== 'share' || d.ap) && (d.kind !== 'strand' || d.r)))).slice(0, 3);
   out.log = (Array.isArray(g.log) ? g.log : []).filter((l) => isObj(l) && KINDS.includes(l.kind)).slice(-40).map((l) => ({ m: int(l.m, 0, 30000), kind: l.kind, cause: CAUSES.includes(l.cause) ? l.cause : undefined, k: ['A', 'B', 'C'].includes(l.k) ? l.k : 'B', auto: !!l.auto, cost: num(l.cost, 0, BIG, 0) }));
   // Begagnatutbudet: bara plantyper som finns, och inga datum efter spelets månad (säkerhetsgranskning 2026-12-19).
   out.usedPool = (Array.isArray(g.usedPool) ? g.usedPool : []).filter((u) => isObj(u) && typeId(u.t)).slice(-200)
     .map((u) => ({ id: str(u.id, 30), t: u.t, built: int(u.built, 0, out.m), cond: num(u.cond, 0.1, 1, 0.7), since: int(u.since, 0, out.m) }));
+  if (g.askM) out.askM = int(g.askM, 0, 30000);
   if (isObj(g.over)) out.over = { m: int(g.over.m, 0, 30000), why: g.over.why === 'end' ? 'end' : 'bankrupt' };
   if (isObj(g.meta)) out.meta = { name: str(g.meta.name, 40), saved: str(g.meta.saved, 30) };
   return out;
@@ -137,13 +148,13 @@ export function validate(g) {
 const ls = () => globalThis.localStorage;
 // Spelet utan sådant som räknas fram igen (cachar, tillfälliga fält).
 // Plan och linjer sparas som rader (listor) i stället för objekt: en sparplats blir ungefär hälften så stor.
-const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0]);
+const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0]);
 const routeRow = (r) => (Array.isArray(r) ? r : [r.id, r.a, r.b, r.planes.join(' '), r.freq, r.p.E, r.p.B, r.p.F, r.loss, r.since, r.promo ? [r.promo.pct, r.promo.until] : 0,
   r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m] : 0]);
 function planeObj(a) {
   if (!Array.isArray(a)) return a;
   const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], B: a[7], F: a[8] } };
-  if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] };
+  if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] }; if (a[13]) o.lent = a[13]; if (a[14]) o.fix = a[14];
   return o;
 }
 function routeObj(a) {
@@ -188,7 +199,7 @@ export function slotInfo(n) {
 export function loadSettings() {
   let s = {};
   try { s = JSON.parse(ls().getItem('ab.settings') || '{}') || {}; } catch { s = {}; }
-  return { slot: SLOTS.includes(s.slot) ? s.slot : 0, ff: [1, 3, 6, 12, 24, 60].includes(s.ff) ? s.ff : 1, view: s.view === 'list' ? 'list' : 'map', zoom: s.zoom === 'world' ? 'world' : 'near', bk: str(s.bk, 30) };
+  return { slot: SLOTS.includes(s.slot) ? s.slot : 0, ff: s.ff >= 3 ? 3 : [1, 2].includes(s.ff) ? s.ff : 1, view: s.view === 'list' ? 'list' : 'map', zoom: s.zoom === 'world' ? 'world' : 'near', bk: str(s.bk, 30) };
 }
 export function saveSettings(s) { try { ls().setItem('ab.settings', JSON.stringify(s)); } catch { /* blockerad lagring */ } }
 

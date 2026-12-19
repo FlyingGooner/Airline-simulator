@@ -1,12 +1,17 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf } from '../sim.js';
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf, hubsOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 
 export function render() {
-  const P = me(), rs = P.routes.slice().sort((a, b) => (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));
+  const P = me(), hs = hubsOf(P), cur = hs.includes(S.hub) ? S.hub : P.home, all = S.rhub === 'all' && hs.length > 1;
+  // med flera nav: välj vilket nav du arbetar i (filtrerar linjerna och byter bakgrund), eller alla
+  const rs = P.routes.filter((r) => all || hs.length < 2 || r.a === cur || r.b === cur).sort((a, b) => (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));
   const tot = rs.reduce((s, r) => s + (r.st ? r.st.profit : 0), 0), pax = rs.reduce((s, r) => s + (r.st ? r.st.pax : 0), 0);
   const out = [el('h1', { class: 'title', text: 'Linjer' })];
+  if (hs.length > 1) out.push(seg('rhub', [...hs.map((h) => [h, W.airports[h].name]), ['all', 'Alla']], all ? 'all' : cur));
+  out.push(el('div', { class: 'btn-row' }, btn('Bygg nytt nav', 'hubpick', { class: 'btn' })));
+  if (!rs.length && P.routes.length) return [...out, card('g-empty', el('p', { text: 'Inga linjer från det här navet än.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
   if (!rs.length) return [...out, card('g-empty', el('p', { text: 'Du har inga linjer än.' }), el('p', { class: 'muted', text: 'Välj ett mål under Karta och öppna en linje med ett ledigt plan.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
   out.push(card('', el('div', { class: 'stats3' },
     el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: String(rs.length) }), el('span', { text: 'linjer' })),
@@ -79,6 +84,7 @@ export const SHEETS = {
 };
 export const ACTS = {
   gomap: (t, c) => c.go('map'),
+  seg_rhub: (t, c) => { const v = t.dataset.v; if (v === 'all') S.rhub = 'all'; else { S.rhub = null; S.hub = v; } c.render(); },
   route: (t, c) => { S.sheet = { kind: 'route', id: t.dataset.id }; S.sheet2 = null; c.render(); },
   rprice_set: (v, t) => { const r = cur(), k = t.dataset.c, d = distKm(W.airports[r.a], W.airports[r.b]), refC = refFare(d, yearOf(S.g.m)) * classMult(k, d); r.p[k] = Math.max(5, Math.round(refC * v / 100)); return priceText(r.p[k], refC); },
   rfreq_set: (v) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), Math.round(v))); return String(r.freq); },

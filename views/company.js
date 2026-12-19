@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT } from '../sim.js';
+import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf } from '../sim.js';
 import { slider, S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
 const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
@@ -19,6 +19,7 @@ const INV = [
   ['staff', 'Personal', 'Löner och utbildning. Bättre service och färre fel, högre kostnad.'],
 ];
 const PERSONA = { c: 'försiktigt', a: 'aggressivt', p: 'premium', l: 'lågpris' };
+export const relWord = (v) => (v <= -50 ? 'Fiender' : v <= -15 ? 'Kylig' : v < 15 ? 'Neutral' : v < 50 ? 'God' : 'Nära partner');
 
 export function render() {
   const g = S.g, P = me(), L = P.last, y = yearOf(g.m);
@@ -35,7 +36,7 @@ export function render() {
   if (L) {
     res.append(el('div', { class: 'est' }, kv('Intäkter', money(L.rev)), kv('Bränsle', money(-L.fuel)), kv('Besättning', money(-L.crew)), kv('Underhåll', money(-L.maint)), kv('Avgifter', money(-L.fees)),
       kv('Service', money(-L.service)), kv('Försäljning', money(-(L.sales || 0))), kv('Marknadsföring', money(-L.marketing)), kv('Administration', money(-L.admin)), kv('Räntor', money(-L.interest)),
-      L.hub ? kv('Nav', money(-L.hub)) : null, L.lease ? kv('Leasing', money(-L.lease)) : null, L.ins ? kv('Försäkring', money(-L.ins)) : null, L.disr ? kv('Störningar och tillbud', money(-L.disr)) : null,
+      L.other ? kv('Övriga intäkter', money(L.other)) : null, L.hub ? kv('Nav', money(-L.hub)) : null, L.lease ? kv('Leasing', money(-L.lease)) : null, L.ins ? kv('Försäkring', money(-L.ins)) : null, L.disr ? kv('Störningar och tillbud', money(-L.disr)) : null,
       kv('Avskrivningar', money(-L.dep)), kv('Resultat', money(L.profit, { sign: true }), L.profit >= 0 ? 'pos' : 'neg')),
       el('p', { class: 'muted', text: 'Resultat per månad, senaste två åren' }), spark(P.hist.slice(-24).map((h) => h.profit)));
   } else res.append(el('p', { class: 'muted', text: 'Spela en månad så kommer första rapporten.' }));
@@ -66,14 +67,15 @@ export function render() {
   // Konkurrenterna
   const rivals = Object.values(g.al).filter((a) => a.id !== 'P' && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 25);
   out.push(card('', el('h2', { text: 'Största bolagen' }), el('p', { class: 'muted', text: 'Resenärer förra månaden' }), el('ul', { class: 'rows' }, rivals.map((a) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'rival', 'data-id': a.id },
-    logo(a, 26), el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', {}, el('span', { 'data-no-tr': '', text: cityName(W.airports[a.home].city) }), el('span', { text: ' · ' + a.fleet.length + ' plan · ' + a.routes.length + ' linjer' }))),
+    logo(a, 26), el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', {}, el('span', { 'data-no-tr': '', text: cityName(W.airports[a.home].city) }), el('span', { text: ' · ' + a.fleet.length + ' plan · ' + a.routes.length + ' linjer' }),
+      Math.abs(relOf(g, a.id)) >= 15 ? el('span', { class: relOf(g, a.id) > 0 ? 'pos' : 'neg', text: ' · ' + relWord(relOf(g, a.id)).toLowerCase() }) : null)),
     el('span', { class: 'amt', text: int(a.last.pax) })))))));
   // Nyheter
   const news = (g.news || []).slice(-10).reverse();
   if (news.length) out.push(card('', el('h2', { text: 'Nyheter' }), el('ul', { class: 'news' }, news.map((n) => el('li', {}, el('small', { text: monthName(n.m) }), el('span', { text: newsText(n) }))))));
   return out;
 }
-const LOGK = { cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka' };
+const LOGK = { cancel: 'Inställt flyg', delay: 'Lång försening', overbook: 'Överbokning', strike: 'Strejk', typefault: 'Fel på en plantyp', accident: 'Allvarlig olycka', strand: 'Strandade resenärer', lend: 'Låna ut plan', recruit: 'Värva personal', share: 'Hyra plats på nav' };
 function hubCard(g, P, y) {
   return card('', el('h2', { text: 'Nav' }), el('p', { class: 'muted', text: 'Linjer kan bara gå från ett nav. Resenärer byter mellan dina linjer på naven, om omvägen är rimlig.' }),
     el('ul', { class: 'rows' }, hubsOf(P).map((h) => {
@@ -82,7 +84,8 @@ function hubCard(g, P, y) {
         el('small', { text: (home ? 'hemmabas · ' : money(hubCost(h, y).month) + '/mån · ') + n + ' linjer · ' + int((P.hubStat || {})[h] || 0) + ' byten/mån' })),
         home ? null : btn('Lägg ned', 'hubcloseq', { class: 'link', 'data-id': h })));
     })),
-    el('p', { class: 'muted', text: 'Bygg ett nav genom att trycka på en flygplats på kartan eller söka efter den.' }));
+    el('div', { class: 'btn-row' }, btn('Bygg nytt nav', 'hubpick', { class: 'btn' })),
+    el('p', { class: 'muted', text: 'Du kan också trycka på en flygplats på kartan och välja Bygg nav här.' }));
 }
 function safetyCard(g, P) {
   const acc = (P.accY || []).length, ground = Object.keys(P.ground || {}).filter((t) => P.ground[t] > g.m);
@@ -113,7 +116,8 @@ function rivalSheet(sh) {
   return [el('div', { class: 'id-preview' }, logo(a, 48), el('div', {}, el('h2', { class: 'sheet-title', 'data-no-tr': '', text: a.name }), el('small', { 'data-no-tr': '', text: W.airports[a.home].name }))),
     el('div', { class: 'est' }, kv('Grundat', String(a.founded)), kv('Spelar', PERSONA[a.persona]), kv('Rykte', int(a.rep)), kv('Kreditbetyg', rating(g, a)), kv('Kassa', money(a.cash)),
       kv('Resenärer/mån', a.last ? int(a.last.pax) : '–'), kv('Resultat/mån', a.last ? money(a.last.profit, { sign: true }) : '–', a.last && a.last.profit < 0 ? 'neg' : 'pos'),
-      kv('Service', LEVEL[a.inv.service])),
+      kv('Service', LEVEL[a.inv.service]), kv('Relation', relWord(relOf(g, a.id)) + ' (' + Math.round(relOf(g, a.id)) + ')', relOf(g, a.id) >= 15 ? 'pos' : relOf(g, a.id) <= -15 ? 'neg' : '')),
+    el('p', { class: 'muted', text: 'Relationen byggs av hur ni behandlar varandra: hjälp när de ber om det höjer den, priskrig och att värva deras personal sänker den. Den påverkar uppköp, priskrig och om de hjälper er.' }),
     el('h3', { class: 'sub-h', text: 'Flotta' }), el('ul', { class: 'rows' }, Object.entries(byType).map(([t, n]) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main', 'data-no-tr': '', text: typeName(t) }), el('b', { text: n + ' st' }))))),
     el('h3', { class: 'sub-h', text: 'Linjer' }), el('p', { class: 'muted', 'data-no-tr': '', text: a.routes.slice(0, 30).map((r) => cityName(W.airports[r.b].city)).join(', ') || '–' }),
     shared.length ? el('p', { text: 'Ni möts på ' + shared.length + ' linjer.' }) : null,
@@ -122,7 +126,7 @@ function rivalSheet(sh) {
 }
 // Uppköp: värde, säljvilja med skäl, tre budnivåer, svar och motbud.
 const WILL = (w) => (w < 20 ? 'Inte till salu' : w < 40 ? 'Avvaktande' : w < 65 ? 'Öppna för bud' : 'Söker köpare');
-const BLOCK = { style: 'De säljer inte till ett lågprisbolag. Höj er service eller vänta tills de hamnar i kris.', rep: 'Ert rykte är för svagt för dem. Bygg upp ryktet först.', state: 'Staten säljer inte före avregleringen, utom om bolaget är nära konkurs.' };
+const BLOCK = { enemy: 'Ni är fiender. De säljer inte till er utom i kris.', style: 'De säljer inte till ett lågprisbolag. Höj er service eller vänta tills de hamnar i kris.', rep: 'Ert rykte är för svagt för dem. Bygg upp ryktet först.', state: 'Staten säljer inte före avregleringen, utom om bolaget är nära konkurs.' };
 const bidAmt = (tk, pct) => Math.max(tk.min, Math.min(tk.max, Math.round(tk.value * pct / 100 / 1e5) * 1e5));
 const bidText = (tk, pct) => money(bidAmt(tk, pct)) + ' · ' + Math.round(bidAmt(tk, pct) / tk.value * 100) + ' % av värdet';
 const guessOf = (tk, amt) => { const r = amt / tk.ask; return tk.block ? ['Nej', 'neg'] : r >= 1.05 ? ['Troligt ja', 'pos'] : r >= 0.88 ? ['Osäkert, kanske motbud', ''] : r >= INSULT ? ['Troligt nej', 'neg'] : ['Så lågt att de kan bli kränkta', 'neg']; };

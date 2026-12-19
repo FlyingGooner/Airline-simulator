@@ -2,6 +2,37 @@
 // Mönster (regex) för texter med tal eller namn i; $1… översätts i sin tur. Saknas en text visas den svenska.
 I18N.setKey('ab.lang');
 I18N.add({
+  'Inga linjer från det här navet än.': 'No routes from this hub yet.', 'Alla': 'All',
+  'Bygg nytt nav': 'Build a new hub', 'Du kan också trycka på en flygplats på kartan och välja Bygg nav här.': 'You can also tap an airport on the map and choose Build hub here.',
+  'Från ett nav kan du öppna linjer, och resenärer kan byta mellan dina linjer där. Före avregleringen bara i hemlandet, efter i hela världsdelen.': 'From a hub you can open routes, and passengers can change between your routes there. Before deregulation only in your home country, after that anywhere in your region.',
+  'Det finns ingen flygplats där du kan bygga ett nav just nu.': 'There is no airport where you can build a hub right now.',
+  'Ledigt underlag: resenärer per månad på de bästa nya linjerna därifrån som ingen flyger i dag.': 'Free demand: passengers per month on the best new routes from there that nobody flies today.',
+  // Olyckor i tre grader
+  'Olycka: planet skadat': 'Accident: plane damaged', 'Allvarlig olycka: planet förstört': 'Serious accident: plane destroyed', 'Katastrof: dödsolycka': 'Disaster: fatal accident',
+  'Ingen omkom. Planet är skadat och står på verkstad i två månader. Linjen får klara sig utan det under tiden.': 'Nobody died. The plane is damaged and in the workshop for two months. The route has to manage without it meanwhile.',
+  'Ingen omkom, men några skadades och planet gick förlorat. Försäkringen betalar 70 % av planets värde. Linjen behöver ett nytt plan.': 'Nobody died, but some were injured and the plane was lost. Insurance pays 70 % of its value. The route needs a new plane.',
+  'Människor omkom och planet gick förlorat. Skadestånden blir mycket stora, ryktet rasar och efterfrågan på bolaget sjunker länge. Linjen behöver ett nytt plan.': 'People died and the plane was lost. Compensation will be very large, the reputation collapses and demand for the airline falls for a long time. The route needs a new plane.',
+  // Relationer (0.3)
+  'De ber om hjälp med strandade resenärer': 'They ask for help with stranded passengers', 'De vill låna ett plan': 'They want to borrow a plane', 'Ett bolag i kris': 'An airline in crisis', 'De vill hyra plats på ert nav': 'They want to rent space at your hub',
+  'Ta hand om dem gratis': 'Take care of them for free', 'Ta dem mot fullt pris': 'Take them at full fare', 'Vinn dem: rabatt och reklam': 'Win them over: discount and advertising',
+  'Låna ut planet mot vanlig hyra': 'Lend the plane at a normal rent', 'Låna ut mot hög hyra': 'Lend at a high rent', 'Neka': 'Refuse',
+  'Värva många av deras piloter och kabinpersonal': 'Recruit many of their pilots and cabin crew', 'Värva några': 'Recruit a few', 'Låt bli': 'Leave it',
+  'Hyr ut mot fullt pris': 'Rent it out at full price', 'Hyr ut till vänpris': 'Rent it out at a friendly price',
+  'Platser du kunnat sälja. De minns det.': 'Seats you could have sold. They will remember it.', 'Intäkt nu, men de väntade sig mer.': 'Income now, but they expected more.',
+  'Deras resenärer blir dina kunder, deras rykte sjunker. De glömmer det inte.': 'Their passengers become your customers and their reputation drops. They will not forget it.',
+  'Hyra i tre månader. Planet flyger för dem under tiden.': 'Rent for three months. The plane flies for them meanwhile.', 'Mer pengar, men de tycker att ni utnyttjar läget.': 'More money, but they feel you are taking advantage.',
+  'Besättningen blir 6 % billigare i ett år. Deras service blir sämre.': 'Crew costs 6 % less for a year. Their service gets worse.', 'Besättningen blir 3 % billigare i ett år.': 'Crew costs 3 % less for a year.', 'De uppskattar det.': 'They appreciate it.',
+  'Hyra varje månad i ett år.': 'Rent every month for a year.', 'Halva hyran, men en bättre relation.': 'Half the rent, but a better relationship.',
+  'Deras flyg är inställt och ni flyger samma linje. De frågar om ni kan ta deras resenärer.': 'Their flight is cancelled and you fly the same route. They ask if you can take their passengers.',
+  'De saknar kapacitet och har sett att ni har ett plan som står still. De blir starkare med det.': 'They lack capacity and have noticed you have a plane standing idle. It makes them stronger.',
+  'Bolaget har slut på pengar och personalen är orolig. Ni kan erbjuda dem jobb.': 'The airline has run out of money and the staff are worried. You can offer them jobs.',
+  'De vill hyra incheckning, gater och marktjänst på ert nav i ett år.': 'They want to rent check-in, gates and ground handling at your hub for a year.',
+  'är ett vänbolag och tar era resenärer till självkostnad.': 'is a friendly airline and takes your passengers at cost.', 'flyger samma linje och passar på att vinna era resenärer.': 'flies the same route and takes the chance to win your passengers.',
+  'Ledigt plan:': 'Idle plane:', 'Nav:': 'Hub:', 'Relationen påverkar om de säljer till er, hjälper er och undviker priskrig.': 'The relationship affects whether they sell to you, help you and avoid price wars.',
+  'Relation': 'Relationship', 'Fiender': 'Enemies', 'Kylig': 'Cool', 'Neutral': 'Neutral', 'God': 'Good', 'Nära partner': 'Close partner', 'fiender': 'enemies', 'kylig': 'cool', 'god': 'good', 'nära partner': 'close partner',
+  'Relationen byggs av hur ni behandlar varandra: hjälp när de ber om det höjer den, priskrig och att värva deras personal sänker den. Den påverkar uppköp, priskrig och om de hjälper er.': 'The relationship is built by how you treat each other: helping when they ask raises it, price wars and recruiting their staff lower it. It affects takeovers, price wars and whether they help you.',
+  'Er relation är god': 'Your relationship is good', 'Er relation är dålig': 'Your relationship is bad', 'Ni är fiender. De säljer inte till er utom i kris.': 'You are enemies. They will not sell to you except in a crisis.',
+  'Övriga intäkter': 'Other income', 'Strandade resenärer': 'Stranded passengers', 'Låna ut plan': 'Lend a plane', 'Värva personal': 'Recruit staff', 'Hyra plats på nav': 'Rent hub space',
   // Uppköp
   'Lägg bud på bolaget': 'Bid for the airline', 'Bud på bolaget': 'Bid for the airline', 'Bolagsvärde': 'Company value', 'Lån som följer med': 'Loans taken over',
   'Säljvilja': 'Willingness to sell', 'Inte till salu': 'Not for sale', 'Avvaktande': 'Hesitant', 'Öppna för bud': 'Open to bids', 'Söker köpare': 'Seeking a buyer',
@@ -276,4 +307,8 @@ I18N.add({
   [/^De svarar med ett motbud: (.+)\.$/, 'They answer with a counter-offer: $1.'], [/^Acceptera (.+)$/, 'Accept $1'],
   [/^Lånen på (.+) följer med bolaget\.$/, 'Loans of $1 come with the airline.'], [/^(.+) är ert nu$/, '$1 is yours now'], [/^(.+) har köpts upp$/, '$1 has been acquired'],
   [/^(Inte till salu|Avvaktande|Öppna för bud|Söker köpare) \((\d+)\)$/, (g, tr) => tr(g[1]) + ' (' + g[2] + ')'],
+  [/^relation \+(\d+)$/, 'relationship +$1'], [/^relation −(\d+)$/, 'relationship −$1'], [/^Intäkt (.+)$/, 'Income $1'], [/^relation (-?\d+)$/, 'relationship $1'],
+  [/^(Fiender|Kylig|Neutral|God|Nära partner) \((-?\d+)\)$/, (g, tr) => tr(g[1]) + ' (' + g[2] + ')'],
+  [/^Reparation: (.+) \(ingår i valen nedan\)$/, 'Repairs: $1 (included in the choices below)'], [/^Skadestånd efter försäkringen: (.+) \(ingår i valen nedan\)$/, 'Compensation after insurance: $1 (included in the choices below)'],
+  [/^(.+) \+ (.+)\/mån · ledigt underlag (.+) resenärer\/mån$/, '$1 + $2/mo · free demand $3 passengers/mo'],
 ]);

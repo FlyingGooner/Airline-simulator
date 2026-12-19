@@ -229,6 +229,7 @@ function quit() {
 }
 // Spela n månader. Stannar vid det som valts under Inställningar → Framspolning.
 async function play(n) {
+  n = Math.max(1, Math.min(3, n | 0));   // högst ett kvartal i taget
   if (!S.g || S.g.over || S.busy) return;
   if (S.g.pending && S.g.pending.length) { S.sheet2 = { kind: 'decide' }; render(); return; }   // ett beslut väntar
   S.busy = true; document.body.classList.add('busy');
