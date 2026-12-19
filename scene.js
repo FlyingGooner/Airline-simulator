@@ -3,7 +3,7 @@
 // och små tecken visar världsdel och land. Rörelsen är enkel CSS (moln, ett plan som taxar, start och landning) och stängs av
 // vid "minska rörelse" och under automatiska tester (html.still).
 import { svg } from './ui.js';
-import { W, monthOf } from './sim.js';
+import { W, monthOf, yearOf, cityPop, distKm } from './sim.js';
 
 // Årstid 0 vinter, 1 vår, 2 sommar, 3 höst; tropikerna har bara "sommar".
 export function seasonAt(lat, m) {
@@ -31,71 +31,182 @@ export function lookOf(cc, lat) {
 }
 const GROUND = { 0: 'g-winter', 1: 'g-spring', 2: 'g-summer', 3: 'g-autumn' };
 
+// Standardfärger när inget spel är igång (startskärmen).
+const DEF_LIV = [{ c: '#1d4e89', a: '#e0a526' }, { c: '#b3261e', a: '#ffffff' }, { c: '#16a085', a: '#c0392b' }, { c: '#0a3d62', a: '#e74c3c' }, { c: '#f1c40f', a: '#1c2833' }, { c: '#00a8e8', a: '#ffffff' }];
+// Banornas mittlinje i bilden (perspektiv: närmare = större och lägre). Spegel för planens lutning.
+const NEAR = { y0: 681.6, k: -0.1104 }, FAR = { y0: 541.9, k: -0.028 };
+
 let last = '';
-export function drawScene(host, apId, m) {
+// opt: { liv: [{c, a}] bolagen som flyger här (mest trafik först), busy: 1–3 trafiknivå }
+export function drawScene(host, apId, m, opt = {}) {
   const a = W.airports[apId] || W.airports.LHR;
   const season = seasonAt(a.lat, m), look = lookOf(a.cc, a.lat);
-  const sizeK = a.size;
-  const key = apId + '|' + season + '|' + look;
+  const sizeK = a.size, liv = opt.liv && opt.liv.length ? opt.liv : DEF_LIV;
+  // trafiknivå 1–3: liten flygplats några rörelser i timmen, Heathrow-nivå en rörelse varannan minut (i spelets tempo)
+  const cap = sizeK <= 1 ? 1 : sizeK === 2 ? 2 : 3, busy = Math.max(1, Math.min(cap, opt.busy || cap));
+  const twoRwy = sizeK >= 3;
+  const key = apId + '|' + season + '|' + look + '|' + busy + '|' + liv.map((x) => x.c + x.a).join();
   if (key === last && host.firstChild) return;
   last = key;
+  const L = (i) => liv[i % liv.length];
+  // plantyper: de som flyger här i spelet, annars sådana som fanns det året och klarar banan (inga jumbojet på små fält)
+  const y = yearOf(m), fits = (t) => t && t.runway <= a.runway && t.from <= y;
+  let types = (opt.types || []).map((id) => W.types[id]).filter(fits);
+  if (!types.length) types = W.typeList.filter((t) => fits(t) && t.to + 12 >= y && (sizeK >= 3 || !t.wide) && (sizeK >= 4 || t.size !== 'jumbo'));
+  if (!types.length) types = [null];
+  const T = (i) => types[(i * 7 + Math.round(a.lon * 3)) % types.length >>> 0];
   const dry = look === 'desert';
   const s = svg('svg', { viewBox: '0 0 400 800', preserveAspectRatio: 'xMidYMax slice', class: 'scene look-' + look + ' ' + (dry ? 'g-dry' : GROUND[season]), 'aria-hidden': 'true' });
   s.append(
     svg('defs', {},
-      svg('linearGradient', { id: 'sky', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'sky-top' }), svg('stop', { offset: 1, class: 'sky-low' })),
+      svg('linearGradient', { id: 'sky', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'sky-top' }), svg('stop', { offset: 0.45, class: 'sky-mid' }), svg('stop', { offset: 0.8, class: 'sky-low' }), svg('stop', { offset: 1, class: 'sky-hor' })),
+      // mangakontur: en tunn bläcklinje runt varje form (konturen räknas ut från formens kant)
+      svg('filter', { id: 'ink', x: '-10%', y: '-10%', width: '120%', height: '120%' }, svg('feMorphology', { in: 'SourceAlpha', operator: 'dilate', radius: 0.9, result: 'd' }), svg('feFlood', { class: 'ink-c' }), svg('feComposite', { in2: 'd', operator: 'in', result: 'o' }),
+        svg('feMerge', {}, svg('feMergeNode', { in: 'o' }), svg('feMergeNode', { in: 'SourceGraphic' }))),
       svg('linearGradient', { id: 'grd', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'grd-far' }), svg('stop', { offset: 1, class: 'grd-near' }))),
     svg('rect', { x: 0, y: 0, width: 400, height: 800, fill: 'url(#sky)' }),
-    svg('circle', { cx: 318, cy: 120, r: 26, class: 'sun' }),
+    svg('g', { class: 'sunrays ink' }, Array.from({ length: 10 }, (_, i) => { const t = i * Math.PI / 5, p = (r, d) => (318 + Math.cos(t + d) * r).toFixed(1) + ' ' + (120 + Math.sin(t + d) * r).toFixed(1); return svg('path', { d: `M${p(33, -0.12)} L${p(48, 0)} L${p(33, 0.12)} Z` }); })),
+    svg('circle', { cx: 318, cy: 120, r: 26, class: 'sun ink' }),
     svg('g', { class: 'stars' }, [[40, 60], [120, 110], [210, 50], [260, 150], [350, 70], [80, 190], [300, 230], [170, 210]].map(([x, y]) => svg('circle', { cx: x, cy: y, r: 1.4 }))),
     cloud(60, 150, 1), cloud(240, 90, 0.8, 'c2'), cloud(330, 230, 0.6, 'c3'),
   );
-  // bakgrund: berg, hav eller stad efter landskapet
-  s.append(hills(look));
-  // marken och banan
+  // högt uppe: ett plan på marschhöjd med kondensstrimma (stora flygplatser)
+  const ph = Math.abs(Math.round(a.lat * 37 + a.lon * 11)) % 60;   // varje flygplats har sin egen takt
+  if (busy >= 2) s.append(run(svg('g', { class: 'mv' }, svg('path', { d: 'M-140 0 L-8 0', class: 'contrail' }), plane(0, 0, 0.13, true, L(3), false, T(3))), CRUISE, 110, ph));
+  // staden syns bakom flygplatsen efter hur stor den är det året och hur långt bort den ligger
+  const c = W.cities[a.city], dc = c ? distKm(a, c) : 99;
+  const cityM = c ? cityPop(c, y) * (dc < 25 ? 1 : dc < 50 ? 0.55 : dc < 80 ? 0.2 : 0.06) : 0.1;
+  s.append(hills(look, cityM, y, a.id, { EU: 0.6, NA: 1, AS: 1.1, ME: 1.15 }[W.countries[a.cc] && W.countries[a.cc].reg] || 0.8));
   s.append(svg('rect', { x: 0, y: 520, width: 400, height: 280, fill: 'url(#grd)' }));
-  s.append(svg('path', { d: 'M-40 640 L440 596 L440 628 L-40 690 Z', class: 'runway' }),
-    svg('path', { d: 'M0 664 L400 612', class: 'runway-line' }),
-    svg('path', { d: 'M-20 720 L420 668 L420 676 L-20 730 Z', class: 'taxiway' }));
-  // terminal och torn, större flygplatser har längre terminal
-  const tw = 90 + sizeK * 35;
-  s.append(svg('g', { class: 'terminal' },
-    svg('rect', { x: 20, y: 560 - 8 * sizeK, width: tw, height: 30 + 8 * sizeK, rx: 3, class: 'bld' }),
-    svg('rect', { x: 26, y: 566 - 8 * sizeK, width: tw - 12, height: 8, class: 'win' }),
-    look === 'eastasia' ? svg('path', { d: `M12 ${560 - 8 * sizeK} Q${20 + tw / 2} ${540 - 8 * sizeK} ${28 + tw} ${560 - 8 * sizeK} Z`, class: 'roof' }) : null,
-    svg('rect', { x: 30 + tw, y: 490, width: 10, height: 100, class: 'bld' }),
-    svg('rect', { x: 24 + tw, y: 478, width: 22, height: 16, rx: 3, class: 'tower' })));
+  // bortre banan (bakom terminalen) med egen trafik
+  if (twoRwy) {
+    s.append(svg('path', { d: 'M-40 536 L440 523 L440 533 L-40 548 Z', class: 'runway' }), svg('path', { d: 'M0 541 L400 529.5', class: 'runway-line far-line' }),
+      svg('path', { d: 'M384 523.5 l0 9 M389 523.4 l0 9 M394 523.2 l0 9', class: 'piano far-piano' }),
+      svg('g', { class: 'rlights' }, Array.from({ length: 14 }, (_, i) => { const x = 250 + i * 12; return [svg('circle', { cx: x, cy: 534.9 - 0.027 * x, r: 0.8 }), svg('circle', { cx: x, cy: 546.8 - 0.031 * x, r: 0.9 })]; }).flat()));
+    const P = busy >= 3 ? 46 : busy === 2 ? 120 : 0;
+    if (P) s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.27, false, L(2), true, T(4))), LAND_FAR, P, ph + 7), run(svg('g', { class: 'mv' }, plane(0, 0, 0.27, true, L(4), true, T(5))), TAKEOFF_FAR, P, ph + 7 + P / 2));
+  }
+  // terminal, plattan och gaterna
+  const tw = 90 + sizeK * 35, top = 560 - 8 * sizeK;
+  s.append(svg('path', { d: 'M0 588 L400 575 L400 606 L0 626 Z', class: 'apron' }));
+  // hangar på andra sidan den bortre banan
+  if (sizeK >= 2) s.append(svg('g', { class: 'hangar ink' }, svg('path', { d: 'M300 524 L300 508 Q322 496 344 508 L344 524 Z', class: 'bld' }), svg('path', { d: 'M306 524 L306 512 L338 512 L338 524 Z', class: 'door' }),
+    svg('path', { d: 'M310 512 L310 524 M318 512 L318 524 M326 512 L326 524 M334 512 L334 524', class: 'door-line' })));
+  // terminal: tak, glasfasad med spröjs, entré; tornet med glashytt
+  const th = 30 + 8 * sizeK, tb = top + th, tx = 35 + tw;
+  s.append(svg('g', { class: 'terminal ink' },
+    svg('rect', { x: 20, y: top, width: tw, height: th, class: 'bld' }),
+    svg('rect', { x: 16, y: top - 4, width: tw + 8, height: 5, class: 'roofline' }),
+    svg('rect', { x: 26, y: top + 6, width: tw - 12, height: th - 14, class: 'glass' }),
+    svg('path', { d: Array.from({ length: Math.floor((tw - 12) / 9) }, (_, i) => `M${30 + i * 9} ${top + 6} L${30 + i * 9} ${top + th - 8}`).join(' ') + ` M26 ${top + 6 + (th - 14) / 2} L${tw + 14} ${top + 6 + (th - 14) / 2}`, class: 'mullion' }),
+    look === 'eastasia' ? svg('path', { d: `M12 ${top - 3} Q${20 + tw / 2} ${top - 22} ${28 + tw} ${top - 3} Z`, class: 'roof' }) : null),
+    svg('g', { class: 'tower-g ink' },
+      svg('path', { d: `M${tx - 5} ${tb} L${tx - 3} 488 L${tx + 3} 488 L${tx + 5} ${tb} Z`, class: 'bld' }),
+      svg('path', { d: `M${tx - 9} 489 L${tx + 9} 489 L${tx + 12} 476 L${tx - 12} 476 Z`, class: 'tower' }),
+      svg('rect', { x: tx - 11, y: 471, width: 22, height: 5, class: 'roofline' }),
+      svg('path', { d: `M${tx} 471 L${tx} 462`, class: 'antenna' }),
+      svg('circle', { cx: tx, cy: 461, r: 2, class: 'beacon' })));
+  // parkerade plan vid gaterna, med bryggor
+  const gates = Math.max(1, Math.min(sizeK + 1, Math.floor((tw - 10) / 52)));
+  const parked = busy === 1 ? 1 : busy === 2 ? Math.max(1, gates - 1) : gates;   // litet fält: ett plan står parkerat
+  for (let i = 0; i < gates; i++) {
+    const x = 52 + i * 52, y = 606 - i * 0.6, right = i % 2 === 0, door = x + (right ? 14 : -14);
+    // brygga: rotunda vid terminalen, rör ner till planets främre dörr, ett ben under
+    s.append(svg('g', { class: 'ink' }, svg('rect', { x: x - 3, y: tb - 3, width: 6, height: 5, class: 'bridge' }),
+      svg('path', { d: `M${x - 1.8} ${tb} L${x + 1.8} ${tb} L${door + 1.8} ${y - 5} L${door - 1.8} ${y - 5} Z`, class: 'bridge' }),
+      svg('path', { d: `M${door} ${y - 1} L${door} ${y + 5}`, class: 'antenna' })),
+      i < parked ? svg('g', { class: 'pl-gate' }, plane(x, y, 0.42, right, L(i), true, T(i + 6), true)) : null);
+  }
+  // bagagetåg som kör fram och tillbaka på plattan
+  s.append(run(svg('g', { class: 'mv ink' }, svg('rect', { x: 0, y: -6, width: 10, height: 6, rx: 1.5, class: 'tug-car' }), svg('rect', { x: 12, y: -5, width: 8, height: 5, class: 'cart' }), svg('rect', { x: 22, y: -5, width: 8, height: 5, class: 'cart' })), TUG, busy === 1 ? 90 : 40, ph));
+  // taxibana och närmre banan
+  s.append(svg('path', { d: 'M-40 634 L440 600 L440 607 L-40 642 Z', class: 'taxiway' }), svg('path', { d: 'M-40 638 L440 603.5', class: 'taxi-line' }));
+  s.append(svg('path', { d: 'M-40 660 L440 616 L440 650 L-40 712 Z', class: 'runway' }),
+    svg('path', { d: `M0 ${NEAR.y0} L400 ${NEAR.y0 + NEAR.k * 400}`, class: 'runway-line' }),
+    svg('path', { d: 'M372 621 l0 26 M380 620 l0 26 M388 619 l0 26 M396 618 l0 25', class: 'piano' }),
+    svg('g', { class: 'rlights' }, Array.from({ length: 15 }, (_, i) => { const x = -10 + i * 30; return [svg('circle', { cx: x, cy: 656.3 - 0.0917 * x, r: 1.3 }), svg('circle', { cx: x, cy: 706.8 - 0.129 * x, r: 1.6 })]; }).flat()));
+  s.append(svg('g', { class: 'windsock ink', transform: 'translate(352 700)' }, svg('path', { d: 'M0 0 L0 -26', class: 'pole' }), svg('path', { d: 'M0 -26 L16 -23 L16 -19 L0 -18 Z', class: 'sock' })));
   s.append(props(look, season));
-  // plan: ett vid gaten, ett som taxar, ett som startar och ett som landar
-  s.append(svg('g', { class: 'pl-gate' }, plane(60 + tw * 0.4, 600, 0.55, false)),
-    svg('g', { class: 'pl-taxi' }, plane(0, 0, 0.5, true)),
-    svg('g', { class: 'pl-takeoff' }, plane(0, 0, 0.6, true)),
-    svg('g', { class: 'pl-land' }, plane(0, 0, 0.45, false)));
+  // rörelse: taxar ut, startar och landar (samma takt så att banan aldrig används av två samtidigt)
+  // Närmre banan: varje "rotation" är en landning som taxar in till gaterna och en avgång som taxar ut och startar.
+  // Rotationerna förskjuts så att banan aldrig används av två plan samtidigt (landning ca 22 s, start ca 16 s på banan).
+  const P = busy >= 3 ? 100 : busy === 2 ? 110 : 200, rot = busy >= 3 ? [0, 25] : [0];
+  rot.forEach((o, j) => {
+    const t0 = ph + o, i = j * 4;
+    s.append(run(svg('g', { class: 'mv' }, plane(0, 0, 0.42, true, L(i + 2), true, T(i + 2), true)), TAXI_IN, P, t0 + 21),
+      run(svg('g', { class: 'mv' }, plane(0, 0, 0.42, false, L(i + 1), true, T(i + 1), true)), TAXI_OUT, P, t0 + P / 2 - 33),
+      run(svg('g', { class: 'mv' }, plane(0, 0, 0.55, true, L(i + 1), true, T(i + 1))), TAKEOFF, P, t0 + P / 2),
+      run(svg('g', { class: 'mv' }, plane(0, 0, 0.55, false, L(i + 2), true, T(i + 2))), LAND, P, t0));
+  });
   if (season === 0 && !dry && look !== 'tropic' && look !== 'savanna' && look !== 'sunbelt') s.append(svg('g', { class: 'snow' }, Array.from({ length: 26 }, (_, i) => svg('circle', { cx: (i * 53) % 400, cy: (i * 97) % 520, r: 1.6 }))));
   if (look === 'gb') s.append(svg('g', { class: 'rain' }, Array.from({ length: 18 }, (_, i) => svg('path', { d: `M${(i * 71) % 400} ${(i * 43) % 300 + 100}l-4 12` }))));
   host.replaceChildren(s);
 }
+// Rörelser: [sekund, x, y, lutning, easing till nästa punkt, skala]. Börjar och slutar utanför bilden eller bakom terminalen.
+// Mittlinjen: y = 681,6 − 0,11·x (närmre banan), 541,9 − 0,028·x (bortre); taxibanan y = 635,1 − 0,072·x.
+const LAND = [[0, 600, 540, 1, 'linear'], [13, 270, 643, 1, 'ease-out'], [14.2, 240, 649, 4, 'linear'], [15.4, 214, 652, -6.3, 'cubic-bezier(.15,.6,.35,1)'], [24, -70, 683.3, -6.3]];
+const TAKEOFF = [[0, -70, 683.3, -6.3, 'ease-out'], [2.5, -15, 677.3, -6.3, 'linear'], [6, -15, 677.3, -6.3, 'cubic-bezier(.55,0,.85,.55)'], [14, 250, 648, -6.3, 'ease-out'], [15.5, 300, 637, -15, 'linear'], [24, 600, 470, -16, null, 0.8]];
+const LAND_FAR = [[0, 560, 500, 0, 'linear'], [11, 330, 530.2, 2, 'ease-out'], [12.2, 305, 530.9, -1.6, 'cubic-bezier(.15,.6,.35,1)'], [18, 120, 536, -1.6]];
+const TAKEOFF_FAR = [[0, 120, 536, -1.6, 'linear'], [3, 120, 536, -1.6, 'cubic-bezier(.55,0,.85,.55)'], [11, 280, 531.6, -1.6, 'ease-out'], [12.5, 330, 527, -12, 'linear'], [20, 560, 470, -13, null, 0.85]];
+const TAXI_OUT = [[0, 450, 597.7, 0, 'linear'], [13, 220, 614.3, 0, 'linear'], [17, 220, 614.3, 0, 'linear'], [32, -70, 635.1, 0]];
+const TAXI_IN = [[0, -70, 627, 0, 'linear'], [30, 450, 589.7, 0]];
+const CRUISE = [[0, -60, 214, 0, 'linear'], [80, 560, 186, 0]];
+const TUG = [[0, 330, 600, 0, 'ease-in-out'], [16, 70, 611, 0, 'linear'], [19, 70, 611, 0, null, -1], [35, 330, 600, 0, null, -1]];
+const still = () => document.documentElement.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Spelar rörelsen en gång per period P (sekunder) med start vid sekund `at` i perioden; resten av tiden är noden dold.
+function run(node, pts, P, at) {
+  if (still() || typeof node.animate !== 'function') return node;
+  const end = pts[pts.length - 1][0], tr = (p) => `translate(${p[1]}px, ${p[2]}px) rotate(${p[3]}deg)` + (p[5] ? ` scale(${p[5]}${p[5] < 0 ? ', 1' : ''})` : '');
+  const kf = pts.map((p) => ({ offset: p[0] / P, opacity: 1, transform: tr(p), easing: p[4] || 'linear' }));
+  kf.push({ offset: Math.min(1, end / P + 0.0005), opacity: 0, transform: tr(pts[pts.length - 1]) });
+  if (kf[kf.length - 1].offset < 1) kf.push({ offset: 1, opacity: 0, transform: tr(pts[pts.length - 1]) });
+  node.animate(kf, { duration: P * 1000, iterations: Infinity, delay: -(((P - at) % P + P) % P) * 1000 });
+  return node;
+}
 function cloud(x, y, k, cls = '') {
-  return svg('g', { class: 'cloud ' + cls, transform: `translate(${x} ${y}) scale(${k})` },
+  return svg('g', { class: 'cloud ink ' + cls, transform: `translate(${x} ${y}) scale(${k})` },
     svg('ellipse', { cx: 0, cy: 0, rx: 46, ry: 16 }), svg('ellipse', { cx: -18, cy: -10, rx: 22, ry: 16 }), svg('ellipse', { cx: 14, cy: -14, rx: 24, ry: 18 }));
 }
-function hills(look) {
-  const g = svg('g', { class: 'far' });
-  if (look === 'alps' || look === 'nordic' || look === 'na') g.append(svg('path', { d: 'M0 520 L60 430 L100 470 L170 380 L230 460 L290 400 L360 470 L400 440 L400 530 L0 530 Z', class: 'mtn' }),
-    look !== 'na' ? svg('path', { d: 'M150 405 L170 380 L188 402 L178 398 L170 408 L160 398 Z M272 418 L290 400 L306 420 L296 416 Z', class: 'cap' }) : null);
-  else if (look === 'med' || look === 'tropic' || look === 'oz') g.append(svg('rect', { x: 0, y: 490, width: 400, height: 34, class: 'sea' }), svg('path', { d: 'M0 492 Q80 470 160 490 T400 486 L400 494 L0 494 Z', class: 'mtn' }));
-  else if (look === 'desert') g.append(svg('path', { d: 'M0 520 Q70 480 140 512 T280 500 T400 506 L400 530 L0 530 Z', class: 'dune' }));
-  else if (look === 'savanna') g.append(svg('path', { d: 'M0 520 L120 470 L170 488 L230 450 L300 500 L400 490 L400 530 L0 530 Z', class: 'mtn' }));
-  else g.append(svg('path', { d: 'M0 520 Q100 480 200 505 T400 495 L400 530 L0 530 Z', class: 'mtn' }));
+function hills(look, pop, y, seed, tall) {
+  const g = svg('g', { class: 'far ink' });
+  // inga berg: låg horisont med skogsrand, hav vid kusten och dyner i öknen
+  if (look === 'med' || look === 'tropic' || look === 'oz') g.append(svg('rect', { x: 0, y: 500, width: 400, height: 24, class: 'sea' }), svg('path', { d: 'M0 506 Q100 500 200 504 T400 502 L400 524 L0 524 Z', class: 'mtn' }));
+  else if (look === 'desert') g.append(svg('path', { d: 'M0 520 Q70 506 140 514 T280 510 T400 512 L400 530 L0 530 Z', class: 'dune' }));
+  else {
+    const pine = look === 'nordic' || look === 'alps' || look === 'na';
+    g.append(svg('path', { d: 'M0 520 Q100 510 200 515 T400 512 L400 530 L0 530 Z', class: 'mtn' }),
+      svg('path', { d: Array.from({ length: 34 }, (_, i) => { const x = i * 12 - 4, h = 7 + ((i * 37) % 5); return pine ? `M${x} 521 L${x + 6} ${521 - h - 4} L${x + 12} 521 Z` : `M${x} 521 Q${x + 6} ${521 - h * 1.6} ${x + 12} 521 Z`; }).join(' '), class: 'treeline' }));
+  }
   // stadssiluett långt bort
-  const city = svg('g', { class: 'skyline' });
-  [[250, 30], [262, 52], [276, 38], [290, 64], [304, 44], [318, 30], [330, 48]].forEach(([x, h]) => city.append(svg('rect', { x, y: 520 - h, width: 12, height: h })));
-  g.append(city);
+  g.append(skyline(pop, y, seed, tall));
   return g;
+}
+// Stadssiluetten: fler och högre hus ju större staden är; skyskrapor växer med åren. Samma stad ser alltid likadan ut.
+function skyline(pop, y, seed, tall = 1) {
+  let r = [...String(seed)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => ((r = (r * 1103515245 + 12345) >>> 0) % 10000) / 10000;
+  const city = svg('g', { class: 'skyline' }), lit = svg('g', { class: 'sky-win' });
+  if (pop < 0.12) {   // liten ort: några låga hus
+    for (let i = 0; i < 3; i++) city.append(svg('rect', { x: 300 + i * 16, y: 512, width: 12, height: 8 }));
+    return city;
+  }
+  const era = y < 1965 ? 0.55 : y < 1980 ? 0.75 : y < 2000 ? 0.9 : y < 2015 ? 1 : 1.15;
+  const n = Math.max(4, Math.min(34, Math.round(4 + Math.log2(pop + 1) * 7)));
+  const span = Math.min(390, 50 + pop * 26), maxH = Math.min(118, (16 + Math.sqrt(pop) * 22) * era * (y < 1975 ? Math.min(1, tall + 0.2) : tall));
+  const x0 = 400 - span;
+  for (let i = 0; i < n; i++) {
+    const w = 6 + rnd() * 9, x = x0 + rnd() * (span - w), centre = 1 - Math.abs((x - (x0 + span * 0.6)) / span) * 1.4;
+    const h = Math.max(6, maxH * (0.25 + rnd() * 0.75) * Math.max(0.35, centre));
+    city.append(svg('rect', { x: x.toFixed(1), y: (520 - h).toFixed(1), width: w.toFixed(1), height: h.toFixed(1) }));
+    if (h > 50 && rnd() < 0.5) city.append(svg('path', { d: `M${(x + w / 2).toFixed(1)} ${(520 - h).toFixed(1)} l0 -8`, class: 'spire' }));
+    for (let k = 0; k < Math.floor(h / 14); k++) if (rnd() < 0.45) lit.append(svg('rect', { x: (x + 1.5 + rnd() * (w - 4)).toFixed(1), y: (520 - h + 5 + k * 13).toFixed(1), width: 2, height: 2 }));
+  }
+  city.append(lit);
+  return city;
 }
 // Små tecken för land och världsdel, utan varumärken.
 function props(look, season) {
-  const g = svg('g', { class: 'props' });
+  const g = svg('g', { class: 'props ink' });
   const tree = (x, y, k = 1) => svg('g', { transform: `translate(${x} ${y}) scale(${k})` }, svg('rect', { x: -2, y: 0, width: 4, height: 18, class: 'trunk' }), svg('circle', { cx: 0, cy: -6, r: 12, class: 'leaves' }));
   const conifer = (x, y, k = 1) => svg('path', { d: `M${x} ${y - 34 * k} L${x + 12 * k} ${y} L${x - 12 * k} ${y} Z`, class: 'conifer' });
   const palm = (x, y) => svg('g', { transform: `translate(${x} ${y})` }, svg('path', { d: 'M0 0 Q4 -24 2 -44', class: 'palm-trunk' }),
@@ -117,11 +228,32 @@ function props(look, season) {
   else g.append(tree(290, 556), tree(320, 560, 0.8), svg('rect', { x: 340, y: 548, width: 36, height: 22, class: 'house-white' }), svg('path', { d: 'M336 548 L358 534 L380 548 Z', class: 'roof-terra' }));
   return g;
 }
-// Ett enkelt plan från sidan, nosen åt höger.
-function plane(x, y, k, right) {
-  return svg('g', { transform: `translate(${x} ${y}) scale(${right ? k : -k} ${k})` },
-    svg('path', { d: 'M-50 0 Q-50 -8 -40 -9 L36 -9 Q50 -8 54 0 Q50 6 36 6 L-40 6 Q-50 6 -50 0 Z', class: 'fus' }),
-    svg('path', { d: 'M-40 -8 L-52 -28 L-40 -28 L-24 -8 Z', class: 'tail' }),
-    svg('path', { d: 'M-6 2 L-22 18 L-10 18 L14 2 Z', class: 'wing' }),
-    svg('path', { d: 'M-30 -4 L30 -4', class: 'windows' }));
+// Ett plan från sidan, nosen åt höger (spegelvänt åt vänster), ritat efter plantypen:
+// längd efter platser, bred kropp högre, två våningar med puckel, propellrar på prop/turbo, motorer bak eller under vingen.
+// liv = bolagets färger; gear = landställ ute.
+function plane(x, y, k, right, liv, gear, t, shadow) {
+  const seats = t ? t.seats : 150, f = Math.max(0.72, Math.min(1.6, 0.68 + seats / 380)), h = t && t.wide ? 1.3 : seats < 80 ? 0.85 : 1;
+  const X0 = -50 * f, X1 = 54 * f, Tp = -9 * h, B = 6 * h, ht = t && t.wide ? 1.25 : 1;
+  const prop = t && (t.size === 'prop' || t.size === 'turbo'), rear = t && t.mount === 'r', four = t && t.engines >= 4;
+  const wx = X0 + (X1 - X0) * 0.47, ws = Math.min(1.35, 0.8 + f * 0.3);
+  const n = (v) => Math.round(v * 10) / 10;
+  const tail = svg('path', { d: `M${n(X0 + 10)} ${n(Tp + 1)} L${n(X0 - 2)} ${n(Tp - 19 * ht)} L${n(X0 + 10)} ${n(Tp - 19 * ht)} L${n(X0 + 26 * Math.min(f, 1.2))} ${n(Tp + 1)} Z`, class: 'tail' });
+  const cheat = svg('path', { d: `M${n(X0 + 6)} ${n(B * 0.35)} L${n(X1 - 10)} ${n(B * 0.35)}`, class: 'cheat' });
+  const tip = liv ? svg('path', { d: `M${n(X0 + 1)} ${n(Tp - 13 * ht)} L${n(X0 + 13)} ${n(Tp - 13 * ht)}`, class: 'tail-tip' }) : null;
+  if (liv) { tail.style.fill = liv.c; cheat.style.stroke = liv.c; tip.style.stroke = liv.a; }
+  const eng = [];
+  if (rear) { eng.push(svg('ellipse', { cx: n(X0 + 24), cy: n(Tp + 2), rx: 9, ry: 3.4, class: 'eng' })); if (t.engines === 3) eng.push(svg('ellipse', { cx: n(X0 + 6), cy: n(Tp - 2), rx: 7, ry: 3, class: 'eng' })); }
+  else if (prop) eng.push(svg('ellipse', { cx: n(wx + 4), cy: 7, rx: 7, ry: 2.6, class: 'eng' }), svg('ellipse', { cx: n(wx + 12), cy: 7, rx: 1.2, ry: 8, class: 'prop' }),
+    four ? svg('ellipse', { cx: n(wx - 6), cy: 12, rx: 6, ry: 2.4, class: 'eng' }) : null, four ? svg('ellipse', { cx: n(wx + 1), cy: 12, rx: 1.1, ry: 7, class: 'prop' }) : null);
+  else { eng.push(svg('ellipse', { cx: n(wx), cy: n(B + 4 * h), rx: n(8 * h), ry: n(3.2 * h), class: 'eng' })); if (four) eng.push(svg('ellipse', { cx: n(wx - 12 * ws), cy: n(B + 8 * h), rx: n(7 * h), ry: n(2.8 * h), class: 'eng' })); }
+  const tf = `translate(${x} ${y}) scale(${right ? k : -k} ${k})`;
+  // skuggan på marken ligger utanför bläckkonturen; planet får sin egen kontur
+  return svg('g', {}, shadow ? svg('ellipse', { transform: tf, cx: n((X0 + X1) / 2), cy: n(B + 12), rx: n((X1 - X0) * 0.48), ry: 4, class: 'shadow' }) : null, svg('g', { class: 'ink', transform: tf },
+    gear ? svg('path', { d: `M${n(wx - 2)} ${n(B)} L${n(wx - 2)} ${n(B + 6)} M${n(X1 - 16)} ${n(B)} L${n(X1 - 16)} ${n(B + 5)}`, class: 'gear' }) : null,
+    svg('path', { d: `M${n(X0)} 0 Q${n(X0)} ${n(Tp + 1)} ${n(X0 + 10)} ${n(Tp)} L${n(X1 - 18)} ${n(Tp)} Q${n(X1 - 4)} ${n(Tp + 1)} ${n(X1)} 0 Q${n(X1 - 4)} ${n(B)} ${n(X1 - 18)} ${n(B)} L${n(X0 + 10)} ${n(B)} Q${n(X0)} ${n(B)} ${n(X0)} 0 Z`, class: 'fus' }),
+    t && t.deck2 ? svg('path', { d: `M${n(X1 - 66)} ${n(Tp + 0.5)} Q${n(X1 - 46)} ${n(Tp - 9)} ${n(X1 - 14)} ${n(Tp + 1.5)} Z`, class: 'fus hump' }) : null,
+    cheat, tail, tip,
+    svg('path', { d: `M${n(wx + 6 * ws)} 2 L${n(wx - 12 * ws)} ${n(16 * ws)} L${n(wx - 2 * ws)} ${n(16 * ws)} L${n(wx + 22 * ws)} 2 Z`, class: 'wing' }),
+    ...eng,
+    svg('path', { d: `M${n(X0 + 20)} ${n(Tp * 0.45)} L${n(X1 - 20)} ${n(Tp * 0.45)}`, class: 'windows' })));
 }

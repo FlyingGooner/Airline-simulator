@@ -3,7 +3,7 @@
 :root {
   --primary: #1f6fc5; --on-primary: #ffffff; --primary-text: #155aa3;
   --pos: #1e7d3a; --neg: #c62828; --warn: #a35a00;
-  --sky-top: #6fb2f0; --sky-low: #d8ecff; --sun: #ffd65a; --cloud: #ffffff;
+  --ink: #23263a; --sky-top: #3a86ff; --sky-mid: #74c0ff; --sky-low: #cdeeff; --sky-hor: #fff1c4; --sun: #ffd23f; --cloud: #ffffff;
   --grd-far: #8cc47a; --grd-near: #5d9e4e; --runway: #5b6068; --mark: #f4f4f4; --bld: #e9edf2; --win: #7fb0dc; --tower: #b9d6f2;
   --land: #e7e2d4; --sea: #cfe3f5; --line-mine: var(--primary); --line-rival: #9aa3ad;
 }
@@ -11,7 +11,7 @@
   :root:not([data-theme="light"]) {
     --primary: #5aa9ff; --on-primary: #00203f; --primary-text: #8cc4ff;
     --pos: #5fd57b; --neg: #ff7b72; --warn: #ffb95c;
-    --sky-top: #050b24; --sky-low: #1b2d5c; --sun: #f1f1e6; --cloud: #2a3a63;
+    --ink: #05060f; --sky-top: #060a26; --sky-mid: #18205a; --sky-low: #33306e; --sky-hor: #6a4c86; --sun: #fff6d6; --cloud: #3b4486;
     --grd-far: #1f3324; --grd-near: #142219; --runway: #2a2d33; --mark: #e8d36a; --bld: #3b4252; --win: #ffd97a; --tower: #ffe7a3;
     --land: #2b2f36; --sea: #121a26; --line-rival: #6b7480;
   }
@@ -34,7 +34,7 @@ main input, main select { user-select: text; }
 /* ---------- Bakgrunden: flygplatsen ---------- */
 #scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 #scene svg { width: 100%; height: 100%; display: block; }
-.sky-top { stop-color: var(--sky-top); } .sky-low { stop-color: var(--sky-low); }
+.sky-top { stop-color: var(--sky-top); } .sky-mid { stop-color: var(--sky-mid); } .sky-low { stop-color: var(--sky-low); } .sky-hor { stop-color: var(--sky-hor); }
 .grd-far { stop-color: var(--grd-far); } .grd-near { stop-color: var(--grd-near); }
 .g-winter { --grd-far: #e9eef3; --grd-near: #d6dee6; }
 .g-autumn { --grd-far: #c9a45a; --grd-near: #a8823e; }
@@ -62,20 +62,26 @@ main input, main select { user-select: text; }
 .snow { fill: #fff; opacity: .85; } .rain { stroke: #9fb6cc; stroke-width: 1.2; opacity: .6; }
 .fus { fill: #fafafa; stroke: #c8ced6; stroke-width: 1; } .tail { fill: var(--primary); } .wing { fill: #dfe5ec; } .windows { stroke: #6f93b8; stroke-width: 2.4; stroke-dasharray: 1 5; stroke-linecap: round; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fus { fill: #c9ced8; } :root:not([data-theme="light"]) .windows { stroke: #ffd97a; } }
-/* Långsam rörelse: moln, ett plan som taxar, en start och en landning. Bara transform och opacitet. */
+/* Flygplatsen: plattan, bryggor, ljus och detaljer */
+.apron { fill: color-mix(in srgb, var(--runway) 45%, var(--bld)); opacity: .55; }
+.bridge { fill: color-mix(in srgb, var(--bld) 70%, #7d8794); }
+.taxi-line { stroke: #e8c547; stroke-width: 1; fill: none; opacity: .8; } .piano { stroke: var(--mark); stroke-width: 3; opacity: .85; }
+.far-line { stroke-width: 1; stroke-dasharray: 8 8; }
+.rlights circle { fill: #fff; opacity: .5; }
+.pole { stroke: #8a8f98; stroke-width: 1.5; } .sock { fill: #ff7a1a; }
+.beacon { fill: #ff5a3c; opacity: .4; }
+.gear { stroke: #4a4f57; stroke-width: 2.4; fill: none; } .eng { fill: #c4cbd4; } .prop { fill: #6b7380; opacity: .45; } .hump { stroke: none; } .cheat { stroke: var(--primary); stroke-width: 2.4; opacity: .9; } .tail-tip { stroke: #fff; stroke-width: 3; }
+.contrail { stroke: #fff; stroke-width: 1.6; opacity: .45; stroke-linecap: round; }
+.tug-car { fill: #f2b233; } .cart { fill: #8d99a6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rlights circle { fill: #ffe9a8; opacity: 1; } :root:not([data-theme="light"]) .eng { fill: #9aa3ae; } :root:not([data-theme="light"]) .contrail { opacity: .18; } :root:not([data-theme="light"]) .beacon { animation: beacon 2.4s steps(1) infinite; } }
+:root[data-theme="dark"] .rlights circle { fill: #ffe9a8; opacity: 1; } :root[data-theme="dark"] .beacon { animation: beacon 2.4s steps(1) infinite; }
+@keyframes beacon { 0% { opacity: 1; } 40% { opacity: .25; } }
+/* Rörelse: moln i CSS; trafiken styrs från scene.js (Web Animations, takt efter flygplatsens trafik). */
 .cloud { animation: drift 140s linear infinite; } .cloud.c2 { animation-duration: 190s; animation-delay: -60s; } .cloud.c3 { animation-duration: 240s; animation-delay: -120s; }
 @keyframes drift { from { translate: -480px 0; } to { translate: 480px 0; } }
-.pl-taxi { animation: taxi 46s linear infinite; }
-@keyframes taxi { 0% { transform: translate(-60px, 724px); } 60% { transform: translate(460px, 668px); } 100% { transform: translate(460px, 668px); } }
-.pl-takeoff { opacity: 0; animation: takeoff 46s ease-in infinite; animation-delay: -20s; }
-@keyframes takeoff { 0%, 55% { opacity: 0; transform: translate(-60px, 660px) rotate(0); } 56% { opacity: 1; transform: translate(-60px, 660px) rotate(0); }
-  78% { opacity: 1; transform: translate(260px, 625px) rotate(-3deg); } 100% { opacity: 1; transform: translate(520px, 380px) rotate(-14deg); } }
-.pl-land { opacity: 0; animation: land 46s ease-out infinite; }
-@keyframes land { 0%, 8% { opacity: 0; transform: translate(480px, 380px) rotate(8deg); } 9% { opacity: 1; transform: translate(480px, 380px) rotate(8deg); }
-  30% { opacity: 1; transform: translate(240px, 620px) rotate(3deg); } 44% { opacity: 1; transform: translate(40px, 650px) rotate(0); } 46%, 100% { opacity: 0; transform: translate(0, 652px); } }
+.mv { opacity: 0; }
 html.still #scene * { animation: none !important; }
-html.still .pl-takeoff, html.still .pl-land { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { #scene * { animation: none !important; } .pl-takeoff, .pl-land { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #scene * { animation: none !important; } }
 
 /* ---------- Toppraden och rubriker ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; }
@@ -274,3 +280,39 @@ html, body { overflow-x: clip; }
 .bid-ans { font-size: 1.1rem; font-weight: 600; }
 .bid-block { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--neg) 14%, transparent); }
 .bid-crisis { font-weight: 600; color: var(--pos); }
+
+/* ---------- Mangastil (tunn bläckkontur, klara platta färger) med realistisk flygplats ---------- */
+.ink { filter: url(#ink); } .ink-c { flood-color: var(--ink); }
+.sunrays { fill: #ffe066; animation: spin 90s linear infinite; transform-origin: 318px 120px; }
+@keyframes spin { to { rotate: 360deg; } }
+.g-summer, .g-spring { --grd-far: #8fe06a; --grd-near: #52b83c; }
+.glass { fill: color-mix(in srgb, var(--win) 80%, #fff); } .mullion { stroke: color-mix(in srgb, var(--bld) 70%, #6b7686); stroke-width: 1; fill: none; }
+.roofline { fill: color-mix(in srgb, var(--bld) 60%, #5a6474); } .antenna { stroke: #6b7380; stroke-width: 1.4; fill: none; }
+.door { fill: color-mix(in srgb, var(--bld) 75%, #8892a0); } .door-line { stroke: color-mix(in srgb, var(--bld) 50%, #6b7686); stroke-width: 1; }
+.shadow { fill: #000; opacity: .16; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sunrays { display: none; } :root:not([data-theme="light"]) .glass { fill: var(--win); } :root:not([data-theme="light"]) .shadow { opacity: .3; } }
+:root[data-theme="dark"] .sunrays { display: none; }
+/* Kort, knappar och rubriker med tunn kontur som i ett tecknat spel */
+html:not([data-theme="chalk"]) body .card { border-radius: 16px; box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); margin-bottom: 14px; }
+html:not([data-theme="chalk"]) body .card .card { box-shadow: none; }
+.btn.primary, .card .btn.primary { box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); font-weight: 800; }
+.btn.primary:active { transform: translateY(2px); box-shadow: 0 0 0 1.5px var(--ink), 0 1px 0 1.5px var(--ink); }
+main .title, .start-head .title, .brand, .hub-head b { color: var(--ink); text-shadow: 1.5px 0 0 #fff, -1.5px 0 0 #fff, 0 1.5px 0 #fff, 0 -1.5px 0 #fff, 1px 1px 0 #fff, -1px 1px 0 #fff, 1px -1px 0 #fff, -1px -1px 0 #fff, 0 3px 0 #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(main .title, .start-head .title, .brand, .hub-head b) { color: #fff; text-shadow: 1.5px 0 0 #05060f, -1.5px 0 0 #05060f, 0 1.5px 0 #05060f, 0 -1.5px 0 #05060f, 1px 1px 0 #05060f, -1px 1px 0 #05060f, 1px -1px 0 #05060f, -1px -1px 0 #05060f, 0 3px 0 #05060f; }
+  html:not([data-theme="chalk"]):not([data-theme="light"]) body .card { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000; } }
+.treeline { fill: color-mix(in srgb, var(--grd-far) 55%, #24452c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.g-summer, .g-spring) { --grd-far: #1f3a22; --grd-near: #132617; } }
+:root[data-theme="dark"] :is(.g-summer, .g-spring) { --grd-far: #1f3a22; --grd-near: #132617; }
+.skyline .spire { stroke: color-mix(in srgb, var(--sky-low) 55%, #55657a); stroke-width: 1.2; } .sky-win rect { fill: #fff6c8; opacity: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sky-win rect { opacity: .85; } }
+:root[data-theme="dark"] .sky-win rect { opacity: .85; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#version.version, p.muted.center) { color: #c9c9d8 !important; } }
+:root[data-theme="dark"] :is(#version.version, p.muted.center) { color: #c9c9d8 !important; }
+.far-piano { stroke-width: 1.6; }
+/* Menyraden: nästan ogenomskinlig bas så att texten syns över den färgglada flygplatsen */
+html:not([data-theme="chalk"]) body .tabbar { background: rgba(255, 255, 255, .93) !important; box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink) !important; }
+@media (prefers-color-scheme: dark) { html:not([data-theme="chalk"]):not([data-theme="light"]) body .tabbar { background: rgba(22, 24, 34, .94) !important; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000 !important; } }
+html[data-theme="dark"] body .tabbar { background: rgba(22, 24, 34, .94) !important; }
+body .playbar { background: rgba(255, 255, 255, .93); box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 1.5px var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body .playbar { background: rgba(22, 24, 34, .94); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000; } }
+:root[data-theme="dark"] body .playbar { background: rgba(22, 24, 34, .94); }

@@ -39,6 +39,22 @@ function safe(fn, ...a) {
       el('button', { type: 'button', class: 'btn', 'data-act': 'reload', text: 'Ladda om' }));
   }
 }
+// Bakgrundens trafik: bolagen som flyger från flygplatsen (mest först), deras plantyper och hur mycket trafik det är.
+function sceneTraffic(ap) {
+  const n = {}, types = [];
+  let routes = 0;
+  for (const al of Object.values(S.g.al)) {
+    if (al.dead) continue;
+    let c = al.home === ap ? 4 : 0;
+    for (const r of al.routes) if (r.a === ap || r.b === ap) {
+      c++; routes++;
+      for (const id of r.planes.slice(0, 3)) { const p = al.fleet.find((x) => x.id === id); if (p && types.length < 60) types.push(p.t); }
+    }
+    if (c) n[al.id] = c;
+  }
+  const liv = Object.entries(n).sort((x, z) => z[1] - x[1]).slice(0, 8).map(([id]) => ({ c: S.g.al[id].color, a: S.g.al[id].accent }));
+  return { liv, types, busy: routes >= 25 ? 3 : routes >= 8 ? 2 : 1 };
+}
 function render() {
   const game = !!S.g;
   document.body.classList.toggle('in-game', game);
@@ -58,7 +74,8 @@ function render() {
   const pb = document.getElementById('playbar');
   pb.hidden = !game;
   if (game) pb.replaceChildren(...[safe(playbar)].flat());
-  drawScene(sceneHost, game ? (S.hub || me().home) : (S.wiz && S.wiz.home) || 'ARN', game ? S.g.m : new Date().getFullYear() * 12 + new Date().getMonth());
+  const ap = game ? (S.hub || me().home) : (S.wiz && S.wiz.home) || 'ARN';
+  drawScene(sceneHost, ap, game ? S.g.m : (S.wiz ? S.wiz.year * 12 + 6 : new Date().getFullYear() * 12 + new Date().getMonth()), game ? sceneTraffic(ap) : {});
   sheets();
   syncHistory();
 }
