@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
+import { W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, fleetChief } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
@@ -116,6 +116,10 @@ function planeSheet(sh) {
       el('p', { class: 'muted', text: p.lease.until > g.m ? 'Leasingbolaget säljer till marknadsvärdet plus 8 % så länge avtalet gäller. Efter avtalet bara marknadsvärdet.' : 'Avtalet har gått ut: planet kan köpas till marknadsvärdet.' }),
       el('div', { class: 'btn-row' }, btn('Kontant ' + money(bp), 'buyout', { class: 'btn', 'data-id': p.id, 'data-pay': 'cash' }), btn('Lån 80 %, ' + money(bp * 0.2) + ' nu', 'buyout', { class: 'btn', 'data-id': p.id, 'data-pay': 'loan' })));
   }
+  const rep = P.fleet.find((x) => x.rep === p.id);
+  const repText = rep ? `Ersätts: det nya planet kommer om ${Math.max(0, rep.del - g.m)} mån, byts in på linjen och det här säljs.` : '';
+  if (rep) out.push(el('p', { class: 'muted', text: repText }));
+  if (fleetChief(P) || p.lock) out.push(el('h3', { class: 'sub-h', text: 'Flottchefen' }), seg('plock', [['off', 'Får sköta planet'], ['on', 'Låst: rör inte']], p.lock ? 'on' : 'off'));
   if (r) out.push(btn('Visa linjen', 'route', { class: 'btn', 'data-id': r.id }));
   else if (!(p.del > g.m)) out.push(el('p', { class: 'muted', text: 'Ett ledigt plan sätter du in på en ny linje under Karta eller på en linje du redan har under Linjer.' }));
   out.push(el('div', { class: 'dlg-actions' }, p.del > g.m ? null : p.lease ? btn(p.lease.until > g.m ? 'Lämna tillbaka (' + money(p.lease.fee * 3) + ')' : 'Lämna tillbaka', 'sellq', { class: 'btn danger' }) : btn('Sälj för ' + money(v * 0.95), 'sellq', { class: 'btn danger' }), btn('Stäng', 'close', { class: 'btn' })));
@@ -130,6 +134,7 @@ export const SHEETS = {
 };
 const fail = { cash: 'Kassan räcker inte', credit: 'Banken lånar inte ut till dig just nu', notavail: 'Typen tillverkas inte längre', gone: 'Planet är redan sålt' };
 export const ACTS = {
+  seg_plock: (t, c) => { const p = me().fleet.find((x) => x.id === S.sheet.id); if (!p) return; if (t.dataset.v === 'on') p.lock = 1; else delete p.lock; c.persist(); c.render(); },
   buyout: (t, c) => { const res = buyoutLease(S.g, me(), t.dataset.id, t.dataset.pay); if (res) { c.toast(fail[res] || 'Det gick inte'); return; } c.persist(); c.render(); c.toast('Planet är ert nu'); },
   buynew: (t, c) => { S.sheet = { kind: 'buy' }; c.render(); },
   buyused: (t, c) => { S.sheet = { kind: 'used' }; c.render(); },

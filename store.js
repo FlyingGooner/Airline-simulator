@@ -41,6 +41,9 @@ function vPlane(p) {
   if (p.name) o.name = str(p.name, 30);
   if (p.lent) o.lent = int(p.lent, 0, 30000);
   if (p.fix) o.fix = int(p.fix, 0, 30000);
+  if (p.lock) o.lock = 1;
+  if (id(p.for)) o.for = id(p.for);
+  if (id(p.rep)) o.rep = id(p.rep);
   return o;
 }
 function vRoute(r) {
@@ -109,7 +112,7 @@ function vAirline(a) {
   if ([1, 2].includes(a.ffp)) o.ffp = a.ffp;
   if (a.owner === 'P' && a.id !== 'P') o.owner = 'P';
   if (Array.isArray(a.staff)) o.staff = a.staff.filter(isObj).slice(0, 400).map((p) => {
-    const role = ['adm', 'hub', 'line'].includes(p.role) ? p.role : null, at = role === 'hub' || role === 'adm' ? apId(p.at) : id(p.at);
+    const role = ['adm', 'hub', 'line', 'fleet'].includes(p.role) ? p.role : null, at = role === 'hub' || role === 'adm' || role === 'fleet' ? apId(p.at) : id(p.at);
     if (!role || !at || !id(p.id)) return null;
     const sk = num(p.sk, 1, 5, 2);
     const x = { id: p.id, n: str(p.n, 40) || '?', f: p.f ? 1 : 0, cc: typeof p.cc === 'string' && /^[A-Z]{2}$/.test(p.cc) ? p.cc : 'GB', by: int(p.by, 1880, 2040, 1960), sk, pot: num(p.pot, sk, 5, sk),
@@ -123,11 +126,15 @@ function vAirline(a) {
     if (role === 'line' && Array.isArray(p.xr)) { const xr = [...new Set(p.xr.filter((v) => id(v) && v !== at))].slice(0, 5); if (xr.length) x.xr = xr; }
     if (p.sick != null) x.sick = int(p.sick, 0, 30000);
     if (p.w) x.w = int(p.w, 0, 9);
+    if (p.lw != null) x.lw = int(p.lw, 0, 30000);
+    if (role === 'hub' && [1, 2, 3].includes(p.wl)) x.wl = p.wl;
+    if (role === 'hub' && [2, 3, 4].includes(p.sp)) x.sp = p.sp;
     return x;
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
   if (a.autoHub === true) o.autoHub = true;
   if (a.admLead === true) o.admLead = true;
+  if (isObj(a.fl)) { const f = a.fl, x = {}; if (['lease', 'loan', 'cash'].includes(f.pay)) x.pay = f.pay; if ([0, 1, 3, 6, 12].includes(f.res)) x.res = f.res; if ([18, 22, 26].includes(f.age)) x.age = f.age; if (f.ask === true) x.ask = true; o.fl = x; }
   if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
   if (isObj(a.last)) { o.last = {}; for (const [k, v] of Object.entries(a.last).slice(0, 30)) if (/^[a-z]{1,12}$/.test(k)) o.last[k] = num(v, -BIG, BIG, 0); }
@@ -212,13 +219,13 @@ export function validate(g) {
 const ls = () => globalThis.localStorage;
 // Spelet utan sådant som räknas fram igen (cachar, tillfälliga fält).
 // Plan och linjer sparas som rader (listor) i stället för objekt: en sparplats blir ungefär hälften så stor.
-const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0]);
+const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0, p.lock ? 1 : 0, p.for || 0, p.rep || 0]);
 const routeRow = (r) => (Array.isArray(r) ? r : [r.id, r.a, r.b, r.planes.join(' '), r.freq, r.p.E, r.p.B, r.p.F, r.loss, r.since, r.promo ? [r.promo.pct, r.promo.until] : 0,
   r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0, r.st.f || 0] : 0, r.p.W || 0, r.sea || 0, r.under || 0, r.floor ? [r.floor.p, r.floor.until] : 0, r.manual ? 1 : 0, r.mgr || 0, r.cr ?? null, r.fc ? [r.fc.p, r.fc.at, r.fc.by || 0] : 0]);
 function planeObj(a) {
   if (!Array.isArray(a)) return a;
   const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], W: a[15] || 0, B: a[7], F: a[8] } };
-  if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] }; if (a[13]) o.lent = a[13]; if (a[14]) o.fix = a[14];
+  if (a[9]) o.del = a[9]; if (a[10]) o.idle = a[10]; if (a[11]) o.name = a[11]; if (Array.isArray(a[12])) o.lease = { fee: a[12][0], until: a[12][1] }; if (a[13]) o.lent = a[13]; if (a[14]) o.fix = a[14]; if (a[16]) o.lock = 1; if (a[17]) o.for = a[17]; if (a[18]) o.rep = a[18];
   return o;
 }
 function routeObj(a) {

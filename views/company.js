@@ -32,7 +32,7 @@ const ADV = {
   ffp: ['De flesta stora bolag har bonusprogram', 'Starta ett bonusprogram med poäng?'],
   low: ['Låg beläggning', ''],
   inv: ['', ''],
-  renew: ['Ett plan behöver ersättas', 'Beställa ett nytt plan?'],
+  renew: ['Ett plan behöver ersättas', 'Beställa ett nytt? Det byts in och det gamla säljs när det kommer.'],
   grow: ['Linjerna är fulla och planen räcker inte till fler turer', 'Beställa fler plan?'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
@@ -372,7 +372,8 @@ export const ACTS = {
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
   advok: (t, c) => {
     const a = (S.g.advice || []).find((x) => x.id === t.dataset.id);
-    if (a && (a.kind === 'renew' || a.kind === 'grow' || a.kind === 'spare')) { dismissAdvice(S.g, a.id); S.sheet = { kind: 'buy', t: a.t }; c.persist(); c.render(); return; }
+    if (a && a.kind === 'renew') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Beställt. Planet byts in och det gamla säljs när det nya kommer'); } else c.toast('Kassan räcker inte'); return; }
+    if (a && (a.kind === 'grow' || a.kind === 'spare')) { dismissAdvice(S.g, a.id); S.sheet = { kind: 'buy', t: a.t }; c.persist(); c.render(); return; }
     if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); }
   },
   advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['renew', 'grow', 'spare', 'close'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },

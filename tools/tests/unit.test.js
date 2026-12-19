@@ -630,3 +630,60 @@ T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   P.loans = [{ bal: 5e8, rate: 8, left: 100, kind: 'bank' }];
   T.ok(S.rating(g, P) === 'CCC' || S.rating(g, P) === 'B', 'efter ett år med förluster och stor skuld: ' + S.rating(g, P));
 });
+T.test('flottchef: ersätter gamla plan, byter in och säljer, löser lånet; sparas', () => {
+  const g = game(1995, 23), P = g.al.P;
+  S.stepMonth(g);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  const other = z.a === P.home ? z.b : z.a, d = S.distKm(W.airports[P.home], W.airports[other]);
+  const t = S.bestType(d, W.airports[P.home], W.airports[other], 1995, 150);
+  const old = S.newPlane(g, P, t, g.m - 12 * 25, 'std');
+  const r = S.addRoute(g, P, P.home, other, [old.id], 3, S.suggestPrices(P.home, other, 1995));
+  P.cash = 5e9;
+  const fc = S.hireStaff(g, P, S.bestCandidate(g, P, 'fleet', P.home), 'bal');
+  T.ok(fc && S.fleetChief(P), 'flottchef anställd');
+  fc.sk = 5; fc.hm -= 24; fc.mor = 80;
+  P.fl = { pay: 'cash', res: 0, age: 22 };
+  let ordered = null;
+  for (let i = 0; i < 6 && !ordered; i++) { S.stepMonth(g); g.pending = []; ordered = P.fleet.find((p) => p.rep === old.id); }
+  T.ok(ordered, 'ersättare beställd');
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.al.P.fleet.find((p) => p.id === ordered.id).rep === old.id && v.al.P.fl.pay === 'cash' && v.al.P.staff.some((p) => p.role === 'fleet'), 'sparas');
+  for (let i = 0; i < 14 && P.fleet.some((p) => p.id === old.id); i++) { S.stepMonth(g); g.pending = []; }
+  T.ok(!P.fleet.some((p) => p.id === old.id), 'gamla planet sålt');
+  T.ok(P.routes.find((x) => x.id === r.id) && ordered.r === r.id, 'nya planet på linjen');
+});
+T.test('ja till rådet att ersätta: beställs, byts in och säljs utan flottchef', () => {
+  const g = game(1995, 24), P = g.al.P;
+  S.stepMonth(g);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  const other = z.a === P.home ? z.b : z.a, d = S.distKm(W.airports[P.home], W.airports[other]);
+  const t = S.bestType(d, W.airports[P.home], W.airports[other], 1995, 150);
+  const old = S.newPlane(g, P, t, g.m - 12 * 25, 'std');
+  S.addRoute(g, P, P.home, other, [old.id], 3, S.suggestPrices(P.home, other, 1995));
+  P.cash = 5e9;
+  g.advice = [{ kind: 'renew', id: 'aX', m: g.m, pl: old.id, t: S.successor(g, t, 1995).id, n: 25, amt: 0 }];
+  T.ok(S.applyAdvice(g, 'aX'), 'beställt');
+  for (let i = 0; i < 14 && P.fleet.some((p) => p.id === old.id); i++) { S.stepMonth(g); g.pending = []; }
+  T.ok(!P.fleet.some((p) => p.id === old.id) && P.fleet.length === 1 && P.fleet[0].r, 'bytt och sålt');
+});
+T.test('hubbchefen varnar och ersätter svaga linjechefer efter valt antal varningar, och fördelar linjer', () => {
+  const g = game(1995, 25), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 24; h.mor = 80; h.wl = 2;
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const dests = [...new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.st && (r.a === P.home || r.b === P.home)).map((r) => (r.a === P.home ? r.b : r.a)))].slice(0, 4);
+  const rs = dests.map((b) => S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t, g.m, 'std').id], 2, S.suggestPrices(P.home, b, 1995)));
+  const lc = S.hireStaff(g, P, S.candidates(g, P, 'line', rs[0].id)[0], 'bal');
+  let warned = false, replaced = false;
+  for (let i = 0; i < 60 && !replaced; i++) {
+    const p = P.staff.find((x) => x.id === lc.id); if (p) { p.mor = 25; p.hm = Math.min(p.hm, g.m - 12); if (p.w) warned = true; }
+    S.stepMonth(g); g.pending = [];
+    replaced = !P.staff.some((x) => x.id === lc.id);
+  }
+  T.ok(warned && replaced, 'varnad och sedan ersatt');
+  h.sp = 3; S.hubOrder(g, P, h.id, 'spread', h.sp);
+  const lcs = P.staff.filter((x) => x.role === 'line');
+  T.ok(lcs.some((x) => (x.xr || []).length >= 1) && lcs.every((x) => 1 + (x.xr || []).length <= 3), 'linjer fördelade, högst 3 var');
+  const v = ST.validate(JSON.parse(ST.pack(g)));
+  T.ok(v.al.P.staff.find((x) => x.role === 'hub').wl === 2 && v.al.P.staff.find((x) => x.role === 'hub').sp === 3, 'sparas');
+});

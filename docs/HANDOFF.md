@@ -1,4 +1,4 @@
-# Handoff (2026-12-19, efter 0.2.22)
+# Handoff (2026-12-19, efter 0.2.23)
 
 Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenariotest) låg i sessionens scratchpad och försvinner vid clear; de beskrivs nedan så att de kan skrivas om.
 
@@ -49,22 +49,24 @@ Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenari
 6. Balansagenten arbetade i en scratchpad-kopia som försvinner vid clear. Kör om den om det behövs: AI-marginalen ligger på 10–20 % mot målet 3–8 %, och boten går i konkurs 1989 vid start 1960 (seed 1).
 7. Resten av PLAN 3e: flytta plan mellan linjer, linjechefen begär plan, misstag och granskning. Sedan steg 2 (balans) och steg 4 (manual sv + en med alla chefsfunktioner).
 
-## Nästa stora sak: flottchef (användaren 2026-12-19)
-Ny roll `role: 'fleet'`, en per bolag, under den administrativa chefen. Anställs som de andra: fem kandidater, lön, humör, startsträcka. Hanteringen av flygplan sköts då helt automatiskt.
-- **Beställer:** fler plan till fulla linjer, och ersättare för gamla eller slitna plan (`successor()`, `renewSaving()`).
-- **Roterar:** sätter in nya plan på linjen när de levereras, flyttar lediga plan till linjer som behöver dem och håller ungefär ett reservplan per tolv (`spareShare`).
-- **Säljer och löser:** säljer gamla plan (`sellPlane`, som löser planets lån via `planeLoanPayoff`). Lämnar tillbaka leasade plan när avtalet går ut, eller köper ut dem när det lönar sig (`buyoutLease`).
-- **Inställningar på kortet:**
+## Klart i 0.2.23: flottchef och hubbchefens tillsyn
+- **Flottchef** (`role: 'fleet'`, `fleetMonth()` i sim.js, inställningar i `al.fl`):
   - Betalning: leasing, lån eller kontant.
-  - Kassareserv: hur många månaders kostnader som alltid ska finnas kvar.
-  - Ersätt vid ålder: 18, 22 eller 26 år.
-  - Sköter själv eller Frågar först (förslag via `g.props` eller råd).
-  - Lås ett plan som chefen inte får röra.
-- **Kvalitet:** en sämre chef beställer ibland fel typ, för tidigt eller för sent. Administrationen ska hålla koll på det.
-- **Rapport:** varje kvartal (händelse), och beslutsloggen.
-- **Sparning:** ändra `validate()`/`pack()` för rollen och de nya inställningarna, och lägg till enhetstester och ett Playwright-test.
-
-Se också över chefsfunktionerna: cheferna lönar sig lite (punkt 4 ovan) och testskriptet kraschade på linjechefens kort (punkt 3).
+  - Ersätt vid 18, 22 eller 26 år.
+  - Kassareserv i månader.
+  - "Sköter flottan" eller "Frågar först".
+- **Vad flottchefen gör:**
+  - Beställer ersättare och fler plan till fulla linjer.
+  - Sätter in reservplan och säljer överflödiga.
+  - Köper ut leasade plan eller ersätter dem.
+  - En sämre chef väljer ibland fel typ eller hinner inte.
+- **Beställda plan** bär `p.for` (linjen) och `p.rep` (planet de ersätter). `fleetDeliver()` byter in dem och säljer det gamla varje månad, även utan flottchef. Rådet "Ett plan behöver ersättas" beställer därför direkt när du säger ja.
+- **Lås ett plan** (`p.lock`) i planets ark under Flotta.
+- **Hubbchefen:**
+  - Varnar svaga linjechefer och ersätter dem efter `h.wl` varningar (högst en varning per halvår, `p.lw`).
+  - Fördelar linjer utan linjechef automatiskt, högst `h.sp` linjer per chef.
+- **Testat:** enhetstester 41 ok, Playwright ljust och mörkt (alla reglage sparas, inga JS-fel), test-all grönt.
+- **Inte testat:** att flottchefen sköter flottan rimligt över många år. Kör en lång simulering med flottchef och kontrollera kassa och antal plan.
 
 ## Balansagentens ogranskade ändring
 Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agent-ogranskad.patch` (sim.js och tools/balance.mjs: leasing och ett lönsamhetskrav när boten bygger ut). Den är **inte granskad och inte testad**. Läs den, kör `tools/balance.mjs` före och efter, och ta bara med det som håller. Radera sedan filen.
