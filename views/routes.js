@@ -1,7 +1,7 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
 import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, canFly, campaign, seatsOf } from '../sim.js';
-import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg } from '../ui.js';
-import { rivalTable } from './hub.js';
+import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider } from '../ui.js';
+import { rivalTable, priceText } from './hub.js';
 
 export function render() {
   const P = me(), rs = P.routes.slice().sort((a, b) => (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));
@@ -43,11 +43,10 @@ function routeSheet(sh) {
   for (const c of ['E', 'B', 'F']) {
     if (!cls[c]) continue;
     const refC = ref * classMult(c, d), name = { E: 'Ekonomi', B: 'Business', F: 'Första klass' }[c];
-    out.push(el('div', { class: 'stepper' }, el('span', { class: 'st-label', text: name + ' · referens ' + fare(refC) }),
-      el('div', { class: 'st-row' }, btn('−', 'rprice', { class: 'icon-btn', 'data-c': c, 'data-d': -1, 'aria-label': 'Sänk' }), el('b', { text: fare(r.p[c]) + ' (' + pct(r.p[c] / refC) + ')' }), btn('+', 'rprice', { class: 'icon-btn', 'data-c': c, 'data-d': 1, 'aria-label': 'Höj' }))));
+    out.push(slider({ label: name + ' · referens ' + fare(refC), act: 'rprice', value: Math.round(r.p[c] / refC * 100), min: 40, max: 200, text: priceText(r.p[c], refC),
+      marks: [[70, 'Lågt'], [100, 'Referens'], [130, 'Högt']], data: { c } }));
   }
-  out.push(el('div', { class: 'stepper' }, el('span', { class: 'st-label', text: 'Turer per vecka (högst ' + mx + ' med planen)' }),
-    el('div', { class: 'st-row' }, btn('−', 'rfreq', { class: 'icon-btn', 'data-d': -1, 'aria-label': 'Färre' }), el('b', { text: String(r.freq) }), btn('+', 'rfreq', { class: 'icon-btn', 'data-d': 1, 'aria-label': 'Fler' }))));
+  out.push(slider({ label: 'Turer per vecka (högst ' + mx + ' med planen)', act: 'rfreq', value: r.freq, min: 1, max: Math.max(1, mx), text: String(r.freq) }));
   // Plan
   out.push(el('h3', { class: 'sub-h', text: 'Plan på linjen' }), el('ul', { class: 'rows' }, planes.map((p) => el('li', {}, el('div', { class: 'row static' },
     el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(p.t) }), el('small', { text: seatsOf(p.cab) + ' platser · ' + Math.round((g.m - p.built) / 12) + ' år' })),
@@ -81,6 +80,8 @@ export const SHEETS = {
 export const ACTS = {
   gomap: (t, c) => c.go('map'),
   route: (t, c) => { S.sheet = { kind: 'route', id: t.dataset.id }; S.sheet2 = null; c.render(); },
+  rprice_set: (v, t) => { const r = cur(), k = t.dataset.c, d = distKm(W.airports[r.a], W.airports[r.b]), refC = refFare(d, yearOf(S.g.m)) * classMult(k, d); r.p[k] = Math.max(5, Math.round(refC * v / 100)); return priceText(r.p[k], refC); },
+  rfreq_set: (v) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), Math.round(v))); return String(r.freq); },
   rprice: (t, c) => { const r = cur(), k = t.dataset.c; r.p[k] = Math.max(5, Math.round(r.p[k] * (+t.dataset.d > 0 ? 1.05 : 1 / 1.05))); c.render(); },
   rfreq: (t, c) => { const r = cur(); r.freq = Math.max(1, Math.min(routeMaxFreq(S.g, me(), r), r.freq + +t.dataset.d)); c.render(); },
   rdetach: (t, c) => { const r = cur(), p = me().fleet.find((x) => x.id === t.dataset.id); if (!p || r.planes.length < 2) return; p.r = null; r.planes = r.planes.filter((x) => x !== p.id); r.freq = Math.min(r.freq, routeMaxFreq(S.g, me(), r)); c.render(); },

@@ -165,3 +165,14 @@ T.test('leasing: ingen skuld, hyra varje månad, tillbakalämning i förtid kost
   const c1 = P.cash, back = S.sellPlane(g, P, out[0].id);
   T.eq(back, -out[0].lease.fee * 3); T.eq(P.cash, c1 - out[0].lease.fee * 3);
 });
+T.test('leasing: köpa loss kostar marknadsvärdet plus 8 % under avtalet', () => {
+  const g = game(1990, 2), P = g.al.P, t = W.typeList.find((x) => S.typeAvail(x, 1990) && x.size === 'jet');
+  const [p] = S.buyNew(g, P, t, 1, 'std', 'lease');
+  while (p.del > g.m) S.stepMonth(g);
+  const price = S.buyoutPrice(g, p), v = S.planeValue(p, t, g.m);
+  T.ok(Math.abs(price - v * 1.08) < 2, 'pris');
+  P.cash = price + 1;
+  T.eq(S.buyoutLease(g, P, p.id, 'cash'), null);
+  T.ok(!p.lease && P.cash < 2, 'ägt och betalt');
+  T.eq(S.buyoutLease(g, P, p.id, 'cash'), 'gone');
+});

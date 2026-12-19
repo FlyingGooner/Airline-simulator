@@ -100,8 +100,23 @@ export const card = (cls, ...kids) => el('section', { class: 'card' + (cls ? ' '
 export const kv = (k, v, cls) => el('div', { class: 'kv' + (cls ? ' ' + cls : '') }, el('span', { text: k }), el('b', { text: v }));
 export const stat = (n, label, cls) => el('div', { class: 'stat' + (cls ? ' ' + cls : '') }, el('b', { class: 'stat-n', text: n }), el('span', { text: label }));
 export const tone = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+// Reglage med −/+ (håll in för att fortsätta) och markeringar under. Handlingen <act>_set(v, t) sätter värdet och ger texten;
+// medan man drar visas bara texten, vyn ritas om när man släpper. marks: [[värde, text], …].
+export function slider({ label, act, value, min, max, step = 1, text, marks = [], data = {} }) {
+  const pos = (v) => ((Math.max(min, Math.min(max, v)) - min) / (max - min) * 100).toFixed(1) + '%';
+  const d = Object.fromEntries(Object.entries(data).map(([k, v]) => ['data-' + k, v]));
+  return el('div', { class: 'slider' },
+    el('div', { class: 'sl-head' }, el('span', { class: 'st-label', text: label }), el('b', { class: 'sl-val', text })),
+    el('div', { class: 'sl-row' }, btn('−', act, { class: 'icon-btn', 'data-d': -1, 'aria-label': 'Minska', ...d }),
+      el('input', { type: 'range', min, max, step, value: Math.max(min, Math.min(max, value)), 'data-live': 'slide', 'data-on': 'slidedone', 'data-set': act + '_set', 'aria-label': label, ...d }),
+      btn('+', act, { class: 'icon-btn', 'data-d': 1, 'aria-label': 'Öka', ...d })),
+    marks.length ? el('div', { class: 'sl-marks', 'aria-hidden': 'true' }, marks.map(([v, t]) => { const m = el('span', { text: t }); m.style.left = pos(v); return m; })) : null);
+}
+// Prisnivå mot referenspriset: lågt, medel eller högt.
+export const priceZone = (ratio) => (ratio < 0.85 ? 'lågt' : ratio > 1.15 ? 'högt' : 'medel');
 export function seg(name, options, value) {
-  return el('div', { class: 'segs segmented', role: 'radiogroup' }, options.map(([v, label]) => el('button', { type: 'button', class: 'seg' + (v === value ? ' on' : ''), 'data-act': 'seg', 'data-name': name, 'data-v': v, 'aria-pressed': v === value ? 'true' : 'false', text: label })));
+  // ett val, inte en ny sida: ingen sidledsglidning från motion.js (utom Karta/Lista)
+  return el('div', { class: 'segs segmented', role: 'radiogroup', 'data-m3': name === 'mapmode' ? null : 'none' }, options.map(([v, label]) => el('button', { type: 'button', class: 'seg' + (v === value ? ' on' : ''), 'data-act': 'seg', 'data-name': name, 'data-v': v, 'aria-pressed': v === value ? 'true' : 'false', text: label })));
 }
 // Bolagets märke: färgad ring eller ruta med en enkel symbol.
 export function logo(al, size = 28) {

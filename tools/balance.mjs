@@ -38,10 +38,14 @@ function priceAndFreq(y) {
     if (r.loss >= 6 && r.st.load < 0.6 && P.routes.length > 1) S.closeRoute(g, P, r.id);
   }
 }
+const price0 = (t) => S.newPlanePrice(t, 1);
 function buy(t, y, renewal = false) {
   // håll nere skulden: köp inte när skulden är över 70 % av årsintäkten (förnyelse tillåts upp till 90 %)
   const debt = P.loans.reduce((s2, l) => s2 + l.bal, 0), yrRev = P.hist.slice(-12).reduce((s2, h) => s2 + h.rev, 0);
-  if (yrRev > 0 && debt > yrRev * (renewal ? 0.9 : 0.7)) return null;
+  // hög skuld eller tunn kassa: leasa i stället för att låna (ingen kontantinsats, ingen skuld)
+  const leased = P.fleet.filter((p) => p.lease).length;
+  const leaseOk = !['CCC'].includes(S.rating(g, P)) && P.cash > reserve() && leased < P.fleet.length * 0.5 && (P.hist.slice(-12).reduce((s2, h) => s2 + h.profit, 0) > 0);
+  if (yrRev > 0 && debt > yrRev * (renewal ? 0.9 : 0.7)) return leaseOk ? S.buyNew(g, P, t, 1, 'std', 'lease') : null;
   const okCredit = !['CCC', 'B'].includes(S.rating(g, P));
   const price = S.newPlanePrice(t, 1);
   // förnyelse: låna handpenningen i banken om kreditbetyget är bra (som en människa skulle göra)

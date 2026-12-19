@@ -1,8 +1,17 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign } from '../sim.js';
+import { invCost, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign } from '../sim.js';
 import { S, el, btn, card, money, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
 
 const LEVEL = ['Minimal', 'Låg', 'Normal', 'Hög', 'Högsta'];
+// Kostnad per nivå under knapparna: kronor per månad och skillnad mot nuvarande nivå.
+function invCosts(P, k) {
+  const now = invCost(P, k, P.inv[k]);
+  if (now == null || !(P.last.rev > 0)) return el('p', { class: 'muted inv-cost', text: 'Kostnaden visas efter första spelade månaden.' });
+  return el('div', {}, el('div', { class: 'inv-grid' }, LEVEL.map((_, i) => {
+    const c = invCost(P, k, i), d = now > 0 ? Math.round((c / now - 1) * 100) : 0;
+    return el('span', { class: i === P.inv[k] ? 'on' : '' }, el('b', { text: money(c) }), el('small', { class: i === P.inv[k] ? '' : d > 0 ? 'neg' : 'pos', text: i === P.inv[k] ? 'nu' : (d > 0 ? '+' : '−') + Math.abs(d) + ' %' }));
+  })), el('p', { class: 'muted inv-cost', text: 'Kostnad per månad nu: ' + money(now) + '. Under varje nivå: ny kostnad och skillnad mot nu.' }));
+}
 const INV = [
   ['service', 'Service', 'Mat, bemötande, komfort. Höjer rykte och lojalitet, kostar per resenär.'],
   ['marketing', 'Marknadsföring', 'Kännedom i länderna du flyger till. Andel av intäkten.'],
@@ -42,7 +51,7 @@ export function render() {
     el('p', { class: 'muted', text: 'Räntan följer årets ränteläge och ditt kreditbetyg. Inflationen gör gamla lån billigare med tiden. Kassan negativ i sex månader = konkurs.' })));
   // Satsningar
   out.push(card('', el('h2', { text: 'Satsningar' }), ...INV.map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
-    seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])))),
+    seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])), invCosts(P, k))),
     el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })));
   // Reklam
   const ccs = [...new Set(P.routes.flatMap((r) => [W.airports[r.a].cc, W.airports[r.b].cc]).concat(homeCC))];

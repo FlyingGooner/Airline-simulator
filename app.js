@@ -25,7 +25,12 @@ const app = document.getElementById('app'), tabbar = document.querySelector('.ta
 const dlg = document.getElementById('sheet'), dlg2 = document.getElementById('sheet2');
 const VIEWS = { map: hub.render, routes: routes.render, fleet: fleet.render, company: company.render, settings: settings.render };
 const SHEETS = { ...hub.SHEETS, ...routes.SHEETS, ...fleet.SHEETS, ...company.SHEETS, ...settings.SHEETS, ...start.SHEETS, ...decide.SHEETS, report: report.render };
-const ACTS = { ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS };
+const SLIDE = {
+  // reglage: medan man drar uppdateras bara texten, när man släpper ritas vyn om
+  slide: (t) => { const f = ACTS[t.dataset.set]; if (!f) return; const txt = f(+t.value, t); const v = t.closest('.slider')?.querySelector('.sl-val'); if (v && txt != null) v.textContent = txt; },
+  slidedone: (t, c) => { const f = ACTS[t.dataset.set]; if (f) { f(+t.value, t); c.render(); } },
+};
+const ACTS = { ...SLIDE, ...start.ACTS, ...hub.ACTS, ...routes.ACTS, ...fleet.ACTS, ...company.ACTS, ...settings.ACTS, ...report.ACTS, ...decide.ACTS };
 
 /* ---------- Ritning ---------- */
 function safe(fn, ...a) {
@@ -133,11 +138,42 @@ tabbar.addEventListener('click', (ev) => {
   go(t.dataset.view);
 });
 
+// Svep sidledes på menyn nertill → nästa/föregående flik (samma i alla appar).
+(function navSwipe(nav, item, on) {
+  if (!nav) return;
+  let t0 = null;
+  nav.addEventListener('touchstart', (e) => { const t = e.touches[0]; t0 = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  nav.addEventListener('touchend', (e) => {
+    if (!t0) return;
+    const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y; t0 = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    const items = [...nav.querySelectorAll(item)].filter((x) => !x.hidden && x.offsetParent);
+    const next = items[items.findIndex((x) => x.matches(on)) + (dx > 0 ? 1 : -1)];
+    if (next) next.click();
+  }, { passive: true });
+})(tabbar, '.tab', '.on');
+
 /* ---------- Handlingar: en klickhanterare, data-act på elementet ---------- */
 const ctx = { render, go, back, play, persist, openGame, quit, toast, CONFIG };
+// Håll in −/+: handlingen upprepas, allt snabbare. Knappen ritas om under tiden, så dess data sparas.
+let hold = null, skipClick = false;
+function holdStart(ev) {
+  const t = ev.target.closest('.icon-btn[data-act]');
+  if (!t || S.busy) return;
+  const a = t.dataset.act, ds = { ...t.dataset }, fn = ACTS[a];
+  if (!fn) return;
+  holdStop();
+  hold = { n: 0 };
+  const tick = () => { if (!hold) return; fn({ dataset: ds }, ctx); hold.n++; skipClick = true; hold.timer = setTimeout(tick, hold.n > 10 ? 50 : hold.n > 4 ? 90 : 140); };
+  hold.timer = setTimeout(tick, 420);
+}
+function holdStop() { if (hold) { clearTimeout(hold.timer); hold = null; } }
+for (const host of [app, dlg, dlg2]) host.addEventListener('pointerdown', holdStart);
+for (const e of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(e, () => { holdStop(); setTimeout(() => { skipClick = false; }, 0); });
 function onAct(ev) {
   const t = ev.target.closest('[data-act]');
   if (!t || S.navPending || S.busy) return;
+  if (skipClick && t.classList.contains('icon-btn')) { skipClick = false; return; }
   const a = t.dataset.act;
   if (a === 'reload') { location.reload(); return; }
   if (a === 'close') { back(); return; }

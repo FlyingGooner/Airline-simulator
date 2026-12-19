@@ -1,6 +1,6 @@
 // views/hub.js – fliken Karta: basen med karta eller lista, utforska linjer och flygplatsens lager (underlag, konkurrenter, öppna linje).
 import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, canFly, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
-import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country } from '../ui.js';
+import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
 
 const myRouteTo = (P, a, b) => P.routes.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
@@ -142,8 +142,9 @@ function openForm(sh, A, B, y) {
   const est = routeEstimate(S.g, P, A.id, B.id, pl.t, pl.preset, sh.freq, prices);
   box.append(
     el('label', { class: 'field' }, el('span', { text: 'Plan' }), el('select', { 'data-on': 'oplane' }, fit.map((p) => el('option', { value: p.id, selected: p.id === sh.plane ? true : null, 'data-no-tr': '', text: typeName(p.t) + ' · ' + seatsOf(p.cab) + ' platser' })))),
-    stepper('Turer per vecka (tur och retur)', String(sh.freq) + ' av ' + mx, 'ofreq'),
-    stepper('Pris ekonomi, enkel resa', fare(sh.pE) + ' (förslag ' + fare(sug.E) + ')', 'oprice'),
+    slider({ label: 'Turer per vecka (tur och retur)', act: 'ofreq', value: sh.freq, min: 1, max: mx, text: sh.freq + ' av ' + mx }),
+    slider({ label: 'Pris ekonomi, enkel resa', act: 'oprice', value: Math.round(sh.pE / sug.E * 100), min: 40, max: 200, text: priceText(sh.pE, sug.E),
+      marks: [[70, 'Lågt'], [100, 'Förslag'], [130, 'Högt']] }),
     el('div', { class: 'est' }, kv('Uppskattade resenärer/mån', int(est.pax)), kv('Beläggning', pct(est.load)), kv('Intäkter/mån', money(est.rev)), kv('Kostnader/mån', money(est.cost)),
       kv('Resultat/mån', money(est.profit, { sign: true }), est.profit >= 0 ? 'pos' : 'neg')),
     el('p', { class: 'muted', text: 'Uppskattningen gäller när resenärerna lärt känna dig. Nya linjer tar några månader att växa.' }),
@@ -152,8 +153,8 @@ function openForm(sh, A, B, y) {
     btn('Öppna linjen', 'openroute', { class: 'btn primary' }));
   return box;
 }
-const stepper = (label, value, act) => el('div', { class: 'stepper' }, el('span', { class: 'st-label', text: label }),
-  el('div', { class: 'st-row' }, btn('−', act, { class: 'icon-btn', 'data-d': -1, 'aria-label': 'Minska' }), el('b', { text: value }), btn('+', act, { class: 'icon-btn', 'data-d': 1, 'aria-label': 'Öka' })));
+// Pris med nivå: "1 234 kr · medel (100 %)"
+export const priceText = (p, ref) => fare(p) + ' · ' + priceZone(p / ref) + ' (' + Math.round(p / ref * 100) + ' %)';
 
 export const SHEETS = { airport: airportSheet, hubq: hubConfirm };
 export const ACTS = {
@@ -171,6 +172,8 @@ export const ACTS = {
   },
   ocamp: (t, c) => { S.sheet.camp = t.checked; c.render(); },
   oplane: (t, c) => { S.sheet.plane = t.value; S.sheet.freq = 0; c.render(); },
+  ofreq_set: (v, t) => { S.sheet.freq = Math.max(1, Math.round(v)); return S.sheet.freq + ' av ' + t.max; },
+  oprice_set: (v) => { const sh = S.sheet, sug = suggestPrices(hubOf(), sh.id, yearOf(S.g.m)); sh.pE = Math.max(5, Math.round(sug.E * v / 100)); return priceText(sh.pE, sug.E); },
   ofreq: (t, c) => { S.sheet.freq = Math.max(1, S.sheet.freq + +t.dataset.d); c.render(); },
   oprice: (t, c) => { S.sheet.pE = Math.max(5, Math.round(S.sheet.pE * (+t.dataset.d > 0 ? 1.05 : 0.95))); c.render(); },
   openroute: (t, c) => {

@@ -190,12 +190,27 @@ const feeEra = (y) => Math.min(1, 0.55 + (y - 1960) / 90);
 export const LEVELS = [0, 1, 2, 3, 4];   // minimal, låg, normal, hög, högsta
 const MAINT_MULT = [0.72, 0.86, 1, 1.12, 1.28], STAFF_MULT = [0.78, 0.9, 1, 1.1, 1.25], SERVICE_PAX = [0, 3, 7, 12, 19];
 const MARKETING_SHARE = [0, 0.006, 0.015, 0.028, 0.045];
+// Kostnadsnivå för personal, underhåll och administration: etablerade bolag har tyngre avtal och organisation än ett nytt bolag;
+// spelarens nivå följer svårighetsgraden. Sätts från spelet i stepMonth (COST.diff).
+const AI_COST = 1.15, DIFF_COST = { easy: 0.9, normal: 1, hard: 1.06, expert: 1.12 };
+export const COST = { diff: 'normal' };
+export const costLevel = (al) => (al && al.ai ? AI_COST : DIFF_COST[COST.diff] || 1);
+// Kostnad per månad för en satsning på en viss nivå, räknat från förra månaden (null om ingen månad är spelad än).
+export function invCost(al, k, level) {
+  const L = al.last; if (!L) return null;
+  const cur = al.inv[k];
+  if (k === 'marketing') return L.rev * MARKETING_SHARE[level];
+  if (k === 'service') return cur > 0 ? L.service / SERVICE_PAX[cur] * SERVICE_PAX[level] : L.pax * SERVICE_PAX[level] * 0.9;
+  if (k === 'maint') return L.maint / MAINT_MULT[cur] * MAINT_MULT[level];
+  if (k === 'staff') return L.crew / STAFF_MULT[cur] * STAFF_MULT[level];
+  return null;
+}
 export function costPerTrip(t, d, a, b, y, al, age) {   // en tur och retur, utan avgifter per resenär
   const bh = 2 * blockHours(d, t);
   const fuel = t.burn * bh * fuelPrice(y) * (1 + Math.max(0, (y - t.from) * -0.0) );
-  const crew = (120 + t.seats * 8.5) * bh * STAFF_MULT[al.inv.staff] * (al.wageF || 1) * (0.6 + 0.4 * Math.min(1.6, countryWealth(W.airports[al.home].cc, y) / 40));
+  const crew = costLevel(al) * (120 + t.seats * 8.5) * bh * STAFF_MULT[al.inv.staff] * (al.wageF || 1) * (0.6 + 0.4 * Math.min(1.6, countryWealth(W.airports[al.home].cc, y) / 40));
   const ageF = 1 + Math.max(0, age - 10) * 0.05;
-  const maint = (200 + t.price / 1e6 * 13) * bh * ageF * MAINT_MULT[al.inv.maint];
+  const maint = costLevel(al) * (200 + t.price / 1e6 * 13) * bh * ageF * MAINT_MULT[al.inv.maint];
   const dep = (FEE_DEP[a.size] + FEE_DEP[b.size]) * Math.pow(t.seats / 150, 0.7) * feeEra(y);
   return { fuel, crew, maint, fees: dep };
 }
@@ -450,6 +465,19 @@ export function buyUsed(g, al, uid, pay) {
   if (g.usedPool) g.usedPool = g.usedPool.filter((x) => x.id !== uid);
   return newPlane(g, al, W.types[u.t], g.m, 'std', { built: u.built, cond: u.cond });
 }
+// Köpa loss ett leasat plan: marknadsvärdet, plus 8 % till leasingbolaget om avtalet inte har gått ut. Kontant eller flygplanslån (80 %).
+export function buyoutPrice(g, p) { return p && p.lease ? Math.round(planeValue(p, W.types[p.t], g.m) * (p.lease.until > g.m ? 1.08 : 1)) : 0; }
+export function buyoutLease(g, al, pid, pay) {
+  const p = al.fleet.find((x) => x.id === pid);
+  if (!p || !p.lease || p.del > g.m) return 'gone';
+  const price = buyoutPrice(g, p), down = pay === 'loan' ? Math.round(price * 0.2) : price;
+  if (al.cash < down) return 'cash';
+  if (pay === 'loan' && rating(g, al) === 'CCC') return 'credit';
+  if (pay === 'loan') takeLoan(g, al, price - down, 'plane', 15, true);
+  al.cash -= price;
+  delete p.lease;
+  return null;
+}
 export function sellPlane(g, al, pid) {
   const p = al.fleet.find((x) => x.id === pid);
   if (!p || p.del > g.m) return 0;
@@ -488,6 +516,7 @@ export function closeRoute(g, al, rid) {
 /* ---------- Månaden ---------- */
 // Räknar fram en månad för alla bolag. Returnerar rapporten för spelaren.
 export function stepMonth(g) {
+  COST.diff = g.diff;
   const y = yearOf(g.m), mo = monthOf(g.m);
   const live = Object.values(g.al).filter((al) => !al.dead);
   const acc = {};
@@ -639,7 +668,7 @@ export const salesShare = (y) => (y < 1997 ? 0.11 : y < 2006 ? 0.11 - (y - 1997)
 function closeMonth(g, al, a, y) {
   // administration efter flottans storlek i platser (ett plan med 150 platser = 1), så att små plan inte bär lika mycket som stora
   const fleetN = al.fleet.filter((p) => !(p.del > g.m)).reduce((s, p) => s + Math.pow(W.types[p.t].seats / 150, 0.8), 0);
-  const admin = ADMIN_BASE * (1 + fleetN * 0.9) * (0.5 + 0.5 * Math.min(1.5, countryWealth(W.airports[al.home].cc, y) / 40));
+  const admin = costLevel(al) * ADMIN_BASE * (1 + fleetN * 0.9) * (0.5 + 0.5 * Math.min(1.5, countryWealth(W.airports[al.home].cc, y) / 40));
   const marketing = a.rev * MARKETING_SHARE[al.inv.marketing] + (al.promoCost || 0);
   const sales = a.rev * salesShare(y);
   al.promoCost = 0;
@@ -1111,6 +1140,7 @@ export function marketInfo(g, a, b) {
 }
 // Kalkyl för en ny linje: uppskattad beläggning och resultat per månad.
 export function routeEstimate(g, al, a, b, typeId, preset, freq, prices) {
+  COST.diff = g.diff;
   const y = yearOf(g.m), A = W.airports[a], B = W.airports[b], d = distKm(A, B), t = W.types[typeId];
   const info = marketInfo(g, a, b), cab = cabinSeats(t, preset, y);
   const n = info.rivals.length + 1, ref = info.ref;
