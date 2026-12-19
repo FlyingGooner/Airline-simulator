@@ -19,7 +19,7 @@ export const INV = [
   ['marketing', 'Marknadsföring', 'Kännedom i länderna du flyger till. Andel av intäkten.'],
   ['maint', 'Underhåll', 'Färre inställda turer, planen åldras långsammare.'],
   ['staff', 'Personal', 'Löner och utbildning. Bättre service och färre fel, högre kostnad.'],
-  ['admin', 'Administration', 'Bolagets ledning och chef över hubbcheferna. Håller koll på flottan (när plan behöver ersättas eller fler beställas), rykte, marknadsföring, underhåll, bränsle och hubbcheferna. Högre nivå: fler och tätare råd.'],
+  ['admin', 'Administration', 'Bolagets ledning och chef över hubbcheferna. Håller koll på rykte, marknadsföring, underhåll, bränsle och hubbcheferna. Högre nivå: fler och tätare råd.'],
 ];
 export const MS_NAME = { jet: 'Första jetplanet', long: 'Första långlinjen (minst 5 000 km)', routes10: '10 linjer', pax1m: '1 miljon resenärer på ett år', home: 'Störst i hemlandet', region: 'Störst i världsdelen', world: 'Störst i världen' };
 // Råd från administrationen (sim.js advise()): fast text per slag, data som rader.
@@ -32,12 +32,10 @@ const ADV = {
   ffp: ['De flesta stora bolag har bonusprogram', 'Starta ett bonusprogram med poäng?'],
   low: ['Låg beläggning', ''],
   inv: ['', ''],
-  renew: ['Ett plan behöver ersättas', 'Beställa ett nytt? Det byts in och det gamla säljs när det kommer.'],
-  grow: ['Linjerna är fulla och planen räcker inte till fler turer', 'Beställa fler plan?'],
+  alloc: ['Linjen är full och ett plan står ledigt', 'Får vi sätta in planet på linjen?'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
-  spare: ['Många inställda turer och inga plan i reserv', 'Skaffa ett plan i reserv?'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
 // Råd om satsningar: [rubrik, fråga, vad värdet är] per slag och riktning.
@@ -104,18 +102,15 @@ export function adviceList(g) {
       rows.push(kv('Läge', STATE[a.st] || ''), kv('Anställd sedan', monthName(sp.hm)), kv('Lön per månad', money(sp.sal)), r && r.st ? kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg') : null);
     }
     if (a.kind === 'pay' && sp) rows.push(kv(ROLE[sp.role], STATE[staffState(g, P, sp)]), kv('Lön nu', money(sp.sal)), kv('Ny lön', money(a.amt)), kv('Kostnad per månad', money(a.amt - sp.sal, { sign: true }), 'neg'));
-    if ((a.kind === 'renew' || a.kind === 'grow') && W.types[a.t]) {
-      const pl = a.pl && P.fleet.find((p) => p.id === a.pl);
-      if (pl) rows.push(kv('Plan', typeName(pl.t)), kv('Ålder', int(a.n) + ' år'), kv('Skick', pct(pl.cond)));
-      if (a.kind === 'grow') rows.push(kv('Fulla linjer', int(a.n)));
-      rows.push(kv('Förslag', typeName(a.t)), kv('Leverans', 'om ' + deliveryMonths(g, W.types[a.t]) + ' mån'));
-      if (a.kind === 'renew' && a.amt > 0) rows.push(kv('Sparar ungefär', money(a.amt) + '/mån', 'pos'));
+    if (a.kind === 'alloc' && r && r.st) {
+      const pl = P.fleet.find((p) => p.id === a.pl);
+      if (pl) rows.push(kv('Plan', typeName(pl.t)), kv('Ålder', int(Math.max(0, Math.round((g.m - pl.built) / 12))) + ' år'), kv('Skick', pct(pl.cond)));
+      rows.push(kv('Beläggning', pct(r.st.load)), kv('Turer nu', r.freq + ' turer/v'), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
     }
-    if (a.kind === 'spare' && W.types[a.t]) rows.push(kv('Inställda turer', 'ca ' + int(a.n) + ' %', 'neg'), kv('Plan i reserv', int(sparesOf(g, P))), kv('Förslag', typeName(a.t)), kv('Leverans', 'om ' + deliveryMonths(g, W.types[a.t]) + ' mån'));
     if (a.kind === 'close' && r && r.st) rows.push(kv('Förlust i följd', int(a.n) + ' mån', 'neg'), kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
     if ((a.kind === 'raise' || a.kind === 'cut') && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
     const by = a.by && (P.staff || []).find((p) => p.id === a.by), self = a.kind === 'hire' || a.kind === 'replace';
-    const from = by ? el('small', { class: 'muted' }, el('span', { text: 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });
+    const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });
     return el('li', {}, from, el('b', { text: iq ? iq[0] : title }),
       r ? el('small', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) + (rv ? ' · ' + rv.name : '') }) : null,
       sp ? el('small', { 'data-no-tr': '', text: sp.n }) : null,
@@ -372,11 +367,10 @@ export const ACTS = {
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
   advok: (t, c) => {
     const a = (S.g.advice || []).find((x) => x.id === t.dataset.id);
-    if (a && a.kind === 'renew') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Beställt. Planet byts in och det gamla säljs när det nya kommer'); } else c.toast('Kassan räcker inte'); return; }
-    if (a && (a.kind === 'grow' || a.kind === 'spare')) { dismissAdvice(S.g, a.id); S.sheet = { kind: 'buy', t: a.t }; c.persist(); c.render(); return; }
+    if (a && a.kind === 'alloc') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet flyger på linjen från nästa månad'); } else c.toast('Planet kan inte sättas in längre'); return; }
     if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); }
   },
-  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['renew', 'grow', 'spare', 'close'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
+  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (a.kind !== 'close' && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
   advnone: (t, c) => { S.g.advice = []; c.persist(); c.render(); },
   propok: (t, c) => { approveProps(S.g, [t.dataset.id]); c.persist(); c.render(); },
   propno: (t, c) => { dropProps(S.g, [t.dataset.id]); c.persist(); c.render(); },

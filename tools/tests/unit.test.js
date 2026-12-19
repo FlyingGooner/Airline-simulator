@@ -411,15 +411,15 @@ T.test('0.3: chefer – kandidater, startsträcka, bekvämlighet, lönerevision,
   // sparka kostar tre månadslöner
   const x0 = P.xcost || 0, s3 = lc.sal * 3; S.fireStaff(g, P, lc.id); T.ok(Math.abs((P.xcost - x0) - s3) < 1 && !S.lineChief(P, r.id), 'sparkad');
 });
-T.test('0.3: administrationen föreslår hubbchef och ersättare för gamla plan; hubbchefen föreslår linjechef', () => {
+T.test('0.3: administrationen föreslår hubbchef men inget om planen; hubbchefen föreslår linjechef', () => {
   const g = game(1995, 23), P = g.al.P;
   const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
   for (const c of ['par', 'ber', 'ams']) { const B = S.mainAirport(c, 1995); if (B) S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 1, S.suggestPrices(P.home, B, 1995)); }
   P.inv.admin = 4; S.stepMonth(g); g.pending = [];
   P.fleet[0].built = g.m - 25 * 12;
-  let hub = null, renew = null;
-  for (let i = 0; i < 6 && !(hub && renew); i++) { g.advice = []; S.advise(g, P, 1995); hub = hub || g.advice.find((a) => a.kind === 'hire' && a.role === 'hub'); renew = renew || g.advice.find((a) => a.kind === 'renew'); }
-  T.ok(hub, 'anställ hubbchef'); T.ok(renew && W.types[renew.t], 'ersätt gammalt plan');
+  let hub = null, plane = null;
+  for (let i = 0; i < 6; i++) { g.advice = []; S.advise(g, P, 1995); hub = hub || g.advice.find((a) => a.kind === 'hire' && a.role === 'hub'); plane = plane || g.advice.find((a) => ['renew', 'grow', 'spare'].includes(a.kind)); }
+  T.ok(hub, 'anställ hubbchef'); T.ok(!plane, 'inga råd om att köpa eller ersätta plan');
   g.advice = [hub]; T.ok(S.applyAdvice(g, hub.id) && S.hubChief(P, P.home), 'administrationen anställde');
   const h = S.hubChief(P, P.home); h.sk = 5; h.hm = g.m - 12;
   const r = P.routes[0]; r.p.E = Math.round(r.p.E * 0.4); r.since = g.m - 6;
@@ -630,7 +630,7 @@ T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   P.loans = [{ bal: 5e8, rate: 8, left: 100, kind: 'bank' }];
   T.ok(S.rating(g, P) === 'CCC' || S.rating(g, P) === 'B', 'efter ett år med förluster och stor skuld: ' + S.rating(g, P));
 });
-T.test('flottchef: ersätter gamla plan, byter in och säljer, löser lånet; sparas', () => {
+T.test('ersättare: motsvarande plan beställs, tar över linjen, det gamla blir ledigt och du får besked; sparas', () => {
   const g = game(1995, 23), P = g.al.P;
   S.stepMonth(g);
   const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
@@ -639,32 +639,48 @@ T.test('flottchef: ersätter gamla plan, byter in och säljer, löser lånet; sp
   const old = S.newPlane(g, P, t, g.m - 12 * 25, 'std');
   const r = S.addRoute(g, P, P.home, other, [old.id], 3, S.suggestPrices(P.home, other, 1995));
   P.cash = 5e9;
-  const fc = S.hireStaff(g, P, S.bestCandidate(g, P, 'fleet', P.home), 'bal');
-  T.ok(fc && S.fleetChief(P), 'flottchef anställd');
-  fc.sk = 5; fc.hm -= 24; fc.mor = 80;
-  P.fl = { pay: 'cash', res: 0, age: 22 };
-  let ordered = null;
-  for (let i = 0; i < 6 && !ordered; i++) { S.stepMonth(g); g.pending = []; ordered = P.fleet.find((p) => p.rep === old.id); }
-  T.ok(ordered, 'ersättare beställd');
+  const rt = S.replacementType(g, P, old);
+  T.ok(rt && rt.id === S.successor(g, t, 1995).id, 'motsvarande plan som säljs nu');
+  const nw = S.orderReplacement(g, P, old.id, 'cash');
+  T.ok(nw && nw.rep === old.id && nw.for === r.id && nw.t === rt.id, 'beställd');
+  T.eq(S.orderReplacement(g, P, old.id, 'cash'), 'gone', 'bara en ersättare per plan');
   const v = ST.validate(JSON.parse(ST.pack(g)));
-  T.ok(v.al.P.fleet.find((p) => p.id === ordered.id).rep === old.id && v.al.P.fl.pay === 'cash' && v.al.P.staff.some((p) => p.role === 'fleet'), 'sparas');
-  for (let i = 0; i < 14 && P.fleet.some((p) => p.id === old.id); i++) { S.stepMonth(g); g.pending = []; }
-  T.ok(!P.fleet.some((p) => p.id === old.id), 'gamla planet sålt');
-  T.ok(P.routes.find((x) => x.id === r.id) && ordered.r === r.id, 'nya planet på linjen');
+  T.ok(v.al.P.fleet.find((p) => p.id === nw.id).rep === old.id, 'sparas');
+  let ev = null;
+  for (let i = 0; i < 30 && !ev; i++) { S.stepMonth(g); g.pending = []; ev = (g.events || []).find((e) => e.kind === 'replaced'); }
+  T.ok(ev && ev.pl === old.id && ev.a, 'besked om bytet');
+  T.ok(nw.r === r.id && P.routes.some((x) => x.id === r.id), 'nya planet på linjen');
+  T.ok(P.fleet.includes(old) && !old.r, 'gamla planet ledigt, inte sålt');
+  for (let i = 0; i < 6; i++) { S.stepMonth(g); g.pending = []; }
+  T.ok(P.fleet.includes(old), 'ingen chef säljer det');
 });
-T.test('ja till rådet att ersätta: beställs, byts in och säljs utan flottchef', () => {
+T.test('chefen ber om ett ledigt plan till en full linje; ja sätter in det', () => {
   const g = game(1995, 24), P = g.al.P;
   S.stepMonth(g);
   const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
   const other = z.a === P.home ? z.b : z.a, d = S.distKm(W.airports[P.home], W.airports[other]);
   const t = S.bestType(d, W.airports[P.home], W.airports[other], 1995, 150);
-  const old = S.newPlane(g, P, t, g.m - 12 * 25, 'std');
-  S.addRoute(g, P, P.home, other, [old.id], 3, S.suggestPrices(P.home, other, 1995));
-  P.cash = 5e9;
-  g.advice = [{ kind: 'renew', id: 'aX', m: g.m, pl: old.id, t: S.successor(g, t, 1995).id, n: 25, amt: 0 }];
-  T.ok(S.applyAdvice(g, 'aX'), 'beställt');
-  for (let i = 0; i < 14 && P.fleet.some((p) => p.id === old.id); i++) { S.stepMonth(g); g.pending = []; }
-  T.ok(!P.fleet.some((p) => p.id === old.id) && P.fleet.length === 1 && P.fleet[0].r, 'bytt och sålt');
+  const r = S.addRoute(g, P, P.home, other, [S.newPlane(g, P, t, g.m, 'std').id], 3, S.suggestPrices(P.home, other, 1995));
+  const free = S.newPlane(g, P, t, g.m - 12 * 10, 'std');
+  const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'bal'); lc.sk = 5; lc.hm -= 24; lc.mor = 80;
+  S.stepMonth(g); g.pending = [];
+  r.since = g.m - 12; r.freq = S.routeMaxFreq(g, P, r);
+  let a = null;
+  for (let i = 0; i < 20 && !a; i++) { r.st = { ...(r.st || {}), load: 0.97, profit: 1e5, rev: 1e6, seats: 1000, m: g.m }; g.advice = []; S.advise(g, P, 1995); a = g.advice.find((x) => x.kind === 'alloc'); }
+  T.ok(a && a.pl === free.id && a.r === r.id && a.by === lc.id, 'linjechefen ber om planet');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'alloc'), 'rådet sparas');
+  const f0 = r.freq;
+  T.ok(S.applyAdvice(g, a.id) && free.r === r.id && r.planes.includes(free.id), 'planet insatt');
+  T.ok(r.freq > f0, 'fler turer');
+});
+T.test('äldre sparning med flottchef läses in utan den', () => {
+  const g = game(1995, 26), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  const raw = JSON.parse(ST.pack(g));
+  raw.al.P.staff.push({ ...raw.al.P.staff.find((p) => p.id === h.id), id: 'sF', role: 'fleet' }); raw.al.P.fl = { pay: 'cash' };
+  const v = ST.validate(raw);
+  T.ok(v.al.P.staff.length === 1 && !v.al.P.fl, 'flottchefen och inställningarna borta');
 });
 T.test('hubbchefen varnar och ersätter svaga linjechefer efter valt antal varningar, och fördelar linjer', () => {
   const g = game(1995, 25), P = g.al.P;

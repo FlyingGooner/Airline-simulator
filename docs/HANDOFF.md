@@ -49,6 +49,15 @@ Läs `CLAUDE.md` och `docs/PLAN.md` först. Testskripten (Playwright och scenari
 6. Balansagenten arbetade i en scratchpad-kopia som försvinner vid clear. Kör om den om det behövs: AI-marginalen ligger på 10–20 % mot målet 3–8 %, och boten går i konkurs 1989 vid start 1960 (seed 1).
 7. Resten av PLAN 3e: flytta plan mellan linjer, linjechefen begär plan, misstag och granskning. Sedan steg 2 (balans) och steg 4 (manual sv + en med alla chefsfunktioner).
 
+## Klart i 0.2.25: flottchefen borttagen, ersättare och lediga plan
+Användaren ville inte ha flottchefen (0.2.23–0.2.24). Den är borttagen; äldre sparningar läses in utan den (`role: 'fleet'` och `al.fl` faller bort i `validate()`, `p.lock` likaså).
+- **Ersättare:** under Flotta → ett plan → Ersättare. Typen är alltid motsvarande plan som säljs nu (`replacementType()`: `successor()` om den klarar linjen, annars närmast i platser). Du väljer bara lån, leasing eller kontant (`orderReplacement()`).
+- **Leverans:** `fleetDeliver()` sätter in det nya planet på linjen där det gamla flyger och gör det gamla ledigt. Det säljs inte. Händelsen `replaced` säger i rapporten att planet står ledigt, så att du kan sälja det eller öppna en ny linje (t.ex. lågpris).
+- **Cheferna rör inte planen:** inga råd om att ersätta, köpa eller skaffa reservplan (renew/grow/spare borttagna). Linjecheferna byter inte längre inredning. Hubbchefens förslag på nya linjer (med plan) finns kvar, eftersom du godkänner dem själv.
+- **Chefen ber om ett ledigt plan:** rådet `alloc` (`allocAdvice()`) när en linje är full (minst 90 %), lönsam, på max turer och ett ledigt plan klarar sträckan. Det kommer från linjechefen, eller hubbchefen om linjen saknar linjechef. Ja ger `allocPlane()`: planet sätts in och turerna ökas.
+- **Flotta sorteras** på Typ, Skick (sämst först) eller Ålder (äldst först). Plan som är minst 22 år eller har skick under 60 % markeras.
+- **Balansfyndet från 0.2.24 gäller fortfarande:** gamla plan är för billiga att flyga.
+
 ## Klart i 0.2.23: flottchef och hubbchefens tillsyn
 - **Flottchef** (`role: 'fleet'`, `fleetMonth()` i sim.js, inställningar i `al.fl`):
   - Betalning: leasing, lån eller kontant.

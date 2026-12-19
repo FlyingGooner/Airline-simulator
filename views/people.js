@@ -1,8 +1,8 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, fleetChief, routeIdeas, launchIdea, distKm, rating } from '../sim.js';
+import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, sparesOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, launchIdea, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
-import { staffRow, stars, orders, admOrders, fleetOrders, STATE } from './staff.js';
+import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
 
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
@@ -78,12 +78,6 @@ function adminView(g, P) {
     admOrders(g, P)),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
-  const fc = fleetChief(P);
-  out.push(card('', el('h2', { text: 'Flottchef' }),
-    fc ? el('ul', { class: 'rows' }, staffRow(g, P, fc)) : el('p', { class: 'muted', text: 'Ingen flottchef. Med en flottchef sköts flygplanen helt: beställningar, rotation, försäljning av gamla plan, leasing och lån.' }),
-    fc ? null : el('div', { class: 'est' }, kv('En flottchef kostar ungefär', money(marketPay('fleet', 3, W.airports[P.home].cc, yearOf(g.m))) + '/mån')),
-    fc ? null : el('div', { class: 'btn-row' }, btn('Anställ flottchef', 'hire', { class: 'btn primary', 'data-role': 'fleet', 'data-at': P.home })),
-    fc ? fleetOrders(g, P) : null));
   const adv = adviceList(g);
   out.push(card('', el('h2', { text: 'Råd' }), adv || el('p', { class: 'muted', text: 'Inga råd just nu. Administrationen och hubbcheferna återkommer när de ser något.' })));
   out.push(fold('fleetadm', card('', el('h2', { text: 'Flottan' }),
