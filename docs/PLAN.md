@@ -21,6 +21,8 @@ Användaren: "se passagerarplan nå terminalen och ta emot passagerare via brygg
 - Spela också igenom i appen som en spelare (Playwright, klicka: öppna linjer, köpa/leasa plan, nav, kampanjer, bud, spela år framåt) och rätta det som är fel eller oklart.
 
 ## 3. Resten av 0.3 i SPEC (Versioner)
+**Läget 2026-12-19:** 0.2.12 relationer, aktiva konkurrenter, olyckor i tre grader, nytt nav, spola högst 3 mån. 0.2.13 premium ekonomi, bränslesäkring (dagspris `g.fx`), bonusprogram, säsongslinjer. 0.2.14 administration som satsning med råd (`advise`), grafer, milstolpar. 0.2.15 konkurrensmyndighet (40 % i världsdelen stoppar köp, underprissättning ger varning/böter/lägsta pris), bud på ditt bolag (`bidme`, slutar spelet vid försäljning), AI köper varandra (`aiMerge`), dotterbolag (`owner`, utdelning, slå ihop senare), assistenter (Hög) och linjeansvarig med strategi (Högsta, `r.mgr`), analys av låg beläggning (`diagnose`) och bästa turtäthet (`bestFreq`), flygplanslån knutna till planen (`loan.pl`, löses vid försäljning). Kvar av 3: förhandling i flera omgångar, köpa delar av bolag.
+
 Grafer och milstolpar; bonusprogram; säsongslinjer; bränslesäkring; relationer med andra bolag (hjälp, neka, värva); uppköp: dotterbolag, förhandling över månader, bud på ditt bolag, konkurrenter köper varandra; konkurrensmyndighet och underprissättning; premium ekonomi.
 
 ## 4. Inför 1.0

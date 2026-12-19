@@ -247,3 +247,102 @@ T.test('0.3: administration ger råd som kan genomföras, milstolpar sparas', ()
   const cost = (lvl) => { const h = ST.validate(JSON.parse(ST.pack(g))); h.al.P.inv.admin = lvl; S.stepMonth(h); return h.al.P.last.admin; };
   T.ok(cost(4) > cost(0), 'högre nivå kostar mer');
 });
+
+T.test('0.3: bud på ditt bolag, dotterbolag och konkurrensmyndigheten', () => {
+  const g = game(1995, 5), P = g.al.P;
+  for (let i = 0; i < 2; i++) S.stepMonth(g);
+  const ai = Object.values(g.al).find((a) => a.ai && !a.dead && a.last);
+  // sälj till budet: spelet slutar med budet som poäng
+  g.pending = [{ kind: 'bidme', id: 'q1', m: g.m, al: ai.id, amt: 5e7 }];
+  const back = ST.validate(JSON.parse(ST.pack(g)));
+  T.eq(back.pending[0].kind, 'bidme', 'beslutet sparas'); T.eq(back.pending[0].amt, 5e7, 'beloppet sparas');
+  T.ok(S.resolve(g, 'A') && g.over && g.over.why === 'sold' && g.over.value === 5e7, 'sålt');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).over.why, 'sold', 'slutet sparas');
+  // dotterbolag: köp och behåll, och ingen kan lägga bud på det
+  const g2 = game(1995, 5), P2 = g2.al.P;
+  for (let i = 0; i < 2; i++) S.stepMonth(g2);
+  const t = Object.values(g2.al).filter((a) => a.ai && !a.dead && a.last).sort((a, b) => a.last.pax - b.last.pax)[0];
+  P2.cash = 1e11; P2.rep = 90;
+  const r = S.placeBid(g2, P2, t.id, S.companyValue(g2, t) * 2, true);
+  T.eq(r.ans, 'yes', 'budet antas');
+  T.eq(t.owner, 'P', 'dotterbolag'); T.ok(!t.dead, 'lever vidare');
+  T.eq(S.takeover(g2, P2, t).block, 'own', 'redan ert');
+  T.eq(ST.validate(JSON.parse(ST.pack(g2))).al[t.id].owner, 'P', 'ägaren sparas');
+  T.ok(S.mergeSub(g2, t.id) && t.dead, 'slå ihop senare');
+  // konkurrensmyndigheten: köp som ger över 40 % i världsdelen stoppas
+  const g3 = game(1995, 5);
+  for (let i = 0; i < 2; i++) S.stepMonth(g3);
+  const big = Object.values(g3.al).filter((a) => a.ai && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax);
+  const reg = S.regionOf(W.airports[big[0].home].cc), same = big.filter((a) => S.regionOf(W.airports[a.home].cc) === reg);
+  g3.al.P.last = { pax: 1e9 };   // spelaren är redan störst i världsdelen
+  g3.al.P.home = same[0].home;
+  T.ok(S.regionShare(g3, ['P', same[1].id], reg) > 0.4, 'andel över 40 %');
+  T.eq(S.takeover(g3, g3.al.P, same[1]).block, 'authority', 'stoppas');
+});
+T.test('0.3: assistenterna gör små ändringar och rör inte linjer du tagit själv', () => {
+  const g = game(1995, 9), P = g.al.P;
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const p1 = S.newPlane(g, P, t, g.m, 'std'), p2 = S.newPlane(g, P, t, g.m, 'std');
+  const B = S.mainAirport('lon', 1995), C = S.mainAirport('par', 1995);
+  const r1 = S.addRoute(g, P, P.home, B, [p1.id], 1, S.suggestPrices(P.home, B, 1995));
+  const r2 = S.addRoute(g, P, P.home, C, [p2.id], 1, S.suggestPrices(P.home, C, 1995));
+  r1.p.E = Math.round(r1.p.E * 0.5); r2.p.E = Math.round(r2.p.E * 0.5); r2.manual = 1;   // billigt: fulla plan
+  P.inv.admin = 4;
+  const e0 = r1.p.E, f0 = r1.freq, m0 = r2.p.E;
+  for (let i = 0; i < 6; i++) S.stepMonth(g);
+  T.ok(r1.freq > f0 || r1.p.E > e0, 'assistenterna ändrade den fulla linjen');
+  T.ok(r1.p.E <= Math.round(e0 * Math.pow(1.03, 6)) + 1, 'små steg');
+  T.eq(r2.p.E, m0, 'linjen du tagit själv rörs inte');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((x) => x.id === r2.id).manual, 1, 'sparas');
+});
+T.test('0.3: underprissättning ger varning efter 8 månader och böter efter 12', () => {
+  const g = game(1995, 11), P = g.al.P;
+  S.stepMonth(g);
+  const ai = Object.values(g.al).find((a) => a.ai && !a.dead && a.routes.some((r) => r.st));
+  const z = ai.routes.find((r) => r.st);
+  const r = { id: 'rX', a: z.a, b: z.b, planes: [], freq: 7, p: { E: 10, B: 0, F: 0 }, promo: null, loss: 0, since: 0 };
+  P.routes.push(r);
+  const y = S.yearOf(g.m);
+  const ev = [];
+  for (let i = 0; i < 12; i++) { r.st = { pax: 1000, rev: 1e5, cost: 3e5, profit: -2e5, share: 0.7, load: 0.9, m: g.m }; ev.push(...S.authority(g, P, y)); }
+  T.ok(ev.some((e) => e.kind === 'predwarn'), 'varning');
+  T.ok(ev.some((e) => e.kind === 'predfine') && P.xcost > 0 && r.floor && r.p.E >= r.floor.p, 'böter och lägsta pris');
+});
+T.test('inget kryphål: köpa plan på lån och sälja direkt löser lånet', () => {
+  const g = game(1995, 13), P = g.al.P;
+  P.cash = 2e8;
+  const u = S.usedMarket(g)[0], debt0 = P.loans.reduce((s, l) => s + l.bal, 0), cash0 = P.cash;
+  const p = S.buyUsed(g, P, u.id, 'loan');
+  T.ok(p && p.id, 'köpt'); T.ok(P.loans.reduce((s, l) => s + l.bal, 0) > debt0, 'lån tagits');
+  S.sellPlane(g, P, p.id);
+  T.ok(Math.abs(P.loans.reduce((s, l) => s + l.bal, 0) - debt0) < 2, 'lånet är löst');
+  T.ok(P.cash < cash0, 'ingen vinst på att köpa och sälja');
+  // nytt plan på lån (två plan i samma lån): efter leverans löses halva lånet per sålt plan
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const ps = S.buyNew(g, P, t, 2, 'std', 'loan');
+  const l = P.loans.find((x) => x.pl && x.pl.includes(ps[0].id)), bal = l.bal;
+  T.eq(S.sellPlane(g, P, ps[0].id), 0, 'kan inte säljas före leverans');
+  g.m = ps[0].del;
+  const c1 = P.cash; S.sellPlane(g, P, ps[0].id);
+  T.ok(Math.abs(l.bal - bal / 2) < 2 && l.pl.length === 1, 'halva lånet löst');
+  T.ok(P.cash - c1 < S.planeValue(ps[1], t, g.m) * 0.95 - bal / 2 + 2, 'pengarna gick till lånet');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).al.P.loans.some((x) => x.pl && x.pl[0] === ps[1].id), 'kopplingen sparas');
+});
+T.test('0.3: linjeansvarig (Högsta) driver linjen efter strategi och kostar per linje', () => {
+  const g = game(1995, 17), P = g.al.P;
+  S.stepMonth(g);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  T.ok(z, 'konkurrent från hemmabasen');
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const pl = [S.newPlane(g, P, t, g.m, 'std'), S.newPlane(g, P, t, g.m, 'std')];
+  const other = z.a === P.home ? z.b : z.a;
+  const r = S.addRoute(g, P, P.home, other, pl.map((p) => p.id), 2, S.suggestPrices(P.home, other, 1995));
+  r.p.E = Math.round(z.p.E * 1.3);
+  P.inv.admin = 4; r.mgr = 'agg';
+  for (let i = 0; i < 6; i++) S.stepMonth(g);
+  const minP = Math.min(...Object.values(g.al).filter((a) => a.id !== 'P' && !a.dead).flatMap((a) => a.routes).filter((x) => x.st && ((x.a === r.a && x.b === r.b) || (x.a === r.b && x.b === r.a))).map((x) => x.p.E));
+  T.ok(r.p.E <= minP * 1.02, `aggressiv: ${r.p.E} mot konkurrentens ${minP}`);
+  T.ok(S.mgrCost(r, 1995) > 0, 'kostar');
+  P.inv.admin = 3; T.ok(!S.mgrOn(P, r), 'bara på Högsta');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((x) => x.id === r.id).mgr, 'agg', 'strategin sparas');
+});

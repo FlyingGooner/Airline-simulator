@@ -2,14 +2,18 @@
 import { W } from '../sim.js';
 import { S, el, btn, money, int, pct, me, cityName, typeName, kv, monthName, spark } from '../ui.js';
 import { newsText, adviceList, MS_NAME } from './company.js';
+import { CAUSE } from './routes.js';
 import { saveSettings } from '../store.js';
-import { fleetValue, predecessor, fuelPerSeat } from '../sim.js';
+import { fleetValue, predecessor, fuelPerSeat, companyValue } from '../sim.js';
+// Dotterbolagens värde räknas in i slutbokslutet.
+const subsValue = (g) => Object.values(g.al).filter((a) => !a.dead && a.owner === g.me).reduce((s, a) => s + companyValue(g, a), 0);
 
+const WHAT = { 'freq+': 'en tur till per vecka', 'freq-': 'en tur färre per vecka', 'price+': 'priset höjt 3 %', 'price-': 'priset sänkt 3 %', match: 'priset under konkurrenten' };
 const FF = [[1, '1 mån'], [2, '2 mån'], [3, '3 mån']];   // högst ett kvartal i taget (användaren 2026-12-19)
 // Knappraden ovanför menyn: datum, kassa, hur långt och Spela.
 export function playbar() {
   const g = S.g, P = me();
-  if (g.over) return [el('span', { class: 'play-date', text: g.over.why === 'end' ? 'Spelet är slut' : 'Konkurs' }), btn('Till start', 'quitbar', { class: 'btn primary play' })];
+  if (g.over) return [el('span', { class: 'play-date', text: g.over.why === 'end' ? 'Spelet är slut' : g.over.why === 'sold' ? 'Bolaget är sålt' : 'Konkurs' }), btn('Till start', 'quitbar', { class: 'btn primary play' })];
   return [el('div', { class: 'play-info' }, el('span', { class: 'play-date', text: monthName(g.m) }), el('b', { class: 'play-cash ' + (P.cash < 0 ? 'neg' : ''), text: money(P.cash) })),
     el('select', { class: 'ff', 'data-on': 'ff', 'aria-label': 'Hur långt' }, FF.map(([n, l]) => el('option', { value: n, selected: n === S.set.ff ? true : null, text: l }))),
     btn('Spela', 'play', { class: 'btn primary play' })];
@@ -19,7 +23,7 @@ export function render() {
   const n = reps.length, sum = (k) => reps.reduce((s, x) => s + (x[k] || 0), 0);
   const title = n === 1 ? 'Rapport ' + monthName(r.from) : 'Rapport ' + monthName(r.from) + ' – ' + monthName(r.to - 1);
   const out = [el('h2', { class: 'sheet-title', text: title })];
-  if (g.over) out.push(el('p', { class: 'over', text: g.over.why === 'end' ? 'Spelet är slut: december 2040. Bolagets värde: ' + money(P.cash + fleetValue(g, P) - P.loans.reduce((s, l) => s + l.bal, 0)) + '.' : 'Kassan har varit negativ i sex månader. Bolaget har gått i konkurs.' }));
+  if (g.over) out.push(el('p', { class: 'over', text: g.over.why === 'end' ? 'Spelet är slut: december 2040. Bolagets värde: ' + money(P.cash + fleetValue(g, P) - P.loans.reduce((s, l) => s + l.bal, 0) + subsValue(g)) + '.' : g.over.why === 'sold' ? 'Bolaget är sålt för ' + money(g.over.value || 0) + '. Det är er poäng.' : 'Kassan har varit negativ i sex månader. Bolaget har gått i konkurs.' }));
   if (!n) return [...out, btn('Stäng', 'close', { class: 'btn' })];
   const last = reps[n - 1];
   out.push(el('div', { class: 'stats3' },
@@ -38,7 +42,12 @@ export function render() {
   // Nya plantyper: jämförelse med föregångaren, så att fördelarna syns
   for (const e of r.events.filter((x) => x.kind === 'launch' && W.types[x.t])) out.push(launchCard(W.types[e.t], true));
   // Händelser
-  const ev = r.events.filter((e) => e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
+  // Assistenterna: vad de ändrade
+  const as = r.events.filter((e) => e.kind === 'asst').flatMap((e) => e.list);
+  if (as.length) out.push(el('h3', { class: 'sub-h', text: 'Assistenterna' }), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
+    el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: WHAT[x.what] }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
+    as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null);
+  const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
   if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
   const adv = adviceList(S.g);
   if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
@@ -65,6 +74,8 @@ export function launchCard(t, heading = false) {
     heading ? el('p', { class: 'muted', text: 'Kan köpas under Flotta → Köp nytt plan.' }) : null);
 }
 function eventText(e) {
+  if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
+  if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
   if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
   if (e.kind === 'delivery') return 'Nytt plan levereras: ' + typeName(e.t);
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';

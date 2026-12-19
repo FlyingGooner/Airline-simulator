@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { W, yearOf, leaseFee, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
+import { W, yearOf, leaseFee, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, deliveryMonths, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName } from '../ui.js';
 
@@ -102,6 +102,7 @@ export const SHEETS = {
   buy: buySheet, used: usedSheet, plane: planeSheet,
   sellq: (sh) => { const p = me().fleet.find((x) => x.id === sh.id), lease = p && p.lease;
     return [el('h2', { text: lease ? 'Lämna tillbaka planet?' : 'Sälja planet?' }), el('p', { text: lease ? (lease.until > S.g.m ? 'Avtalet bryts i förtid: du betalar tre månaders hyra.' : 'Avtalet har gått ut.') : 'Planet säljs på begagnatmarknaden.' }), el('p', { text: 'Har det en linje får linjen färre turer.' }),
+      !lease && p && planeLoanPayoff(me(), p.id) > 0 ? el('div', { class: 'est' }, kv('Lån på planet som löses', money(planeLoanPayoff(me(), p.id)), 'neg'), kv('Kvar till kassan', money(planeValue(p, W.types[p.t], S.g.m) * 0.95 - planeLoanPayoff(me(), p.id)))) : null,
       el('div', { class: 'dlg-actions' }, btn(lease ? 'Lämna tillbaka' : 'Sälj', 'sellok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))]; },
 };
 const fail = { cash: 'Kassan räcker inte', credit: 'Banken lånar inte ut till dig just nu', notavail: 'Typen tillverkas inte längre', gone: 'Planet är redan sålt' };

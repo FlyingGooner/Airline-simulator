@@ -51,6 +51,10 @@ function vRoute(r) {
   const o = { id: r.id, a: r.a, b: r.b, planes: r.planes.map(id).filter(Boolean).slice(0, 200), freq: int(r.freq, 0, 200), p: { E: int(p.E, 0, 1e6), W: int(p.W, 0, 1e6), B: int(p.B, 0, 1e6), F: int(p.F, 0, 1e6) },
     promo: null, st: null, loss: int(r.loss, 0, 9999), since: int(r.since, 0, 30000) };
   if (isObj(r.promo)) o.promo = { pct: int(r.promo.pct, 0, 90), until: int(r.promo.until, 0, 30000) };
+  if (r.under) o.under = int(r.under, 0, 99);
+  if (r.manual) o.manual = 1;
+  if (['bal', 'agg', 'prof'].includes(r.mgr)) o.mgr = r.mgr;
+  if (isObj(r.floor)) o.floor = { p: int(r.floor.p, 0, 1e6), until: int(r.floor.until, 0, 30000) };
   if (Array.isArray(r.sea) && r.sea.length === 2) o.sea = [int(r.sea[0], 0, 11), int(r.sea[1], 0, 11)];
   if (isObj(r.st)) {
     const s = r.st, pc = isObj(s.paxC) ? s.paxC : {};
@@ -68,7 +72,7 @@ function vAirline(a) {
   const o = { id: a.id, name: str(a.name, 40, '?') || '?', code: str(a.code, 3, '??'), color: color(a.color, '#336699'), accent: color(a.accent, '#ffffff'),
     logo: { sym: ['star', 'wave', 'bird', 'arrow', 'sun', 'leaf', 'crown'].includes(logo.sym) ? logo.sym : 'star', shape: logo.shape === 'square' ? 'square' : 'circle' },
     home: a.home, persona: ['c', 'a', 'p', 'l'].includes(a.persona) ? a.persona : 'c', ai: a.ai !== false, cash: num(a.cash, -BIG, BIG, 0),
-    loans: (Array.isArray(a.loans) ? a.loans : []).filter(isObj).slice(0, 100).map((l) => ({ id: id(l.id) || 'l0', kind: l.kind === 'plane' ? 'plane' : 'bank', bal: num(l.bal, 0, BIG, 0), amt: num(l.amt, 0, BIG, 0), rate: num(l.rate, 0, 40, 5), left: int(l.left, 0, 600), fixed: true })),
+    loans: (Array.isArray(a.loans) ? a.loans : []).filter(isObj).slice(0, 100).map((l) => ({ id: id(l.id) || 'l0', kind: l.kind === 'plane' ? 'plane' : 'bank', bal: num(l.bal, 0, BIG, 0), amt: num(l.amt, 0, BIG, 0), rate: num(l.rate, 0, 40, 5), left: int(l.left, 0, 600), fixed: true, ...(Array.isArray(l.pl) ? { pl: l.pl.map(id).filter(Boolean).slice(0, 200) } : {}) })),
     rep: num(a.rep, 0, 100, 50), aware: vMap(a.aware, (v) => num(v, 0, 1, null)),
     loyal: vMap(a.loyal, (v) => (Array.isArray(v) && v.length === 2 ? [num(v[0], 0, 100, 0), num(v[1], 0, 100, 0)] : null), 1000),
     inv: { service: int(inv.service, 0, 4, 2), marketing: int(inv.marketing, 0, 4, 2), maint: int(inv.maint, 0, 4, 2), staff: int(inv.staff, 0, 4, 2), admin: int(inv.admin, 0, 4, 2) },
@@ -100,6 +104,8 @@ function vAirline(a) {
   if (Array.isArray(a.extra)) o.extra = a.extra.filter(isObj).slice(0, 20).map((e) => ({ amt: num(e.amt, 0, 1e9, 0), left: int(e.left, 1, 24) }));
   if (a.recruitM) { o.recruitM = int(a.recruitM, 0, 12); o.recruitF = num(a.recruitF, 0.9, 1, 1); }
   if ([1, 2].includes(a.ffp)) o.ffp = a.ffp;
+  if (a.owner === 'P' && a.id !== 'P') o.owner = 'P';
+  if (a.asst === false) o.asst = false;
   if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };
   if (isObj(a.camp)) o.camp = vMap(a.camp, (v) => int(v, 0, 30000, null));
   if (isObj(a.last)) { o.last = {}; for (const [k, v] of Object.entries(a.last).slice(0, 30)) if (/^[a-z]{1,12}$/.test(k)) o.last[k] = num(v, -BIG, BIG, 0); }
@@ -118,19 +124,21 @@ export function validate(g) {
   const out = { v: 1, seed: int(g.seed, 0, 4294967295), rs: int(g.rs, -2147483648, 2147483647), m: int(g.m, 1960 * 12, 2041 * 12), start: int(g.start, 1960 * 12, 2041 * 12),
     cur: CURS.includes(g.cur) ? g.cur : 'SEK', diff: ['easy', 'normal', 'hard', 'expert'].includes(g.diff) ? g.diff : 'normal', nid: int(g.nid, 0, 1e9), me: 'P', al, over: null, events: [],
     stop: { events: stop.events !== false, delivery: stop.delivery !== false, cashLow: stop.cashLow !== false, loss: stop.loss !== false },
-    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40) })),
+    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired', 'subsidiary'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40), ...(n.by ? { by: str(n.by, 40) } : {}) })),
     usedPool: [] };
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
   out.fx = num(g.fx, 0.75, 1.35, 1);
-  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp'].includes(a.kind)).slice(-4).map((a) => {
+  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low'].includes(a.kind)).slice(-4).map((a) => {
     const x = { id: str(a.id, 20) || 'a', kind: a.kind, m: int(a.m, 0, 30000) };
+    if (['season', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane'].includes(a.c)) x.c = a.c;
+    if (typeof a.cc === 'string' && /^[A-Z]{2}$/.test(a.cc)) x.cc = a.cc;
     if (id(a.r)) x.r = a.r; if (id(a.al) && al[a.al]) x.al = a.al;
     if (a.p != null) x.p = int(a.p, 0, 1e6); if (a.n != null) x.n = int(a.n, 0, 4);
     return x;
-  }).filter((a) => a.kind !== 'match' || (a.al && a.r && a.p));
+  }).filter((a) => (a.kind !== 'match' || (a.al && a.r && a.p)) && (a.kind !== 'low' || (a.r && a.c)));
   if (isObj(g.ms)) { out.ms = {}; for (const k of ['jet', 'long', 'routes10', 'pax1m', 'home', 'region', 'world']) if (g.ms[k] != null) out.ms[k] = int(g.ms[k], 0, 30000); }
-  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
+  const KINDS = ['cancel', 'delay', 'overbook', 'strike', 'typefault', 'accident', 'strand', 'lend', 'recruit', 'share', 'bidme'], CAUSES = ['tech', 'staff', 'weather', 'maint', 'other'];
   out.pending = (Array.isArray(g.pending) ? g.pending : []).filter((d) => isObj(d) && KINDS.includes(d.kind)).slice(0, 10).map((d) => {
     const x = { kind: d.kind, id: str(d.id, 20) || 'd', m: int(d.m, 0, 30000) };
     if (CAUSES.includes(d.cause)) x.cause = d.cause;
@@ -143,14 +151,16 @@ export function validate(g) {
     if (['minor', 'hull', 'fatal'].includes(d.sev)) x.sev = d.sev;
     for (const k of ['dmg', 'onboard']) if (d[k] != null) x[k] = num(d[k], 0, 1e11, 0);
     if (apId(d.ap)) x.ap = apId(d.ap);
+    if (d.amt != null) x.amt = num(d.amt, 0, BIG, 0);
     return x;
-  }).filter((d) => (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b)) && (!['strand', 'lend', 'recruit', 'share'].includes(d.kind) || (d.al && al[d.al] && (d.kind !== 'lend' || d.p) && (d.kind !== 'share' || d.ap) && (d.kind !== 'strand' || d.r)))).slice(0, 3);
+  }).filter((d) => (d.kind !== 'typefault' || (d.t && d.n >= 1)) && (d.kind !== 'accident' || (d.t && d.a && d.b)) && (!['strand', 'lend', 'recruit', 'share', 'bidme'].includes(d.kind) || (d.al && al[d.al] && (d.kind !== 'lend' || d.p) && (d.kind !== 'share' || d.ap) && (d.kind !== 'strand' || d.r)))).slice(0, 3);
   out.log = (Array.isArray(g.log) ? g.log : []).filter((l) => isObj(l) && KINDS.includes(l.kind)).slice(-40).map((l) => ({ m: int(l.m, 0, 30000), kind: l.kind, cause: CAUSES.includes(l.cause) ? l.cause : undefined, k: ['A', 'B', 'C'].includes(l.k) ? l.k : 'B', auto: !!l.auto, cost: num(l.cost, 0, BIG, 0) }));
   // Begagnatutbudet: bara plantyper som finns, och inga datum efter spelets månad (säkerhetsgranskning 2026-12-19).
   out.usedPool = (Array.isArray(g.usedPool) ? g.usedPool : []).filter((u) => isObj(u) && typeId(u.t)).slice(-200)
     .map((u) => ({ id: str(u.id, 30), t: u.t, built: int(u.built, 0, out.m), cond: num(u.cond, 0.1, 1, 0.7), since: int(u.since, 0, out.m) }));
   if (g.askM) out.askM = int(g.askM, 0, 30000);
-  if (isObj(g.over)) out.over = { m: int(g.over.m, 0, 30000), why: g.over.why === 'end' ? 'end' : 'bankrupt' };
+  if (isObj(g.over)) out.over = { m: int(g.over.m, 0, 30000), why: ['end', 'sold'].includes(g.over.why) ? g.over.why : 'bankrupt', ...(g.over.why === 'sold' ? { value: num(g.over.value, 0, BIG, 0), by: str(g.over.by, 40) } : {}) };
+  if (g.bidMeAt) out.bidMeAt = int(g.bidMeAt, 0, 30000);
   if (isObj(g.meta)) out.meta = { name: str(g.meta.name, 40), saved: str(g.meta.saved, 30) };
   return out;
 }
@@ -161,7 +171,7 @@ const ls = () => globalThis.localStorage;
 // Plan och linjer sparas som rader (listor) i stället för objekt: en sparplats blir ungefär hälften så stor.
 const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0]);
 const routeRow = (r) => (Array.isArray(r) ? r : [r.id, r.a, r.b, r.planes.join(' '), r.freq, r.p.E, r.p.B, r.p.F, r.loss, r.since, r.promo ? [r.promo.pct, r.promo.until] : 0,
-  r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0] : 0, r.p.W || 0, r.sea || 0]);
+  r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0] : 0, r.p.W || 0, r.sea || 0, r.under || 0, r.floor ? [r.floor.p, r.floor.until] : 0, r.manual ? 1 : 0, r.mgr || 0]);
 function planeObj(a) {
   if (!Array.isArray(a)) return a;
   const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], W: a[15] || 0, B: a[7], F: a[8] } };
@@ -171,7 +181,7 @@ function planeObj(a) {
 function routeObj(a) {
   if (!Array.isArray(a)) return a;
   const st = Array.isArray(a[11]) ? a[11] : null;
-  return { id: a[0], a: a[1], b: a[2], planes: typeof a[3] === 'string' && a[3] ? a[3].split(' ') : [], freq: a[4], p: { E: a[5], W: a[12] || 0, B: a[6], F: a[7] }, sea: Array.isArray(a[13]) ? a[13] : null, loss: a[8], since: a[9],
+  return { id: a[0], a: a[1], b: a[2], planes: typeof a[3] === 'string' && a[3] ? a[3].split(' ') : [], freq: a[4], p: { E: a[5], W: a[12] || 0, B: a[6], F: a[7] }, sea: Array.isArray(a[13]) ? a[13] : null, under: a[14] || 0, floor: Array.isArray(a[15]) ? { p: a[15][0], until: a[15][1] } : null, manual: a[16] || 0, mgr: a[17] || null, loss: a[8], since: a[9],
     promo: Array.isArray(a[10]) ? { pct: a[10][0], until: a[10][1] } : null,
     st: st ? { pax: st[0], paxC: { E: st[1], W: st[10] || 0, B: st[2], F: st[3] }, seats: st[4], load: st[5] / 1000, rev: st[6], cost: st[7], profit: st[6] - st[7], share: st[8] / 1000, m: st[9] } : null };
 }
