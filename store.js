@@ -173,7 +173,7 @@ export function validate(g) {
   out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'inv', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift', 'strat', 'use', 'camp', 'sell', 'hub', 'rival', 'save', 'calm'].includes(a.kind)).slice(-24).map((a) => {
     if (a.kind === 'inv') return ['service', 'marketing', 'maint'].includes(a.k) && [1, -1].includes(a.d) ? { id: str(a.id, 20) || 'a', kind: 'inv', m: int(a.m, 0, 30000), k: a.k, d: a.d, v: int(a.v, 0, 100) } : null;
     const x = { id: str(a.id, 20) || 'a', kind: a.kind, m: int(a.m, 0, 30000) };
-    if (['season', 'peak', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane', 'open', 'promo', 'conn'].includes(a.c)) x.c = a.c;
+    if (['season', 'peak', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane', 'open', 'promo', 'conn', 'few', 'no'].includes(a.c)) x.c = a.c;
     if (typeof a.cc === 'string' && /^[A-Z]{2}$/.test(a.cc)) x.cc = a.cc;
     if (id(a.r)) x.r = a.r; if (id(a.al) && al[a.al]) x.al = a.al;
     if (a.p != null) x.p = int(a.p, 0, 1e6); if (a.n != null) x.n = int(a.n, 0, a.kind === 'match' ? 4 : 9999);

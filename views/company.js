@@ -89,7 +89,9 @@ export function adviceList(g) {
     if (a.kind === 'low' && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Främsta orsaken', CAUSE[a.c][0]));
     let iq = null, gain = null, picks = null, moreT = null;
     if (a.kind === 'raise' && r && lineChief(P, r.id)) {   // linjechefen: full i flera månader, planen räcker inte till fler turer
-      iq = ['Linjen har varit full i flera månader', 'Höja priserna 10 % över strategin? Linjechefen sänker igen när planen inte längre är fulla. Du kan också beställa ett plan till under Flotta.'];
+      iq = ['Linjen har varit full i flera månader', 'Höja priserna 10 % över strategin? Linjechefen sänker igen när planen inte längre är fulla.'];
+      // varför inte ett plan till (användaren 2026-12-20: fler plan före högre pris)
+      gain = a.c === 'no' ? 'Ett plan till föreslås inte: du sa nej till fler plan på linjen.' : 'Ett plan till lönar sig inte enligt linjechefen: för få resenärer blir kvar för att bära hyran. Vill du ändå ha ett, välj Plan till linjen.';
       if (r.pu) rows.push(kv('Över strategin nu', '+' + r.pu + ' %'));
     }
     if (a.kind === 'save') {   // administrationen: bolaget går med förlust, cheferna ska spara (användaren 2026-12-20)
@@ -207,6 +209,7 @@ export function adviceList(g) {
       picks ? el('p', { class: 'muted', text: 'Linjen har flera typer. Välj vilken:' }) : null,
       choice || el('div', { class: 'btn-row' }, a.kind === 'more' ? (moreT ? btn('Leasa', 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': moreT }) : null) : picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
         a.kind === 'more' && a.r ? btn('Annat plan eller köp', 'buyfor', { class: 'btn', 'data-r': a.r }) : null,
+        a.kind === 'raise' && a.r ? btn('Plan till linjen', 'buyfor', { class: 'btn', 'data-r': a.r }) : null,
         self ? btn('Välj själv', 'hire', { class: 'btn', 'data-role': a.role || (sp && sp.role), 'data-at': a.kind === 'hire' ? (a.role === 'hub' ? a.ap : a.r) : sp && sp.at }) : null,
         btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id })));
   }).concat(list.length > 1 ? [el('li', { class: 'adv-all' }, el('div', { class: 'btn-row' }, btn('Gör alla', 'advall', { class: 'btn primary' }), btn('Avfärda alla', 'advnone', { class: 'btn' })))] : []));

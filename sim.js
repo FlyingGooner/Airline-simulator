@@ -1692,6 +1692,7 @@ function adviceValid(g, me, a) {
   if (a.kind === 'sell' && !me.fleet.some((p) => p.id === a.pl && (p.r || null) === (a.r || null))) return false;
   if (a.kind === 'camp') { const r = me.routes.find((x) => x.id === a.r); if (!r || (r.promo && r.promo.until > g.m) || (a.c === 'aware' && me.camp && me.camp[a.cc] > g.m)) return false; }
   if (a.kind === 'rival') { const r = me.routes.find((x) => x.id === a.r); if (!r || (a.c === 'promo' && r.promo && r.promo.until > g.m) || (a.c === 'service' && (me.inv.service ?? 2) >= 4) || (a.c === 'conn' && me.cw === 1 && me.cb === 1)) return false; }
+  if (a.kind === 'raise') { const r = me.routes.find((x) => x.id === a.r); if (r && canGrow(g, me, r)) return false; }   // linjen kan växa i stället (fler plan före högre pris)
   if (a.kind === 'alloc' && !allocOk(g, me, me.fleet.find((p) => p.id === a.pl), me.routes.find((r) => r.id === a.r))) return false;
   return true;
 }
@@ -2021,7 +2022,7 @@ function hubAdvice(g, me, h, y, c, force = false) {
         const z = a.routes.find((x) => x.st && mkKey(x.a, x.b) === mkKey(r.a, r.b));
         if (z && z.p.E > r.p.E * 1.1 && z.st.pax > r.st.pax * 1.1) { c.push({ kind: 'match', r: r.id, al: a.id, p: z.p.E, n: a.inv.service, w: 3, by: h.id }); break; }
       }
-      if (r.st.load > 0.96 && !(r.promo && r.promo.until > g.m) && r.freq >= routeMaxFreq(g, me, r) && !canGrow(g, me, r)) c.push({ kind: 'raise', r: r.id, w: 2, by: h.id });
+      if (r.st.load > 0.96 && !(r.promo && r.promo.until > g.m) && r.freq >= routeMaxFreq(g, me, r) && !canGrow(g, me, r)) c.push({ kind: 'raise', r: r.id, c: r.nm > g.m ? 'no' : 'few', w: 2, by: h.id });
       if (r.st.load < 0.6 && g.m - r.since >= 4) {
         const top = diagnose(g, me, r)[0];
         if (top && top.k !== 'new') c.push({ kind: 'low', r: r.id, c: top.k, ...(top.cc ? { cc: top.cc } : {}), w: 2 + (r.st.profit < 0 ? 1 : 0), by: h.id });
@@ -2853,7 +2854,7 @@ function stratAdvice(g, me, y, c) {
     if (r.st && r.st.m === g.m) r.fm = r.st.load >= 0.97 ? (r.fm || 0) + 1 : 0;   // månader i rad med fulla plan
     else { r.fm = 0; continue; }   // ingen statistik denna månad (pausad eller ny): inget förslag
     // full i två månader och planen räcker inte till fler turer: höja priset över strategin (eller ett plan till, allocAdvice)
-    if (lc && r.fm >= 2 && r.freq >= routeMaxFreq(g, me, r) && (r.pu || 0) < 40 && !canGrow(g, me, r) && !sickNow(g, lc) && rng(g) < 0.4 + 0.6 * staffQ(g, me, lc)) { c.push({ kind: 'raise', r: r.id, by: lc.id, n: Math.round(r.st.load * 100), w: 2.8 }); r.fm = 0; continue; }
+    if (lc && r.fm >= 2 && r.freq >= routeMaxFreq(g, me, r) && (r.pu || 0) < 40 && !canGrow(g, me, r) && !sickNow(g, lc) && rng(g) < 0.4 + 0.6 * staffQ(g, me, lc)) { c.push({ kind: 'raise', r: r.id, by: lc.id, n: Math.round(r.st.load * 100), c: r.nm > g.m ? 'no' : 'few', w: 2.8 }); r.fm = 0; continue; }
     if (!lc || !r.st || r.st.m !== g.m || g.m - r.since < 3 || (r.sa && g.m - r.sa < 6) || sickNow(g, lc)) continue;
     const h = hubChief(me, routeHub(me, r));
     if (h && h.lead && !r.ms) continue;
