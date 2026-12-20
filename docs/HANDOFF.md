@@ -171,6 +171,10 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.42 (2026-12-20) – inga "Se över"-knappar, välj plantyp i Nya linjer
+- Knapparna "Se över linjerna nu" (hubbchef) och "Se över hubbcheferna nu" (administration) borttagna: råden kommer ändå varje månad. `hubOrder(...,'review')` och `admOrder` finns kvar i sim.js (tester).
+- Nya linjer: varje förslag har en väljare för plantyp (`ideaTypes()`: nya typer som säljs och klarar sträckan, och lediga egna plan). Byter du typ räknar hubbchefen om antal, turer och kalkyl med samma felmarginal (`ideaAs()`, fältet `err` i förslaget); linjechef, resmål och pris är kvar. Hubbchefens val märks i listan och ger tillbaka originalförslaget. Enhetstest.
+
 ## 0.2.41 (2026-12-20) – planikonerna och kostnaden för nya linjer
 - Planen i Flotta-listan såg genomskinliga ut (kroppen hade kortets färg): egna fasta färger på `.plane-icon` i ljust och mörkt.
 - Nya linjer (hubbchefens förslag, `views/people.js`): kassan står överst, och varje förslag visar vad planen kostar, vad som tas från kassan nu, leasing per månad och kassan efteråt.

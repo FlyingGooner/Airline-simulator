@@ -617,6 +617,21 @@ T.test('hubbchefen föreslår tre linjer, öppnar en med leasing och linjechef o
   for (let i = 0; i < 30 && r.fc; i++) S.stepMonth(g);
   T.ok(!r.fc, 'utfallet rapporterat');
 });
+T.test('nya linjer: du väljer plantyp själv, hubbchefen räknar om och linjen öppnas med den typen', () => {
+  const g = game(1995, 19), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  const x = S.routeIdeas(g, P, h).find((i) => !i.use);
+  T.ok(x, 'ett förslag med nya plan');
+  const opts = S.ideaTypes(g, P, h, x).filter((o) => !o.own && o.t !== x.t);
+  T.ok(opts.length >= 1, 'andra typer att välja');
+  const nx = S.ideaAs(g, P, h, x, opts[0].t, false);
+  T.ok(nx && nx.t === opts[0].t && nx.n >= 1 && nx.freq >= 1 && nx.price > 0 && nx.lc === x.lc && nx.b === x.b, 'omräknat med samma linjechef och resmål');
+  T.ok(S.ideaTypes(g, P, h, x).every((o) => S.flyOk(W.types[o.t], W.airports[h.at], W.airports[x.b], S.yearOf(g.m))), 'bara typer som klarar sträckan');
+  P.cash = 1e10;
+  const r = S.launchIdea(g, P, h, nx, 'cash');
+  T.ok(r && r.id && P.fleet.filter((p) => p.r === r.id).every((p) => p.t === nx.t), 'linjen öppnad med vald typ');
+});
 T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   const g = game(1995, 21), P = g.al.P;
   P.hist = [{ m: g.m, ebitda: -5e6, profit: -6e6, rev: 1e6 }];

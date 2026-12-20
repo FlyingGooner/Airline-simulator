@@ -1,5 +1,5 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs } from '../sim.js';
+import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
@@ -25,13 +25,12 @@ export function staffRow(g, P, p) {
       el('small', { text: ageOf(p, y) + ' år · ' + money(p.sal) + '/mån' })),
     el('span', { class: 'row-end' }, stateChip(g, P, p))));
 }
-// Order till hubbchefen: se över linjerna nu, anställa linjechefer, strategi för navets linjechefer.
-// Order till den administrativa chefen: koll på hubbcheferna (och flottan), anställa, byta ut och hålla kvar.
+// Order till hubbchefen (råden kommer varje månad av sig själva): nya linjer, anställa linjechefer, strategi för navets linjechefer.
+// Order till den administrativa chefen (råden kommer varje månad av sig själva): anställa, byta ut och hålla kvar.
 export function admOrders(g, P) {
   const hubs = hubsOf(P), ac = admChief(P);
   return el('div', { class: 'keep orders' },
     el('h3', { class: 'sub-h', text: ac ? 'Order till den administrativa chefen' : 'Order till administrationen' }),
-    el('div', { class: 'btn-row' }, btn('Se över hubbcheferna nu', 'aord', { class: 'btn' })),
     el('h3', { class: 'sub-h', text: 'Hubbcheferna' }),
     seg('admauto', [['on', 'Administrationen sköter dem'], ['off', 'Jag sköter dem']], P.autoHub ? 'on' : 'off'),
     el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }));
@@ -40,7 +39,7 @@ export function orders(g, P, h) {
   const nLines = P.routes.some((r) => routeHub(P, r) === h.at && !r.manual);   // riktningen gäller också linjechefer som anställs senare
   return el('div', { class: 'keep orders', 'data-hub': h.id },
     el('h3', { class: 'sub-h', text: 'Order till hubbchefen' }),
-    el('div', { class: 'btn-row' }, btn('Se över linjerna nu', 'hord', { class: 'btn', 'data-id': h.id, 'data-w': 'review' }), btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
+    el('div', { class: 'btn-row' }, btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
     el('p', { class: 'muted', text: 'Nya linjer: tre förslag med plan, kalkyl och linjechef; du väljer hur planen betalas.' }),
     el('h3', { class: 'sub-h', text: 'Linjecheferna' }),
     seg('hauto', [['on', 'Hubbchefen sköter dem'], ['off', 'Jag sköter dem']], h.ah ? 'on' : 'off'),
@@ -162,7 +161,6 @@ export const ACTS = {
     c.toast(out.fired.length ? `${out.fired.length} linjechefer uppsagda, linjerna omfördelade` : `${out.hired.length} linjechefer anställda, linjerna omfördelade`);
   },
   seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
-  aord: (t, c) => { const n = admOrder(S.g, me(), 'review'); c.persist(); c.render(); c.toast(n ? n + ' nya råd från administrationen' : 'Inget nytt att föreslå just nu'); },
   seg_admauto: (t, c) => { const P = me(); if (t.dataset.v === 'on') P.autoHub = true; else delete P.autoHub; c.persist(); c.render(); },
   sxadd: (t, c) => { if (assignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },
   sxdel: (t, c) => { if (unassignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },

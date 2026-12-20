@@ -1868,8 +1868,7 @@ export function promote(g, me, pid, role, at) {
 export function routeIdeas(g, me, h) {
   const y = yearOf(g.m), q = staffQ(g, me, h), A = W.airports[h.at];
   const s = { rs: (g.seed ^ Math.imul(g.m + 11, 2654435761) ^ hashStr(h.id + 'ideas')) | 0 };
-  const out = [], repl = new Set(me.fleet.filter((p) => p.rep).map((p) => p.rep));
-  const idle = me.fleet.filter((p) => !p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)).sort((a, b) => b.built - a.built);
+  const out = [], idle = idlePlanes(g, me);
   for (const c of routeCandidates(g, me, h.at, 10)) {
     const B = W.airports[c.ap], d = distKm(A, B);
     const t = bestType(d, A, B, y, Math.max(60, Math.min(300, c.gap / 30)));
@@ -1894,12 +1893,41 @@ export function routeIdeas(g, me, h) {
     const err = 1 + (rng(s) - 0.45) * 0.7 * (1 - q);   // chefens felmarginal: en sämre chef är oftare för optimistisk
     const lc = candidates(g, me, 'line', h.at + '>' + c.ap), pick = rng(s) < 0.4 + 0.6 * q ? lc.slice().sort((a, b) => (b.sk - b.sal / marketPay('line', 3, b.cc, y)) - (a.sk - a.sal / marketPay('line', 3, a.cc, y)))[0] : lc[Math.floor(rng(s) * lc.length)];
     out.push({ b: c.ap, t: tt.id, n: best.n, freq: best.f, pE: prices.E, pax: best.e.pax, load: Math.round(best.e.load * 100), profit: Math.round(best.e.profit * err), real: best.e.profit,
-      price: best.use ? 0 : newPlanePrice(tt, best.n) * best.n, lease: best.cap, del: best.use ? 0 : deliveryMonths(g, tt), lc: pick, v: best.v * err, ...(best.use ? { use: best.use } : {}) });
+      price: best.use ? 0 : newPlanePrice(tt, best.n) * best.n, lease: best.cap, del: best.use ? 0 : deliveryMonths(g, tt), lc: pick, v: best.v * err, err, ...(best.use ? { use: best.use } : {}) });
   }
   // en bra chef sorterar efter vad linjen tjänar efter planen; en sämre blandar ibland ordningen
   out.sort((a, b) => b.v - a.v);
   if (rng(s) > 0.5 + 0.5 * q && out.length > 3) out.splice(Math.floor(rng(s) * 3), 1);
   return out.slice(0, 3).map((x, i) => ({ ...x, i }));
+}
+const idlePlanes = (g, me) => {   // lediga plan: ingen linje, levererade, inte utlånade och inte på väg att ersättas
+  const repl = new Set(me.fleet.filter((p) => p.rep).map((p) => p.rep));
+  return me.fleet.filter((p) => !p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)).sort((a, b) => b.built - a.built);
+};
+// Plantyper du kan välja själv för ett förslag (användaren 2026-12-20): nya typer som säljs och klarar sträckan, och era lediga plan.
+export function ideaTypes(g, me, h, x) {
+  const y = yearOf(g.m), A = W.airports[h.at], B = W.airports[x.b];
+  if (!A || !B) return [];
+  const own = new Set(idlePlanes(g, me).filter((p) => flyOk(W.types[p.t], A, B, y)).map((p) => p.t));
+  return [...[...own].map((t) => ({ t, own: true })), ...W.typeList.filter((t) => typeAvail(t, y) && flyOk(t, A, B, y)).map((t) => ({ t: t.id, own: false }))]
+    .sort((a, b) => W.types[a.t].seats - W.types[b.t].seats || (b.own - a.own));
+}
+// Samma förslag med en annan plantyp: hubbchefen räknar om antal, turer och kalkyl (med samma felmarginal); linjechefen och priset är kvar.
+export function ideaAs(g, me, h, x, tid, own) {
+  const y = yearOf(g.m), A = W.airports[h.at], B = W.airports[x.b], t = W.types[tid];
+  if (!A || !B || !t || !flyOk(t, A, B, y)) return null;
+  const d = distKm(A, B), per = maxTrips(d, t, y), prices = { ...suggestPrices(h.at, x.b, y), E: x.pE };
+  const ids = own ? idlePlanes(g, me).filter((p) => p.t === tid).map((p) => p.id) : null;
+  if (own && !ids.length) return null;
+  let best = null;
+  for (let n = 1; n <= (own ? Math.min(2, ids.length) : 2); n++) for (let f = 1; f <= per * n; f++) {
+    const e = routeEstimate(g, me, h.at, x.b, tid, 'std', f, prices), cap = own ? 0 : leaseFee(t, n, y) * n, v = e.profit - cap;
+    if (!best || v > best.v) best = { n, f, e, v, cap };
+  }
+  const err = x.err || 1, base = { ...x };
+  delete base.use;
+  return { ...base, t: tid, n: best.n, freq: best.f, pax: best.e.pax, load: Math.round(best.e.load * 100), profit: Math.round(best.e.profit * err), real: best.e.profit,
+    price: own ? 0 : newPlanePrice(t, best.n) * best.n, lease: best.cap, del: own ? 0 : deliveryMonths(g, t), v: best.v * err, ...(own ? { use: ids.slice(0, best.n) } : {}), mine: true };
 }
 // Hubbchefen öppnar linjen: köper eller leasar planen, öppnar linjen (planen flyger när de levereras) och anställer linjechefen.
 export function launchIdea(g, me, h, x, pay, hire = true) {
