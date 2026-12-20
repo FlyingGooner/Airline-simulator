@@ -834,6 +834,35 @@ T.test('chefen ber om ett plan till: ja beställer bästa typen med samma betaln
   g.advice = []; for (let i = 0; i < 10; i++) S.advise(g, P, 1995);
   T.ok(!g.advice.some((x) => x.kind === 'more'), 'frågar inte igen på ett halvår');
 });
+T.test('godkänt råd om ett plan till leasas direkt, även när linjens plan är ägda; lediga plan föreslås av hubbchefen', () => {
+  const g = game(1995, 27), P = g.al.P;
+  S.stepMonth(g);
+  const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
+  const other = z.a === P.home ? z.b : z.a, d = S.distKm(W.airports[P.home], W.airports[other]);
+  const t = S.bestType(d, W.airports[P.home], W.airports[other], 1995, 150);
+  P.cash = 5e9;
+  const bought = S.buyNew(g, P, t, 1, 'std', 'cash'); bought[0].del = g.m;
+  const r = S.addRoute(g, P, P.home, other, [bought[0].id], 3, S.suggestPrices(P.home, other, 1995));
+  const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'bal'); lc.sk = 5; lc.hm -= 24; lc.mor = 80;
+  S.stepMonth(g); g.pending = [];
+  r.since = g.m - 12; r.freq = S.routeMaxFreq(g, P, r);
+  let a = null;
+  for (let i = 0; i < 20 && !a; i++) { r.st = { ...(r.st || {}), load: 0.97, profit: 3e5, rev: 1e6, pax: 970, sp: 2000, seats: 1000, m: g.m }; g.advice = []; S.advise(g, P, 1995); a = g.advice.find((x) => x.kind === 'more'); }
+  T.ok(a, 'linjechefen ber om att leasa');
+  T.ok(S.adviceCost(g, P, a) === S.leaseFee(W.types[a.t], 1, 1995) * 3, 'mandatet räknar med hyran');
+  const n0 = P.fleet.length, f0 = r.freq;
+  T.ok(S.applyAdvice(g, a.id, a.t), 'godkänt');
+  const nw = P.fleet[P.fleet.length - 1];
+  T.ok(P.fleet.length === n0 + 1 && nw.lease && nw.r === r.id && nw.t === a.t, 'leasat och insatt direkt');
+  T.ok(r.freq >= f0, 'fler eller lika många avgångar');
+  // ett ledigt plan: hubbchefen ber om att sätta in det på navets fullaste linje
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 24; h.mor = 80;
+  const idle = S.buyNew(g, P, t, 1, 'std', 'lease')[0]; idle.del = g.m;
+  r.st = { ...r.st, load: 0.85, profit: 2e5, m: g.m }; r.nm = 0; g.advice = [];
+  S.advise(g, P, 1995);
+  const al = g.advice.find((x) => x.kind === 'alloc' && x.pl === idle.id);
+  T.ok(al && al.r === r.id && al.by === h.id, 'hubbchefen föreslår det lediga planet');
+});
 T.test('hubbchefens nya linjer kan använda lediga plan, som flyger direkt', () => {
   const g = game(1995, 29), P = g.al.P;
   S.stepMonth(g);

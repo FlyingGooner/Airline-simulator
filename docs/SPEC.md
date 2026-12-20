@@ -705,6 +705,12 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - **Utveckling:** kompetensen växer med åren (mest före 35). Vid nästa nivå höjs lönen till 92 % av marknadslönen (`DEV_PAY`). Annars en liten real höjning, högst upp till 92 %. En senior som anställs direkt kostar 105–112 %. Att låta en junior växa blir därför billigare. Under 85 % av marknadslönen kan en bra chef lockas bort.
 - **Referenspriset** (`refFare`): penningvärdesindex för året × bränslets nivå × (30 + 0,085 USD/km upp till 2 000 km + 0,045 USD/km därutöver). Premium ekonomi ×1,45, business ×3 (×2,1 under 1 500 km), första klass ×5,5.
 
+### Fler avgångar före högre pris (2026-12-20)
+- När planen är fulla lägger linjechefen först till turer (upp till vad planen hinner). Räcker inte planen ber hen om att **leasa** ett plan till (rådet `more`, planet som ger mest vinst efter kostnader, `moreGain`). Godkänner du (Leasa) leasas planet och flyger direkt med fler avgångar; Annat plan eller köp öppnar köpet.
+- Priset höjs över strategin (`raise`, `price+`) bara när linjen inte kan växa (`canGrow`: inget plan på väg, inget ledigt plan som passar, inget leasat plan som lönar sig) eller när du har sagt nej till fler plan på linjen (ett halvår).
+- Lediga plan: hubbchefen ber om att sätta in dem på navets fullaste lönsamma linjer (minst 80 % beläggning), ett plan per linje (`alloc`).
+- Mandat: en chef med Gör själv leasar inom gränsen; hyran för tre månader räknas mot mandatet.
+
 ### Administrationen säger åt cheferna att spara (2026-12-20)
 - **Spara (`save`):** de tre senaste månaderna med förlust (kontroll en gång i kvartalet). Förslaget:
   - avsluta priskampanjerna;

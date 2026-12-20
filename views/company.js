@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
+import { leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
@@ -130,7 +130,7 @@ export function adviceList(g) {
     if (a.kind === 'more' && r && r.st) {
       rows.push(kv('Beläggning', pct(r.st.load)), kv('Turer nu', r.freq + ' turer/v'), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
       const best = a.t ? { t: a.t, pax: a.p, gain: a.pr } : moreGain(g, P, r)[0];   // planet chefen räknade på (sparat i rådet)
-      if (best) rows.push(kv('Plan', typeName(best.t)), kv('Platser', int(W.types[best.t].seats)), best.pax ? kv('Fler resenärer', '+' + int(best.pax) + '/mån') : null, best.gain != null ? kv('Väntas ge', money(best.gain, { sign: true }) + '/mån', 'pos') : null);
+      if (best) rows.push(kv('Plan', typeName(best.t)), kv('Platser', int(W.types[best.t].seats)), kv('Leasing', money(leaseFee(W.types[best.t], 1, yearOf(g.m))) + '/mån'), best.pax ? kv('Fler resenärer', '+' + int(best.pax) + '/mån') : null, best.gain != null ? kv('Väntas ge', money(best.gain, { sign: true }) + '/mån', 'pos') : null);
       moreT = best ? best.t : null;
     }
     if (a.kind === 'alloc' && r && r.st) {
@@ -205,8 +205,8 @@ export function adviceList(g) {
       sp ? el('small', { 'data-no-tr': '', text: sp.n }) : null,
       rows.length ? el('div', { class: 'est' }, rows.filter(Boolean)) : null, gain ? el('p', { class: 'muted', text: gain }) : null, el('p', { text: iq ? iq[1] : a.kind === 'low' ? LOW_Q[a.c] : q }),
       picks ? el('p', { class: 'muted', text: 'Linjen har flera typer. Välj vilken:' }) : null,
-      choice || el('div', { class: 'btn-row' }, a.kind === 'more' ? (moreT ? btn('Gör det', 'buyfor', { class: 'btn primary', 'data-r': a.r, 'data-t': moreT }) : null) : picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
-        a.kind === 'more' && a.r ? btn('Välj annat plan', 'buyfor', { class: 'btn', 'data-r': a.r }) : null,
+      choice || el('div', { class: 'btn-row' }, a.kind === 'more' ? (moreT ? btn('Leasa', 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': moreT }) : null) : picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
+        a.kind === 'more' && a.r ? btn('Annat plan eller köp', 'buyfor', { class: 'btn', 'data-r': a.r }) : null,
         self ? btn('Välj själv', 'hire', { class: 'btn', 'data-role': a.role || (sp && sp.role), 'data-at': a.kind === 'hire' ? (a.role === 'hub' ? a.ap : a.r) : sp && sp.at }) : null,
         btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id })));
   }).concat(list.length > 1 ? [el('li', { class: 'adv-all' }, el('div', { class: 'btn-row' }, btn('Gör alla', 'advall', { class: 'btn primary' }), btn('Avfärda alla', 'advnone', { class: 'btn' })))] : []));
@@ -493,7 +493,7 @@ export const ACTS = {
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
   advok: (t, c) => {
     const a = (S.g.advice || []).find((x) => x.id === t.dataset.id);
-    if (a && a.kind === 'more') { if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast('Det nya planet flyger redan på linjen'); } else c.toast('Kassan räcker inte'); return; }
+    if (a && a.kind === 'more') { if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast('Planet är leasat och flyger redan på linjen'); } else c.toast('Det gick inte att leasa planet'); return; }
     if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : a.pl ? 'Den nya linjen är öppnad med planet' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'use') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Den nya linjen är öppnad med planet'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'hub') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Navet är öppnat'); } else c.toast('Kassan räcker inte'); return; }
