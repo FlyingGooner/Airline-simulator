@@ -205,7 +205,12 @@ function onAct(ev) {
   if (a === 'close') { back(); return; }
   // segmentknappar: handlingen seg_<namn> i någon av vyerna (kartans lägen ligger i hub.js)
   const fn = a === 'seg' && ACTS['seg_' + t.dataset.name] ? ACTS['seg_' + t.dataset.name] : ACTS[a];
-  if (fn) { ev.preventDefault(); fn(t, ctx, ev); }
+  if (!fn) return;
+  ev.preventDefault();
+  const was = S.sheet;
+  fn(t, ctx, ev);
+  // en knapp i rapporten som öppnar ett blad (t.ex. Plan till linjen): rapporten ritas annars ovanpå bladet, så att inget händer (2026-12-20)
+  if (S.report && S.sheet && S.sheet !== was) { S.report = null; render(); }
 }
 for (const host of [app, dlg, dlg2, document.getElementById('playbar')]) host.addEventListener('click', onAct);
 // Fält: ändringar skickas som 'input'/'change' till handlingen i data-on.
