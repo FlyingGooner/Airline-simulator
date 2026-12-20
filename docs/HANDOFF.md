@@ -171,6 +171,14 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.46 (2026-12-20) – cheferna klarar 500 linjer, kampanjer, lediga plan
+- Optimering runda 1–2 med testbänk (500 linjer, 5 nav, "ja" till alla förslag, 36 månader). Före: andel linjer med minst 75 % beläggning m12 44 %, m24 70 %, m36 82 %; lediga plan återanvändes aldrig. Efter: m12 60 %, m18 75 %, m24 82 %, m36 88 % (snitt 89 %), alla linjer har linjechef efter 12 månader (förr 24).
+- Hubbchefen anställer upp till fem linjechefer i månaden (en till per tolv linjer utan chef), i stället för en.
+- Fler förslag i ett stort bolag: 2–3 + en per 40 linjer i månaden (högst 8 extra), listan rymmer 6 + en per 25 linjer (högst 24, även i `store.js`). Varje slag får först plats med sitt viktigaste förslag, så att "beställ plan" inte tränger undan resten. Flera linjer kan få ledigt plan eller beställa plan samma månad.
+- Nytt förslag `use`: hubbchefen sätter ett ledigt plan på en ny linje från navet (planet ska klara sträckan); Gör det öppnar linjen direkt. Upp till tre per hubbchef och månad.
+- Nytt förslag `camp` (användaren): linjechefen föreslår kampanj när linjen är under 72 %: reklam i landet där kännedomen är under 40 % (`campaign('ad')`, tre månader), annars priskampanj −20 % i tre månader (`campaign('promo')`). Högst var sjätte månad per linje.
+- Lojalitet (svar till användaren): per stad, affärs- och fritidsresenärer, rör sig 5 % i månaden mot er andel × nöjdhet (service, rykte); bonusprogram förstärker. Affärsresenärer väger lojalitet tyngst.
+
 ## 0.2.45 (2026-12-20) – full linje över tid, omallokering, Gör det
 - Linjechefen: full (minst 97 %) två månader i rad och planen räcker inte till fler turer → förslag att höja priset 10 % över strategin (`raise` med `by` = linjechefen, `r.pu` sparas, högst 40 %). Höjningen tas tillbaka 5 % i taget när beläggningen är under 85 %. Fler turer när planen räcker gör linjechefen själv. Ett plan till (`more`) kräver nu bara att linjen är lönsam, inte 10 % marginal.
 - Hubbchefen: aggressiv linje under 65 % → planet flyttas till en full linje (över 90 %) eller öppnar en ny linje; planet måste klara sträckan (`flyOk`).

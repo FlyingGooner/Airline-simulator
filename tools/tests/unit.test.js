@@ -1028,3 +1028,56 @@ T.test('ersätt och sälj: försäljningen räknas in i köpet', () => {
   T.ok(!P.fleet.some((p) => p.id === old.id) && nw.r === r.id, 'det gamla är sålt och det nya flyger linjen');
   T.ok(Math.abs(P.cash - (price - net * 0.5 - price + net)) < 2, 'kassan = före − pris + försäljning');
 });
+T.test('lediga plan: hubbchefen föreslår en ny linje, och "Gör det" öppnar den', () => {
+  const g = game(1995, 19), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm = g.m - 60;
+  const t = W.typeList.find((x) => S.typeAvail(x, y) && !x.wide && x.seats >= 100 && x.range > 2500);
+  P.cash = 1e10; const [pl] = S.buyNew(g, P, t, 1, 'std', 'cash'); pl.del = 0;
+  let a = null;
+  for (let i = 0; i < 10 && !a; i++) { g.advice = []; S.advise(g, P, y); a = g.advice.find((x) => x.kind === 'use'); }
+  T.ok(a && a.pl === pl.id && a.ap === P.home && a.b && a.pr > 0, 'förslag ' + JSON.stringify(a));
+  T.ok(S.flyOk(t, W.airports[a.ap], W.airports[a.b], y), 'planet klarar sträckan');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'use' && x.pl === pl.id && x.b === a.b), 'sparas');
+  const n0 = P.routes.length;
+  T.ok(S.applyAdvice(g, a.id) !== false, 'genomförs');
+  T.eq(P.routes.length, n0 + 1, 'ny linje');
+  T.ok(P.fleet.find((p) => p.id === pl.id).r === P.routes[P.routes.length - 1].id, 'planet flyger den');
+});
+T.test('kampanj: linjechefen föreslår reklam där få känner till oss, annars priskampanj', () => {
+  const g = game(1995, 19), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  P.cash = 1e10; const x = S.routeIdeas(g, P, h).find((i) => !i.use), r = S.launchIdea(g, P, h, x, 'cash');
+  for (const p of P.fleet) p.del = 0;
+  const lc = S.lineChief(P, r.id); lc.sk = 5; lc.hm = g.m - 60;
+  S.stepMonth(g); g.pending = []; const st0 = r.st;
+  const ask = () => { let a = null; for (let i = 0; i < 20 && !a; i++) { g.advice = []; delete r.ca; r.since = g.m - 12; r.st = { ...st0, load: 0.5, profit: -1e4, m: g.m }; S.advise(g, P, y); a = g.advice.find((z) => z.kind === 'camp'); } return a; };
+  const cc = W.airports[r.b].cc; P.aware[W.airports[r.a].cc] = 0.9; P.aware[cc] = 0.1;
+  let a = ask();
+  T.ok(a && a.c === 'aware' && a.cc === cc && a.p > 0, 'reklam ' + JSON.stringify(a));
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((z) => z.kind === 'camp' && z.cc === cc), 'sparas');
+  const c0 = P.cash; S.applyAdvice(g, a.id);
+  T.ok(P.camp[cc] > g.m && P.cash < c0, 'reklamen går och kostar');
+  P.aware[cc] = 0.9;
+  a = ask();
+  T.ok(a && a.c === 'promo', 'priskampanj ' + JSON.stringify(a));
+  S.applyAdvice(g, a.id);
+  T.ok(r.promo && r.promo.pct === 20 && r.promo.until === g.m + 3, 'rabatt i tre månader');
+});
+T.test('hubbchefen anställer flera linjechefer i månaden när många linjer saknar', () => {
+  const g = game(1995, 19), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.ah = true; h.lead = true;
+  const A = W.airports[P.home];
+  for (const c of S.routeCandidates(g, P, P.home, 40)) {
+    if (P.routes.length >= 30) break;
+    const B = W.airports[c.ap], t = S.bestType(S.distKm(A, B), A, B, y, 150);
+    if (!t) continue;
+    const p = S.newPlane(g, P, t, g.m - 24, 'std');
+    S.addRoute(g, P, P.home, c.ap, [p.id], 2, S.suggestPrices(P.home, c.ap, y));
+  }
+  P.cash = 1e10;
+  S.stepMonth(g);
+  T.ok(P.staff.filter((p) => p.role === 'line').length >= 2, 'fler än en på en månad: ' + P.staff.filter((p) => p.role === 'line').length);
+});
