@@ -34,7 +34,7 @@ const ADV = {
   more: ['Linjen är full och behöver ett plan till', 'Beställa planet som ger mest, räknat på kostnad och resenärerna som inte får plats? Du väljer betalning i nästa steg. Planet sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
-  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''],
+  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''], rival: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -82,7 +82,7 @@ export function adviceList(g) {
   const P = me(), list = g.advice || [];
   if (!list.length) return null;
   return el('ul', { class: 'advice' }, list.map((a) => {
-    const r = a.r && P.routes.find((x) => x.id === a.r), rv = a.al && g.al[a.al], [title, q] = ADV[a.kind];
+    const r = a.r && P.routes.find((x) => x.id === a.r), rv = a.al && g.al[a.al], [title, q] = ADV[a.kind] || ['', ''];
     const rows = [];
     if (a.kind === 'match' && r && rv) rows.push(kv('Deras pris', fare(a.p)), kv('Vårt pris', fare(r.p.E)), kv('Deras resenärer', int((rv.routes.find((z) => z.st && ((z.a === r.a && z.b === r.b) || (z.a === r.b && z.b === r.a))) || { st: { pax: 0 } }).st.pax)),
       kv('Våra resenärer', int(r.st ? r.st.pax : 0)), kv('Deras service', LEVEL[a.n]), kv('Vår service', LEVEL[P.inv.service]));
