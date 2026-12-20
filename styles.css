@@ -270,7 +270,9 @@ h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 8px; }
 .repl-hint { color: var(--primary); font-weight: 600; }
 .type-toggle { width: 100%; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 48px; } .type-toggle .row-main { flex: 1; min-width: 0; } .type-toggle p { margin: 2px 0 0; } .type-toggle + .rows { margin-top: 10px; }
 .plane-icon { width: 72px; height: 24px; flex: none; }
-.plane-icon .fus { fill: var(--surface); stroke: var(--outline); stroke-width: 1; } .plane-icon .tail { fill: var(--primary); } .plane-icon .wing { fill: color-mix(in srgb, var(--outline) 45%, var(--surface)); } .plane-icon .eng { fill: var(--outline); } .plane-icon .prop { fill: var(--on-surface-variant); }
+.plane-icon .fus { fill: #e8ecf1; stroke: #5f6a78; stroke-width: 1.2; } .plane-icon .tail { fill: var(--primary); } .plane-icon .wing { fill: #aeb8c5; stroke: #5f6a78; stroke-width: .8; } .plane-icon .eng { fill: #6b7584; } .plane-icon .prop { fill: #8f9aa8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plane-icon .fus { fill: #d3d8e0; stroke: #d3d8e0; } :root:not([data-theme="light"]) .plane-icon .wing { fill: #9aa3b2; stroke: #9aa3b2; } :root:not([data-theme="light"]) .plane-icon .eng { fill: #9aa3b2; } }
+:root[data-theme="dark"] .plane-icon .fus { fill: #d3d8e0; stroke: #d3d8e0; } :root[data-theme="dark"] .plane-icon .wing { fill: #9aa3b2; stroke: #9aa3b2; } :root[data-theme="dark"] .plane-icon .eng { fill: #9aa3b2; }
 .inv { margin: 6px 0 12px; } .inv p { margin: 0; }
 
 /* ---------- Spela (raden ovanför menyn) ---------- */

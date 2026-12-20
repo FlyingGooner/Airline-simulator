@@ -138,7 +138,10 @@ function ideasSheet(sh) {
       el('div', { class: 'cand-head' }, el('b', { 'data-no-tr': '', text: cityName(A.city) + ' – ' + cityName(B.city) }), el('span', { class: 'muted', text: d + ' km' })),
       el('small', {}, el('span', { 'data-no-tr': '', text: x.n + ' × ' + typeName(x.t) }), el('span', { text: x.use ? ' · ' + x.freq + ' turer/vecka · lediga plan, flyger direkt' : ' · ' + x.freq + ' turer/vecka' })),
       el('div', { class: 'est' }, kv('Beläggning ungefär', x.load + ' %'), kv('Resultat per månad', money(x.profit, { sign: true }), x.profit < 0 ? 'neg' : 'pos'),
-        x.use ? kv('Plan', 'Era lediga') : sh.pay === 'lease' ? kv('Leasing per månad', money(x.lease)) : kv(sh.pay === 'cash' ? 'Kontant nu' : 'Kontantinsats', money(down), down > P.cash ? 'neg' : ''),
+        x.use ? kv('Plan', 'Era lediga') : kv(x.n > 1 ? 'Planen kostar' : 'Planet kostar', money(x.price)),
+        x.use ? null : kv('Från kassan nu', money(down), down > P.cash ? 'neg' : ''),
+        x.use || sh.pay !== 'lease' ? null : kv('Leasing per månad', money(x.lease)),
+        x.use ? null : kv('Kassa efteråt', money(P.cash - down), P.cash - down < 0 ? 'neg' : ''),
         lc && sh.hire === 'on' ? kv('Linjechef', lc.n + ' · ' + stars(lc.sk) + ' · ' + money(lc.sal) + '/mån') : null,
         kv('Kvar efter plan och chef', money(after, { sign: true }), after < 0 ? 'neg' : 'pos')),
       el('div', { class: 'btn-row' }, btn('Öppna linjen', 'ideaok', { class: 'btn primary', 'data-i': String(x.i), ...(why ? { disabled: '' } : {}) })),
@@ -146,10 +149,10 @@ function ideasSheet(sh) {
   });
   return [el('h2', { class: 'sheet-title', text: 'Nya linjer' }), el('p', { class: 'muted' }, el('span', { 'data-no-tr': '', text: h.n }), el('span', { text: ' · ' + cityName(A.city) })),
     el('p', { class: 'muted', text: q < 0.5 ? 'Hubbchefen är ny eller osäker: kalkylen kan slå fel åt båda hållen.' : 'Hubbchefens kalkyl. Ett halvår efter att planen kommit rapporterar hen hur det gick.' }),
+    el('div', { class: 'est' }, kv('Kassa nu', money(P.cash))),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('ipay', PAY, sh.pay), el('p', { class: 'muted', text: payNote }),
     el('h3', { class: 'sub-h', text: 'Linjechef' }), seg('ihire', [['on', 'Anställ hubbchefens förslag'], ['off', 'Ingen än']], sh.hire),
     sh.list.length ? el('ul', { class: 'cands' }, items) : el('p', { text: 'Hubbchefen hittar inga lönsamma nya linjer från navet just nu.' }),
-    el('div', { class: 'est' }, kv('Kassa', money(P.cash))),
     el('div', { class: 'dlg-actions' }, btn('Stäng', 'close', { class: 'btn' }))];
 }
 export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet };

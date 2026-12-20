@@ -171,6 +171,10 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.41 (2026-12-20) – planikonerna och kostnaden för nya linjer
+- Planen i Flotta-listan såg genomskinliga ut (kroppen hade kortets färg): egna fasta färger på `.plane-icon` i ljust och mörkt.
+- Nya linjer (hubbchefens förslag, `views/people.js`): kassan står överst, och varje förslag visar vad planen kostar, vad som tas från kassan nu, leasing per månad och kassan efteråt.
+
 ## 0.2.40 (2026-12-20) – Sommardag och natt, hubbchef byts, skrollen
 - **Bakgrunden** (användaren valde förslaget "Sommardag" bland tre, med byggnader och en nattbild i mörkt läge, utan det stora molnet i mitten): `scene.js` är omskriven som utsikt från en takterrass. Förgrund: golv, glasräcke, kikare, lampor och stjärtfenan på planet vid gaten i bolagets färg. Bortom banan: hangar, torn med fyr, terminal med glas och plan vid bryggorna, frakthall (storlek 3+), parkeringshus (storlek 4), tankar, staden (hav och udde vid kusten, annars berg eller dyner). Låga moln vid horisonten och små moln vid kanterna; mitten av himlen är fri. Natt = samma bild: tokens på `#scene`, `.day`/`.night` växlar sol/måne, solblänk/stjärnor, upplysta fönster, ban- och taxiljus, lampsken på golvet, landningsljus och fenans belysning. Gamla scenklasser i styles.css borttagna; `.plane-icon` har fått egna färger för stjärt och vinge (delade förut klasser med scenen).
 - **Hubbchef:** administrationen (`adminStaffAdvice`) föreslår att byta ut en svag hubbchef när en klart bättre kandidat finns (minst ett halvt steg). Den nya tar över ordern (`ah`, `lead`, `hs`, `sp`, `lc`, `xr`). Enhetstest.
