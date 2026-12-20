@@ -140,7 +140,9 @@ function vAirline(a) {
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
   if (a.autoHub === true) o.autoHub = true;
-  if (Number.isInteger(a.lim) && a.lim >= 0 && a.lim <= 4) o.lim = a.lim;   // chefernas gräns per månad (CHIEF_LIM)
+  if (Number.isInteger(a.lim) && a.lim >= 0 && a.lim <= 4) o.lim = a.lim;
+  if (a.cw === 1) o.cw = 1;   // bytesservice: vänta på anslutande resenärer
+  if (a.cb === 1) o.cb = 1;   // bytesservice: gratis ombokning vid försening   // chefernas gräns per månad (CHIEF_LIM)
   if (a.admLead === true) o.autoHub = true;   // äldre sparning: administrationen skötte hubbcheferna
   if (['m', 'n', 'h'].includes(a.admHd)) o.admHd = a.admHd;
   if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };

@@ -385,8 +385,11 @@ Du har nav i New York och London och flyger Los Angeles–New York och New York�
 - Bytesresenärerna fyller platser som annars hade stått tomma. Det gör att även linjer med litet eget underlag kan löna sig om de matar ett nav.
 
 ### Hur bytesresor räknas
-- **Bara via dina nav** och **högst ett byte**. Det håller beräkningen snabb och är lätt att förstå. (Två byten kanske senare.)
-- En bytesresa finns om du flyger båda sträckorna och omvägen är rimlig (högst ca 30–40 % längre än direkt). Los Angeles–New York–London är ca 15 % längre än direkt och fungerar. Stockholm–London–Helsingfors gör det inte.
+- **Högst ett byte**, på vilken flygplats som helst där bolaget flyger båda sträckorna (ändrat 2026-12-20, användaren). På ett nav går bytet smidigast; på en flygplats som inte är nav väljer färre bytet (60 %).
+- Omvägen får vara högst 60 % längre än direkt, och ju längre omväg desto färre väljer resan. New York–London–Tokyo (ca 39 % omväg) fungerar men lockar färre än Los Angeles–New York–London (ca 15 %).
+- **Konkurrens om bytesresenärerna:** bolag som erbjuder samma resa (via olika städer) delar på resenärerna efter hur attraktiv anslutningen är: turtäthet, omväg, nav, pris, kännedom, bytesservice och bonusprogram. En bra anslutning inom samma bolag vinner alltså mot konkurrenterna.
+- **Bytesservice** (Bolaget → Nav → Anslutningar): *Vänta på anslutande resenärer* (+15 % attraktivitet, kostar per bytesresenär) och *Omboka gratis vid försening* (+10 %). Stora datorbolag ombokar; klassiska nätverksbolag väntar också.
+- **Bonusprogram:** två flyg i samma resa ger poäng för båda, så bytesresan blir upp till 50 % mer attraktiv med silver och guld (25 % med poäng), fullt från 25 linjer.
 - **Restid** för bytesresan = båda flygningarna plus bytestid (ca 1–2 timmar beroende på navets storlek) plus väntetid som beror på turtätheten på båda sträckorna (glesa linjer ger lång väntan). Resenärerna drar av för bytet, och affärsresenärer drar av mer.
 - Bytesresorna tävlar om resenärerna på samma sätt som direktflygen (se Marknadsandelar).
 - **Platser:** bytesresenärer och lokala resenärer delar på planets platser. Spelet prioriterar de som betalar mest per km. Rapporten visar hur många på varje linje som byter.

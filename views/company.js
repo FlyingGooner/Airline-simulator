@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreTypes, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge } from '../sim.js';
+import { connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreTypes, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
@@ -301,13 +301,21 @@ function ffpCard(g, P, y) {
     el('div', { class: 'est' }, kv('Start, poäng', money(FFP_START[1]) + ' + ' + pct(FFP_COST[1], 1) + ' av intäkterna'), y >= 1990 ? kv('Start, silver och guld', money(FFP_START[2]) + ' + ' + pct(FFP_COST[2], 1) + ' av intäkterna') : null));
 }
 function hubCard(g, P, y) {
-  return card('', el('h2', { text: 'Nav' }), el('p', { class: 'muted', text: 'Linjer kan bara gå från ett nav. Resenärer byter mellan dina linjer på naven, om omvägen är rimlig.' }),
+  const L = P.last, pol = connPolicy(P, y), xc = L && L.xfer ? Math.round(L.xfer / 2) : 0;
+  return card('', el('h2', { text: 'Nav' }), el('p', { class: 'muted', text: 'Linjer kan bara gå från ett nav. Resenärer byter mellan dina linjer där du flyger båda sträckorna, smidigast på ett nav. Omvägen får vara högst 60 %; bolag som erbjuder samma resa delar på resenärerna efter hur bra anslutningen är.' }),
     el('ul', { class: 'rows' }, hubsOf(P).map((h) => {
       const A = W.airports[h], n = P.routes.filter((r) => r.a === h || r.b === h).length, home = h === P.home;
       return el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: A.name }),
         el('small', { text: (home ? 'hemmabas · ' : money(hubCost(h, y).month) + '/mån · ') + n + ' linjer · ' + int((P.hubStat || {})[h] || 0) + ' byten/mån' })),
         home ? null : btn('Lägg ned', 'hubcloseq', { class: 'link', 'data-id': h })));
     })),
+    el('h3', { text: 'Anslutningar' }),
+    el('div', { class: 'est' }, kv('Bytesresenärer förra månaden', int(xc))),
+    el('b', { text: 'Vänta på anslutande resenärer' }), el('p', { class: 'muted', text: 'Nästa flyg väntar en stund om det första är sent. Fler väljer att byta hos er; kostar bränsle och personaltid per bytesresenär.' }),
+    seg('cw', [['0', 'Nej'], ['1', 'Ja']], pol.w ? '1' : '0'),
+    el('b', { text: 'Omboka gratis vid försening' }), el('p', { class: 'muted', text: 'Missar resenären bytet får hen plats på nästa flyg utan kostnad. Tryggare resa; kostar per bytesresenär.' }),
+    seg('cb', [['0', 'Nej'], ['1', 'Ja']], pol.b ? '1' : '0'),
+    el('div', { class: 'est' }, kv('Kostnad per bytesresenär', money(pol.cost)), L && xc ? kv('Förra månaden ungefär', money(pol.cost * xc)) : null),
     el('div', { class: 'btn-row' }, btn('Bygg nytt nav', 'hubpick', { class: 'btn' })),
     el('p', { class: 'muted', text: 'Du kan också trycka på en flygplats på kartan och välja Bygg nav här.' }));
 }
@@ -479,6 +487,8 @@ export const ACTS = {
   seg_gk: (t, c) => { S.gk = t.dataset.v; c.render(); },
   seg_gp: (t, c) => { S.gp = t.dataset.v; c.render(); },
   hedge: (t, c) => { if (hedgeFuel(S.g, me(), +t.dataset.n)) { c.persist(); c.render(); c.toast('Bränslet är säkrat'); } },
+  seg_cw: (t, c) => { me().cw = +t.dataset.v; c.persist(); c.render(); },
+  seg_cb: (t, c) => { me().cb = +t.dataset.v; c.persist(); c.render(); },
   seg_ffp: (t, c) => { if (setFfp(S.g, me(), +t.dataset.v)) { c.persist(); c.render(); } },
   ...Object.fromEntries(INV.map(([k]) => ['seg_inv_' + k, (t, c) => { me().inv[k] = +t.dataset.v; c.persist(); c.render(); }])),
 };

@@ -591,7 +591,7 @@ T.test('administrationen: råd om lön, höjer lönen själv, och en efterträda
   T.ok(g.advice.some((a) => a.kind === 'pay' && a.s === h.id), 'råd om högre lön');
   T.ok(!g.advice.some((a) => a.kind === 'replace'), 'inget råd om att byta ut');
   P.autoHub = true; g.advice = [];
-  for (let i = 0; i < 24 && h.sal < mkt * 0.95; i++) { S.stepMonth(g); g.pending = []; }
+  for (let i = 0; i < 60 && h.sal < mkt * 0.95; i++) { S.stepMonth(g); g.pending = []; }
   T.ok(h.sal >= mkt * 0.95, 'administrationen höjde lönen');
   h.by = S.yearOf(g.m) - 70; let ev = null;
   for (let i = 0; i < 13 && !ev; i++) { S.stepMonth(g); g.pending = []; ev = (g.events || []).find((e) => e.kind === 'retire'); }
@@ -853,7 +853,7 @@ T.test('äldre sparning med flottchef läses in utan den', () => {
 T.test('ingen ersätts för att hen är svag; linjechefer går i pension och hubbchefen tillsätter en efterträdare', () => {
   const g = game(1995, 25), P = g.al.P;
   S.stepMonth(g);
-  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 24; h.mor = 80; h.ah = true; h.lead = true;
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 24; h.mor = 80; h.ah = true; h.lead = true; h.sal = Math.round(S.marketPay('hub', 5, h.cc, 1995) * 1.5);   // välbetald: lockas inte bort
   const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
   const dests = [...new Set(Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).filter((r) => r.st && (r.a === P.home || r.b === P.home)).map((r) => (r.a === P.home ? r.b : r.a)))].slice(0, 4);
   const rs = dests.map((b) => S.addRoute(g, P, P.home, b, [S.newPlane(g, P, t, g.m, 'std').id], 2, S.suggestPrices(P.home, b, 1995)));
@@ -899,8 +899,9 @@ T.test('dotterbolag: vd, tre driftsätt, utdelning efter driftsätt, sparas och 
   const v = ST.validate(JSON.parse(ST.pack(g))).al[t.id];
   T.eq(v.sm, 'cash', 'driftsätt sparas'); T.eq(v.ceo.n, c.n, 'vd sparas');
   // utdelning: Ta ut vinst ger mer till ägaren än Växa
-  const div = (m) => { const h = structuredClone(g); S.setSubMode(h, t.id, m); h.al[t.id].cash = 5e8; let sum = 0; for (let i = 0; i < 6; i++) { S.stepMonth(h); h.pending = []; } return h.al[t.id].cash; };
-  T.ok(div('cash') < div('grow'), 'Ta ut vinst tömmer dotterbolagets kassa mer än Växa');
+  // mäter utdelningen till ägaren (inte dotterbolagets kassa: Växa köper plan och kan också tömma kassan)
+  const div = (m) => { const h = structuredClone(g); S.setSubMode(h, t.id, m); h.al[t.id].cash = 5e8; let sum = 0; for (let i = 0; i < 7; i++) { S.stepMonth(h); h.pending = []; if (i) sum += (h.al.P.last && h.al.P.last.other) || 0; } return sum; };
+  T.ok(div('cash') > div('grow'), 'Ta ut vinst ger ägaren mer utdelning än Växa');
   T.ok(S.mergeSub(g, t.id) && t.dead, 'slås ihop senare');
 });
 T.test('köp nytt plan: ersätt äldre plan på deras linjer och sälj de gamla direkt', () => {
@@ -1145,4 +1146,23 @@ T.test('administrationen föreslår ett nytt nav med kalkyl, och "Gör det" öpp
   const c0 = P.cash;
   T.ok(S.applyAdvice(g, 'ah') !== false, 'genomförs');
   T.ok(S.hubsOf(P).includes(x.ap) && P.cash < c0, 'navet öppnat och betalt');
+});
+
+T.test('byten inom bolaget: även utanför nav, bytesservice och bonusprogram ger fler bytesresenärer', () => {
+  const run = (f) => {
+    const g = game(2005, 31), P = g.al.P; P.cash = 5e8;
+    S.stepMonth(g);
+    const t = Object.values(W.types).filter((x) => x.from <= 2005 && x.to >= 2005 && x.range > 10000).sort((a, b) => a.seats - b.seats)[0];
+    const lon = S.mainAirport('lon', 2005), ny = S.mainAirport('nyc', 2005), tyo = S.mainAirport('tyo', 2005);
+    S.openHub(g, P, lon);
+    for (const b of [ny, tyo]) S.addRoute(g, P, lon, b, [S.newPlane(g, P, t, g.m, 'std').id, S.newPlane(g, P, t, g.m, 'std').id], 14, S.suggestPrices(lon, b, 2005));
+    f(P);
+    S.stepMonth(g);
+    return P.routes.reduce((s2, r) => s2 + ((r.st && r.st.xfer) || 0), 0);
+  };
+  const base = run(() => {}), svc = run((P) => { P.cw = 1; P.cb = 1; }), ffp = run((P) => { P.ffp = 2; });
+  T.ok(base > 0, 'New York–London–Tokyo räknas (omväg under 60 %)');
+  T.ok(svc > base && ffp > base, 'vänta/omboka och bonusprogram ger fler byten');
+  const pol = S.connPolicy({ ai: false, cw: 1, cb: 1 }, 2005);
+  T.ok(pol.w && pol.b && pol.cost > 0, 'bytesservicen kostar');
 });

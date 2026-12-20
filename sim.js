@@ -602,7 +602,7 @@ export function stepMonth(g) {
   // 2. Fördela resenärer per marknad (logit), två segment: affär och fritid
   for (const { mk, list } of offers.values()) allocate(g, mk, list, y, mo);
   // 2b. Bytesresor via naven: fyller platser som annars stått tomma
-  for (const al of live) transfers(g, al, y, offers);
+  transfers(g, live, y, offers);
   relMonth(g, offers);
   // 3. Intäkter och kostnader per linje
   for (const al of live) {
@@ -918,38 +918,66 @@ export function closeHub(g, al, ap) {
 const hubMonthly = (al, y) => (al.hubs || []).reduce((s, h) => s + (h.ap === al.home ? 0 : hubCost(h.ap, y).month), 0);
 // Försäkring: andel av flottans värde, högre efter olyckor.
 const insurance = (g, al, y) => fleetValue(g, al) * 0.00035 * (1 + 0.5 * (al.accY ? al.accY.length : 0));
-// Bytesresor: för varje nav och varje par av egna linjer därifrån. Högst ett byte; omvägen högst 35 %.
-function transfers(g, al, y, offers) {
-  if (al.persona === 'l') return;   // lågprisbolag flyger direkt
-  const hubs = hubsOf(al);
-  for (const h of hubs) {
-    const H = W.airports[h];
-    const legs = al.routes.filter((r) => r._o && (r.a === h || r.b === h)).map((r) => ({ r, o: r._o, x: W.airports[r.a === h ? r.b : r.a] }));
-    if (legs.length < 2) continue;
-    const fh = [0, 0.55, 0.75, 0.9, 1][H.size], fee = XFER_FEE[H.size] * feeEra(y);
-    let hubPax = 0;
-    for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) {
-      const L1 = legs[i], L2 = legs[j];
-      if (L1.x.city === L2.x.city || L1.x.city === H.city || L2.x.city === H.city) continue;
-      const dXY = distKm(L1.x, L2.x), dVia = L1.o.d + L2.o.d;
-      if (dXY < 300 || dVia > dXY * 1.35) continue;
-      const D = demandYear(L1.x.city, L2.x.city, y) / 12;
-      if (D < 20) continue;
-      const free1 = L1.o.seats.E - L1.o.pax.E, free2 = L2.o.seats.E - L2.o.pax.E;
-      if (free1 < 2 || free2 < 2) continue;
-      const k = L1.x.city < L2.x.city ? L1.x.city + '|' + L2.x.city : L2.x.city + '|' + L1.x.city;
-      const direct = offers.has(k) ? offers.get(k).list.reduce((s2, z) => s2 + z.o.seats.E + z.o.seats.B + z.o.seats.F, 0) : 0;
-      const fw = Math.min(1, Math.min(L1.o.freq, L2.o.freq) / 14), fd = Math.max(0, 1 - (dVia / dXY - 1) * 1.6);
-      const aw = Math.max(0.1, al.aware[L1.x.cc] || 0, al.aware[L2.x.cc] || 0);
-      const ratio = ((L1.o.price.E / refFare(L1.o.d, y)) + (L2.o.price.E / refFare(L2.o.d, y))) / 2;
-      const share = 0.2 * fw * fd * fh * Math.sqrt(aw) * Math.min(1.6, Math.pow(Math.max(0.4, ratio * 0.92), -1.2)) / (1 + 1.5 * Math.min(4, direct / Math.max(1, D)));
-      const got = Math.min(D * share, free1, free2);
-      if (got < 1) continue;
-      const fareXY = refFare(dXY, y) * ratio * 0.7;   // bytesresor säljs billigare än direktflyg
-      for (const L of [L1, L2]) { L.o.pax.E += got; L.o.rev += got * fareXY * (L.o.d / dVia); L.o.xfer = (L.o.xfer || 0) + got; L.o.xferFee = (L.o.xferFee || 0) + got * fee / 2; }
-      hubPax += got;
+// Bytesresor (docs/SPEC.md, Byten): resan X–Y med ett byte på en flygplats där bolaget flyger båda sträckorna
+// (på ett nav går bytet smidigast). Omvägen högst 60 %, och ju längre omväg desto färre väljer den. Bolag som
+// erbjuder samma resa delar på resenärerna efter hur bra anslutningen är (turer, omväg, nav, pris, kännedom och
+// bytesservice), så en bra anslutning inom samma bolag vinner mot konkurrenterna. Bara lediga ekonomiplatser används.
+export const XFER_DETOUR = 1.6;
+// Bytesservice: vänta på anslutande resenärer och gratis ombokning vid försening gör bytet tryggare (fler väljer
+// bolaget) men kostar per bytesresenär. Datorbolagen: stora bolag ombokar, klassiska nätverksbolag väntar också.
+export function connPolicy(al, y) {
+  const w = al.ai ? al.persona === 'c' && al.fleet.length >= 30 : al.cw === 1;
+  const b = al.ai ? al.fleet.length >= 20 && y >= 1985 : al.cb === 1;
+  return { w, b, mult: (w ? 1.15 : 1) * (b ? 1.1 : 1), cost: ((w ? 3 : 0) + (b ? 2 : 0)) * yieldIdx(y) };
+}
+function transfers(g, live, y, offers) {
+  const pool = new Map();
+  for (const al of live) {
+    if (al.persona === 'l') continue;   // lågprisbolag flyger direkt
+    const hubs = new Set(hubsOf(al)), at = new Map(), pol = connPolicy(al, y);
+    // bonusprogram (användaren 2026-12-20): två flyg i samma resa ger poäng för båda, så medlemmar byter hellre inom bolaget
+    const fb = 1 + (al.ffp ? 0.25 * al.ffp * Math.min(1, al.routes.length / 25) : 0);
+    for (const r of al.routes) if (r._o) for (const ap of [r.a, r.b]) { let l = at.get(ap); if (!l) at.set(ap, (l = [])); l.push(r); }
+    if (!al.ai) al.hubStat = {};
+    for (const [h, rs] of at) {
+      if (rs.length < 2) continue;
+      const H = W.airports[h], hub = hubs.has(h);
+      const fh = [0, 0.55, 0.75, 0.9, 1][H.size] * (hub ? 1 : 0.6), fee = XFER_FEE[H.size] * feeEra(y);
+      const legs = rs.map((r) => ({ o: r._o, x: W.airports[r.a === h ? r.b : r.a] }));
+      for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) {
+        const L1 = legs[i], L2 = legs[j];
+        if (L1.x.city === L2.x.city || L1.x.city === H.city || L2.x.city === H.city) continue;
+        const dXY = distKm(L1.x, L2.x), dVia = L1.o.d + L2.o.d;
+        if (dXY < 300 || dVia > dXY * XFER_DETOUR) continue;
+        if (L1.o.seats.E - L1.o.pax.E < 2 || L2.o.seats.E - L2.o.pax.E < 2) continue;
+        const k = L1.x.city < L2.x.city ? L1.x.city + '|' + L2.x.city : L2.x.city + '|' + L1.x.city;
+        let P = pool.get(k);
+        if (!P) {
+          const D = demandYear(L1.x.city, L2.x.city, y) / 12;
+          const direct = offers.has(k) ? offers.get(k).list.reduce((s2, z) => s2 + z.o.seats.E + z.o.seats.B + z.o.seats.F, 0) : 0;
+          pool.set(k, (P = { D, direct, list: [] }));
+        }
+        if (P.D < 20) continue;
+        const fw = Math.min(1, Math.min(L1.o.freq, L2.o.freq) / 14), fd = Math.max(0, 1 - (dVia / dXY - 1) * 1.4);
+        const aw = Math.max(0.1, al.aware[L1.x.cc] || 0, al.aware[L2.x.cc] || 0);
+        const ratio = ((L1.o.price.E / refFare(L1.o.d, y)) + (L2.o.price.E / refFare(L2.o.d, y))) / 2;
+        const att = fw * fd * fh * Math.sqrt(aw) * Math.min(1.6, Math.pow(Math.max(0.4, ratio * 0.92), -1.2)) * pol.mult * fb;
+        if (att > 0.005) P.list.push({ al, h: hub ? h : null, L1, L2, att, dVia, dXY, ratio, fee: fee + pol.cost * 2 });
+      }
     }
-    if (!al.ai) (al.hubStat = al.hubStat || {})[h] = Math.round(hubPax);
+  }
+  for (const { D, direct, list } of pool.values()) {
+    if (!list.length) continue;
+    const S = list.reduce((s2, c) => s2 + c.att, 0);
+    const tot = 0.2 * Math.min(S, 1.6) / (1 + 1.5 * Math.min(4, direct / Math.max(1, D)));
+    for (const c of list) {
+      const { L1, L2 } = c;
+      const got = Math.min(D * tot * c.att / S, L1.o.seats.E - L1.o.pax.E, L2.o.seats.E - L2.o.pax.E);
+      if (got < 1) continue;
+      const fareXY = refFare(c.dXY, y) * c.ratio * 0.7;   // bytesresor säljs billigare än direktflyg
+      for (const L of [L1, L2]) { L.o.pax.E += got; L.o.rev += got * fareXY * (L.o.d / c.dVia); L.o.xfer = (L.o.xfer || 0) + got; L.o.xferFee = (L.o.xferFee || 0) + got * c.fee / 2; }
+      if (c.h && !c.al.ai) c.al.hubStat[c.h] = (c.al.hubStat[c.h] || 0) + Math.round(got);
+    }
   }
 }
 

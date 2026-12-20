@@ -171,6 +171,15 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.50 (2026-12-20) – byten inom bolaget, bytesservice, bonusprogram för byten
+- Byten (användaren: "kunderna borde få fördel av att flyga New York–London–Tokyo om jag har rutterna"): `transfers(g, live, y, offers)` räknar nu alla bolag tillsammans. Byte på varje flygplats där bolaget har minst två linjer (nav ger full faktor, annan flygplats 60 %), omväg högst `XFER_DETOUR` 1,6 (andel `1 − 1,4·(omväg)`). Bolag som erbjuder samma stadspar delar på `0,2·min(Σatt, 1,6)` av efterfrågan efter attraktivitet, så ett ensamt bolag får samma som förut.
+- Bytesservice (`connPolicy`, sparas `al.cw`/`al.cb`): vänta ×1,15, omboka ×1,1, kostnad 3 resp. 2 USD (2020) per bytesresenär och sträcka-par, bokförs som avgifter. Datorbolag: ombokar om minst 20 plan från 1985, väntar om klassiskt och minst 30 plan. Val under Bolaget → Nav → Anslutningar.
+- Bonusprogram (användaren): bytesresans attraktivitet × (1 + 0,25·nivå·min(1, linjer/25)).
+- Test: tre slumpkänsliga test gjordes stabila (hubbchefen välbetald så att hen inte lockas bort, 60 månader för lönehöjningen, dotterbolagets utdelning mäts som ägarens intäkt i stället för dotterbolagets kassa). Nytt test för byten.
+- Balans 12 spel 1960–2040 (före/efter): branschens marginal 1980 5,4/5,4 %, 1990 9,2/8,5 %, 2000 5,7/5,1 %; AI-bolag 2000 71/70. Testboten klarade sig till 2040 i 1 av 12 (förut 0).
+- Testbänk 500 linjer m12: andel ≥75 % 66 % (förut 62 %), ca 263 ms/mån med balanskörning samtidigt (förut 236).
+- Kvar: testboten går fortfarande i konkurs i balansspelen (efterfrågekrisen 2020, PROPENSITY 0,5, och tunna marginaler/skuld tidigare); linjechefernas motdrag mot stora nätverksbolag (användaren 2026-12-20: kampanjer, pris, kvalitet när ett större bolags anslutningar tar resenärer) är inte byggt.
+
 ## 0.2.49 (2026-12-20) – administrationen föreslår nya nav
 - Nytt förslag `hub` (användaren): en gång i kvartalet, när bolaget har minst tio linjer per nav, ser administrationen över flygplatser (storlek ≥ 3, tillåtna enligt `hubBlock`, inte i en stad där bolaget redan har nav) och föreslår den med bäst kalkyl: de tre bästa nya linjerna därifrån med leasade plan minus navets kostnad per månad (`hubIdea`). Kortet visar underlag, möjliga linjer, kostnad att öppna och per månad, kassa och kalkyl; Gör det öppnar navet. Räknas mot mandatets gräns.
 
