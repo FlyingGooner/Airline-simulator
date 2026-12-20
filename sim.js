@@ -1941,9 +1941,9 @@ function manage(g, me, r, y, acts, q, force = false) {
   const lo = Math.round(Math.max(ref * 0.6, r.floor && r.floor.until > g.m ? r.floor.p : 0)), hi = Math.round(ref * 1.8);
   const rv = marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== me.id && x.al.owner !== me.id && x.r.st);
   const by = lineChief(me, r.id), aim = by ? targetOf(by) : 0.75;   // linjechefens mål efter nivå; hubbchefen sköter linjer utan chef mot 75 %
-  const s = r.mgr || 'bal', bf = bestFreq(g, me, r, FREQ_W.bal, aim);
+  const s = r.mgr || 'bal', bf = bestFreq(g, me, r, s === 'agg' ? FREQ_W.agg : FREQ_W.prof, aim);   // vinst (aggressiv: även andelen), golv = målet
   const act = (what, o) => acts.push({ r: r.id, a: r.a, b: r.b, what, mgr: s, ...(by ? { by: by.id } : {}), ...o });
-  const f = Math.max(1, Math.min(mx, bf));   // turerna mot chefens mål (65/75/85 % efter nivå), samma för alla strategier
+  const f = Math.max(1, Math.min(mx, bf));   // turerna som ger mest vinst med minst chefens mål (65/75/85 % efter nivå)
   if (f > r.freq) act('freq+', { freq: Math.min(f, r.freq + 2) });
   else if (f < r.freq) act('freq-', { freq: Math.max(f, r.freq - 2) });
   // pris mot konkurrenterna (r.cr: −15 … +15 % mot deras snittpris i ekonomi) går före strategins prisregler
@@ -1964,9 +1964,9 @@ function manage(g, me, r, y, acts, q, force = false) {
     }
     if (CLS.some((c) => want[c] && Math.abs(want[c] / r.p[c] - 1) > 0.03)) act('match', { p: want, f: want.E / r.p.E });
   }
-  // utan konkurrenter: priset efter beläggningen
-  else if (L > Math.min(0.95, aim + (s === 'prof' ? 0.04 : 0.1)) && r.p.E < hi) act('price+', { f: s === 'prof' ? 1.05 : 1.03, lo, hi });
-  else if (L < aim - (s === 'prof' ? 0.12 : 0.08) && r.freq <= bf && r.p.E > lo) act('price-', { f: 0.97, lo, hi });
+  // utan konkurrenter: höja när planen är fulla (då ger det ren vinst), sänka när beläggningen är under golvet (målet)
+  else if (L > Math.max(0.93, aim + 0.04) && r.p.E < hi) act('price+', { f: s === 'prof' ? 1.05 : 1.03, lo, hi });
+  else if (L < aim - 0.02 && r.freq <= bf && r.p.E > lo) act('price-', { f: 0.97, lo, hi });
 }
 // Vilken inredning linjechefen vill ha på ett av linjens plan, eller null.
 export function cabinWish(g, me, r, y) {
@@ -3041,15 +3041,15 @@ export function bestFreq(g, al, r, w = FREQ_W.bal, aim = null) {
   const fc = c ? (c.fuel + c.crew + c.maint + c.fees) * 4.345 : st.cost * 0.8 / f;   // per tur och retur i veckan, per månad
   const ppc = Math.max(0, (st.cost - fc * f) / st.pax), yld = st.rev / st.pax;
   const D0 = st.pax * (st.load >= 0.95 ? 1.25 : 1);   // fullt: efterfrågan är större än det vi ser
-  let best = f, bestV = -Infinity, hit = 0;
+  let best = f, bestV = -Infinity, bestA = 0, bestAV = -Infinity;
   for (let n = 1; n <= mx; n++) {
     const pax = Math.min(D0 * Math.pow((1 + n) / (1 + f), 0.6), perFreq * n * 0.97);
     const v = pax * (yld - ppc) - n * fc + w * pax * yld;
     if (v > bestV + 1e-6) { bestV = v; best = n; }
-    if (aim != null && pax / (perFreq * n) >= aim) hit = n;   // flest turer som ändå når målet
+    if (aim != null && pax / (perFreq * n) >= aim && v > bestAV + 1e-6) { bestAV = v; bestA = n; }   // mest vinst med minst målet i beläggning
   }
-  // chefens mål (beläggning): så många turer som målet tillåter, men inte fler än en aggressiv kalkyl motiverar
-  if (aim != null) { if (!hit) return 1; return Math.max(1, Math.min(mx, hit, bestFreq(g, al, r, FREQ_W.agg))); }
+  // chefens mål är ett golv (användaren 2026-12-20): mest vinst efter kostnader bland turtätheterna som ger minst målets beläggning
+  if (aim != null) return Math.max(1, Math.min(mx, bestA || 1));
   return Math.max(1, Math.min(mx, best));
 }
 // Kalkyl för en ny linje: uppskattad beläggning och resultat per månad.

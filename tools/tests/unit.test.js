@@ -1182,6 +1182,10 @@ T.test('chefernas nivåer: mål efter nivå, linjechefen styr turerna mot målet
   S.stepMonth(g);
   const f65 = S.bestFreq(g, P, r, S.FREQ_W.bal, 0.65), f85 = S.bestFreq(g, P, r, S.FREQ_W.bal, 0.85);
   T.ok(f65 >= f85, `mål 65 %: ${f65} turer, mål 85 %: ${f85}`);
+  // målet är ett golv (användaren 2026-12-20): utan golv blir det samma som ren vinstkalkyl, och ett golv ger aldrig fler turer än vinsten motiverar när golvet inte begränsar
+  T.eq(S.bestFreq(g, P, r, S.FREQ_W.prof, 0), S.bestFreq(g, P, r, S.FREQ_W.prof), 'golv 0 % = mest vinst');
+  const fp = S.bestFreq(g, P, r, S.FREQ_W.prof), f65p = S.bestFreq(g, P, r, S.FREQ_W.prof, 0.65);
+  T.ok(f65p <= Math.max(fp, 1) || f65p === 1, `med golv högst lika många turer som vinsten vill: ${f65p} mot ${fp}`);
   // lön: en junior som växer i 12 år kostar sammanlagt mindre än en senior som anställs direkt
   const y = 1995, cc = 'SE', jr = { role: 'line', sk: 1.5, pot: 4.5, cc, by: y - 26 }, sal0 = S.marketPay('line', 1.5, cc, y) * 0.82;
   let sal = sal0, sk = 1.5, tot = 0;

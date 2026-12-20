@@ -699,7 +699,7 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 | Erfaren | 2,5–3,7 | 75 % | 75 % | 5 % | 60 % |
 | Senior (dyr) | från 3,75 | 85 % | 90 % | 8 % | 100 % |
 
-- **Så når de målet:** linjechefen väljer flest turer som ändå når målet (`bestFreq(..., aim)`), och priset efter strategin mot konkurrenternas snitt i varje klass. En junior flyger alltså fler turer med emptare plan, en senior färre och fullare. En klass som ingen konkurrent har (t.ex. första klass) utgår från referenspriset för klassen, på samma nivå som konkurrenternas ekonomipris mot referensen.
+- **Så når de målet:** målet är ett golv (användaren 2026-12-20). Linjechefen väljer de turer som ger mest vinst efter kostnader bland dem som ger minst målets beläggning (`bestFreq(..., aim)`; aggressiv strategi väger också in andelen). Priset följer strategin mot konkurrenternas snitt i varje klass; utan konkurrenter höjs det när planen är fulla och sänks när beläggningen är under golvet.
 - **Varje månad:** en linjechef som hinner alla sina linjer (belastning högst 2) följer strategin varje månad; med högre belastning bara en del av linjerna (`lineReach`). "Utför strategin nu" och ett byte av strategi sätter pris och turer direkt (`stratNow`).
 - **Läge:** når chefen målet är hen minst *bra*; långt under (8 procentenheter, 3 för marginalen) är hen *svag*.
 - **Utveckling:** kompetensen växer med åren (mest före 35). Vid nästa nivå höjs lönen till 92 % av marknadslönen (`DEV_PAY`). Annars en liten real höjning, högst upp till 92 %. En senior som anställs direkt kostar 105–112 %. Att låta en junior växa blir därför billigare. Under 85 % av marknadslönen kan en bra chef lockas bort.

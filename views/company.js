@@ -66,7 +66,7 @@ export function propsList(g) {
 }
 // Vad en linjechef gör bättre, efter linjens främsta problem.
 const GAIN = {
-  freq: 'Med en linjechef anpassas turerna varje månad mot chefens mål för beläggningen (65, 75 eller 85 % efter nivå).', price: 'Med en linjechef följs priset mot konkurrenterna varje månad.',
+  freq: 'Med en linjechef väljs turerna varje månad för mest vinst efter kostnader, med minst chefens mål i beläggning (65, 75 eller 85 % efter nivå).', price: 'Med en linjechef följs priset mot konkurrenterna varje månad.',
   cap: 'Med en linjechef blir det färre turer när sträckan har för många platser.', plane: 'Med en linjechef anpassas turerna till planets storlek.',
   season: 'Med en linjechef följer turerna säsongen.', aware: 'En linjechef sköter turer och pris; kännedomen kräver reklam under Bolaget.',
   rep: 'En linjechef sköter turer och pris; ryktet kräver bättre service under Bolaget.', service: 'En linjechef sköter turer och pris; servicen ställer du in under Bolaget.',
