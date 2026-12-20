@@ -163,27 +163,29 @@ export function validate(g) {
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
   out.fx = num(g.fx, 0.75, 1.35, 1);
-  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'inv', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift'].includes(a.kind)).slice(-6).map((a) => {
+  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'inv', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift', 'strat'].includes(a.kind)).slice(-6).map((a) => {
     if (a.kind === 'inv') return ['service', 'marketing', 'maint'].includes(a.k) && [1, -1].includes(a.d) ? { id: str(a.id, 20) || 'a', kind: 'inv', m: int(a.m, 0, 30000), k: a.k, d: a.d, v: int(a.v, 0, 100) } : null;
     const x = { id: str(a.id, 20) || 'a', kind: a.kind, m: int(a.m, 0, 30000) };
-    if (['season', 'peak', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane'].includes(a.c)) x.c = a.c;
+    if (['season', 'peak', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane', 'open'].includes(a.c)) x.c = a.c;
     if (typeof a.cc === 'string' && /^[A-Z]{2}$/.test(a.cc)) x.cc = a.cc;
     if (id(a.r)) x.r = a.r; if (id(a.al) && al[a.al]) x.al = a.al;
     if (a.p != null) x.p = int(a.p, 0, 1e6); if (a.n != null) x.n = int(a.n, 0, a.kind === 'match' ? 4 : 9999);
     if (id(a.by)) x.by = a.by; if (id(a.s)) x.s = a.s; if (apId(a.ap)) x.ap = apId(a.ap); if (id(a.pl)) x.pl = a.pl; if (typeId(a.t)) x.t = a.t;
     if (['hub', 'line'].includes(a.role)) x.role = a.role;
+    if (['bal', 'agg', 'prof'].includes(a.v)) x.v = a.v;
     if (['new', 'top', 'good', 'weak', 'comfy', 'unhappy'].includes(a.st)) x.st = a.st;
     if (a.amt != null) x.amt = num(a.amt, 0, 1e8, 0); if (a.f != null) x.f = int(a.f, 1, 200);
     if (id(a.to)) x.to = a.to; if (apId(a.b)) x.b = apId(a.b); if (['comp', 'shift'].includes(a.rec)) x.rec = a.rec; if (a.pr != null) x.pr = num(a.pr, -1e9, 1e9, 0);
     return x;
   }).filter((a) => a && (a.kind !== 'match' || (a.al && a.r && a.p)) && (a.kind !== 'low' || (a.r && a.c)) && (a.kind !== 'hire' || (a.role === 'hub' ? a.ap : a.r))
-    && (!['replace', 'pay'].includes(a.kind) || a.s) && (a.kind !== 'pay' || a.amt) && (a.kind !== 'close' || a.r) && (a.kind !== 'alloc' || (a.r && a.pl)) && (a.kind !== 'more' || a.r) && (a.kind !== 'shift' || (a.r && a.rec && (a.to ? a.pl : a.b))));
+    && (!['replace', 'pay'].includes(a.kind) || a.s) && (a.kind !== 'pay' || a.amt) && (a.kind !== 'close' || a.r) && (a.kind !== 'alloc' || (a.r && a.pl)) && (a.kind !== 'more' || a.r) && (a.kind !== 'strat' || (a.r && a.v)) && (a.kind !== 'shift' || (a.r && a.rec && (a.to ? a.pl : a.b))));
   const WHATS = ['freq+', 'freq-', 'price+', 'price-', 'match', 'cabin'];
   out.props = (Array.isArray(g.props) ? g.props : []).filter((x) => isObj(x) && id(x.r) && WHATS.includes(x.what)).slice(-60).map((x) => {
     const o = { id: str(x.id, 20) || 'x', r: x.r, what: x.what, m: int(x.m, 0, 30000) };
     const a = apId(x.a), b = apId(x.b); if (a && b) { o.a = a; o.b = b; }
     if (x.freq != null) o.freq = int(x.freq, 1, 200);
-    if (x.f != null) { o.f = num(x.f, 0.8, 1.2, 1); o.lo = int(x.lo, 0, 1e6); o.hi = int(x.hi, 0, 1e6, 1e6); }
+    if (x.f != null) { o.f = num(x.f, 0.3, 3, 1); o.lo = int(x.lo, 0, 1e6); o.hi = int(x.hi, 0, 1e6, 1e6); }
+    if (isObj(x.p)) { o.p = {}; for (const c of ['E', 'W', 'B', 'F']) if (x.p[c] != null) o.p[c] = int(x.p[c], 0, 1e6); }
     if (['bal', 'agg', 'prof'].includes(x.mgr)) o.mgr = x.mgr;
     if (x.what === 'cabin' && id(x.pl) && ['eco', 'std', 'prem'].includes(x.cab)) { o.pl = x.pl; o.cab = x.cab; }
     if (typeof x.why === 'string' && /^[a-z]{2,8}$/.test(x.why)) o.why = x.why;

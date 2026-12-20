@@ -34,7 +34,7 @@ const ADV = {
   more: ['Linjen är full och behöver ett plan till', 'Beställa ett till? Samma typ, inredning och betalning som linjens plan. Det sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
-  shift: ['', ''],
+  shift: ['', ''], strat: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -49,7 +49,7 @@ export function whatText(x) {
   if (x.what === 'cabin') return 'Ändra inredningen till ' + (CAB[x.cab] || '').toLowerCase();
   if (x.freq != null) { const n = x.freq; return x.what === 'freq-' ? 'Minska till ' + n + ' turer/v' : 'Öka till ' + n + ' turer/v'; }
   const n = Math.round(Math.abs((x.f || 1) - 1) * 100);
-  return x.what === 'match' ? 'Sänka priset under konkurrenten' : x.f > 1 ? 'Höja priset ' + n + ' %' : 'Sänka priset ' + n + ' %';
+  return x.what === 'match' ? (x.p ? (x.f > 1 ? 'Höja priset mot konkurrenterna' : 'Sänka priset mot konkurrenterna') : 'Sänka priset under konkurrenten') : x.f > 1 ? 'Höja priset ' + n + ' %' : 'Sänka priset ' + n + ' %';
 }
 // Förslag som väntar på ditt ja (Frågar först): rad per förslag och knappar för alla.
 export function propsList(g) {
@@ -74,6 +74,10 @@ const GAIN = {
 };
 const LOW_Q = { price: 'Sänka priserna med 8 %?', freq: 'Flyga två turer till per vecka?', aware: 'Reklamkampanj i landet i tre månader?', rep: 'Höja servicen ett steg?', service: 'Höja servicen ett steg?',
   season: 'Göra den till en sommarlinje, eller anpassa turerna?', cap: 'Anpassa turerna till efterfrågan?', plane: 'Anpassa turerna till efterfrågan?' };
+const STRAT_N = { bal: 'Balans', agg: 'Aggressiv', prof: 'Vinst' };
+const STRAT_T = { bal: 'Linjechefen vill gå över till Balans', agg: 'Linjechefen vill gå över till Aggressiv', prof: 'Linjechefen vill gå över till Vinst' };
+const STRAT_WHY = { price: 'Konkurrenterna är billigare och planen är halvtomma.', peak: 'Planen är fulla.', cap: 'Planen är halvtomma.' };
+const STRAT_Q = { bal: 'Samma pris som konkurrenterna i alla klasser?', agg: 'Gå 10 % under konkurrenternas pris i alla klasser?', prof: 'Gå 10 % över konkurrenternas pris i alla klasser?' };
 export function adviceList(g) {
   const P = me(), list = g.advice || [];
   if (!list.length) return null;
@@ -84,6 +88,10 @@ export function adviceList(g) {
       kv('Våra resenärer', int(r.st ? r.st.pax : 0)), kv('Deras service', LEVEL[a.n]), kv('Vår service', LEVEL[P.inv.service]));
     if (a.kind === 'low' && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Främsta orsaken', CAUSE[a.c][0]));
     let iq = null, gain = null, picks = null;
+    if (a.kind === 'strat' && r) {   // linjechefen vill byta strategi (användaren 2026-12-20)
+      iq = [STRAT_T[a.v] || '', STRAT_Q[a.v] || '']; gain = STRAT_WHY[a.c] || null;
+      rows.push(kv('Strategi nu', STRAT_N[r.mgr || 'bal']), kv('Beläggning', pct(a.n / 100)), r.st ? kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg') : null);
+    }
     if (a.kind === 'inv') {
       const key = a.k + (a.d > 0 ? '+' : '-'), lv = P.inv[a.k], nx = Math.max(0, Math.min(4, lv + a.d)), d = (invCost(P, a.k, nx) || 0) - (invCost(P, a.k, lv) || 0);
       iq = INV_ADV[key];
@@ -119,13 +127,15 @@ export function adviceList(g) {
     if (a.kind === 'shift' && r) {
       const to = a.to && P.routes.find((x) => x.id === a.to), pl = a.pl && P.fleet.find((p) => p.id === a.pl), lc = lineChief(P, r.id), hub = routeHub(P, r);
       const line = (x) => cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city);
-      iq = to ? [a.c === 'peak' ? 'Säsong igen: flytta tillbaka ett plan' : a.c === 'season' ? 'Lågsäsong: flytta ett plan till en full linje' : 'Flytta ett plan till en full linje', ''] : ['Lägga om linjen', ''];
-      if (to) rows.push(kv('Till', line(to)), kv('Beläggning här', pct(a.n / 100)), kv('Beläggning där', pct(a.f / 100)), pl ? kv('Plan', typeName(pl.t)) : null);
+      iq = to ? [a.c === 'peak' ? 'Säsong igen: flytta tillbaka ett plan' : a.c === 'season' ? 'Lågsäsong: flytta ett plan till en full linje' : 'Flytta ett plan till en full linje', ''] : a.c === 'open' ? ['Låg beläggning: öppna en ny linje med ett av planen', ''] : ['Lägga ned linjen och öppna en ny i stället', ''];
+      if (!to && a.c === 'open') rows.push(kv('Ny linje', cityName(W.airports[hub].city) + ' – ' + cityName(W.airports[a.b].city)), pl ? kv('Plan', typeName(pl.t)) : null, kv('Beläggning nu', pct(a.n / 100)),
+        kv('Turer på nya linjen', a.f + ' turer/v'), kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
+      else if (to) rows.push(kv('Till', line(to)), kv('Beläggning här', pct(a.n / 100)), kv('Beläggning där', pct(a.f / 100)), pl ? kv('Plan', typeName(pl.t)) : null);
       else rows.push(kv('Ny linje', cityName(W.airports[hub].city) + ' – ' + cityName(W.airports[a.b].city)), kv('Beläggning nu', pct(a.n / 100)),
         r.st ? kv('Resultat nu', money(r.st.profit, { sign: true }) + '/mån', r.st.profit >= 0 ? 'pos' : 'neg') : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
-      const said = a.rec === 'comp' ? 'det finns marknadsandelar att ta här med lägre pris.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
+      const said = a.c === 'open' ? 'linjen har för många platser. Ett plan gör mer nytta på en ny linje, resten stannar kvar.' : a.rec === 'comp' ? 'det finns marknadsandelar att ta här med lägre pris.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
       iq[1] = (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
-      choice = el('div', { class: 'btn-row choice3' }, btn('Konkurrera', 'advok', { class: 'btn' + (a.rec === 'comp' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'comp' }),
+      if (a.c !== 'open') choice = el('div', { class: 'btn-row choice3' }, btn('Konkurrera', 'advok', { class: 'btn' + (a.rec === 'comp' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'comp' }),
         btn('Stanna', 'advno', { class: 'btn', 'data-id': a.id }), btn('Skifta', 'advok', { class: 'btn' + (a.rec === 'shift' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'shift' }));
     }
     const by = a.by && (P.staff || []).find((p) => p.id === a.by), self = a.kind === 'hire' || a.kind === 'replace';
@@ -415,7 +425,7 @@ export const ACTS = {
   advok: (t, c) => {
     const a = (S.g.advice || []).find((x) => x.id === t.dataset.id);
     if (a && a.kind === 'more') { if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast('Det nya planet flyger redan på linjen'); } else c.toast('Kassan räcker inte'); return; }
-    if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
+    if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : a.pl ? 'Den nya linjen är öppnad med planet' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'alloc') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet flyger på linjen från nästa månad'); } else c.toast('Planet kan inte sättas in längre'); return; }
     if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); }
   },

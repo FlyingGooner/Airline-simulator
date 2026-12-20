@@ -646,6 +646,55 @@ T.test('din strategi för en linje gäller: hubbchefen som styr ändrar den inte
   S.hubOrder(g, P, h.id, 'strat', 'prof');
   T.ok(r.mgr === 'prof' && !r.ms, 'en ny riktning för navet tar över');
 });
+T.test('aggressiv linjechef går direkt 10 % under konkurrenterna i alla klasser; linjechefen föreslår en annan strategi', () => {
+  const y = 1982, g = S.newGame({ year: y, seed: 5, cur: 'EUR', diff: 'normal', cash: 5e8, me: { name: 'Test', code: 'ZZ', color: '#123456', accent: '#ffffff', logo: { sym: 'star', shape: 'circle' }, home: S.mainAirport('lon', y) } });
+  const P = g.al.P, A = W.airports.LHR, B = W.airports.JFK;
+  S.stepMonth(g);
+  const t = W.typeList.find((x) => S.typeAvail(x, y) && S.flyOk(x, A, B, y) && x.wide);
+  const pl = S.buyNew(g, P, t, 2, 'std', 'cash'); for (const p of P.fleet) p.del = 0;
+  const r = S.addRoute(g, P, 'LHR', 'JFK', pl.map((p) => p.id), 4, { E: 1200, B: 3000, F: 5000 });
+  S.hireStaff(g, P, { ...S.candidates(g, P, 'line', r.id)[0], at: r.id }, 'agg'); r.mgr = 'agg';
+  S.stepMonth(g); g.pending = []; S.stepMonth(g); g.pending = [];
+  const rvs = () => S.marketInfo(g, 'LHR', 'JFK').rivals.filter((x) => x.al.id !== 'P' && x.r.st), minP = () => Math.min(...rvs().map((x) => x.r.p.E));
+  const avgOf = (c) => { const h = rvs().filter((x) => x.r.p[c] > 0); return h.reduce((t2, x) => t2 + x.r.p[c], 0) / h.length; };
+  T.ok(Math.abs(r.p.E / (avgOf('E') * 0.9) - 1) < 0.06, 'ekonomi 10 % under snittet efter en månad: ' + r.p.E + ' mot ' + Math.round(avgOf('E')));
+  if (r.p.B && avgOf('B')) T.ok(Math.abs(r.p.B / (avgOf('B') * 0.9) - 1) < 0.06, 'business också: ' + r.p.B + ' mot ' + Math.round(avgOf('B')));
+  r.mgr = 'prof'; r.p.E = Math.round(minP() * 1.6); let a = null;
+  for (let i = 0; i < 12 && !a; i++) { g.advice = []; S.stepMonth(g); g.pending = []; a = (g.advice || []).find((x) => x.kind === 'strat' && x.r === r.id); if (!a) r.mgr = 'prof'; }
+  T.ok(a && S.MGR.includes(a.v) && a.v !== 'prof', 'förslag om annan strategi: ' + (a && a.v));
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'strat' && x.v === a.v), 'förslaget sparas');
+  T.ok(S.applyAdvice(g, a.id) !== false && r.mgr === a.v && r.ms === 1, 'ja: strategin byts och gäller som ditt val');
+});
+T.test('strategierna mot konkurrenterna: balans lika med snittpriset, vinst ungefär 10 % över', () => {
+  const y = 1982, g = S.newGame({ year: y, seed: 5, cur: 'EUR', diff: 'normal', cash: 5e8, me: { name: 'Test', code: 'ZZ', color: '#123456', accent: '#ffffff', logo: { sym: 'star', shape: 'circle' }, home: S.mainAirport('lon', y) } });
+  const P = g.al.P, A = W.airports.LHR, B = W.airports.JFK;
+  S.stepMonth(g);
+  const t = W.typeList.find((x) => S.typeAvail(x, y) && S.flyOk(x, A, B, y) && x.wide);
+  const pl = S.buyNew(g, P, t, 2, 'std', 'cash'); for (const p of P.fleet) p.del = 0;
+  const r = S.addRoute(g, P, 'LHR', 'JFK', pl.map((p) => p.id), 4, { E: 300, B: 900, F: 1500 });
+  const lc = S.hireStaff(g, P, { ...S.candidates(g, P, 'line', r.id)[0], at: r.id }, 'bal'); lc.sk = 5; lc.hm = g.m - 60;
+  const avg = () => { const rv = S.marketInfo(g, 'LHR', 'JFK').rivals.filter((x) => x.al.id !== 'P' && x.r.st); return rv.reduce((t2, x) => t2 + x.r.p.E, 0) / rv.length; };
+  for (const [m, k] of [['bal', 1], ['prof', 1.1]]) {
+    r.mgr = m; let ok = false;
+    for (let i = 0; i < 6 && !ok; i++) { S.stepMonth(g); g.pending = []; ok = Math.abs(r.p.E / (avg() * k) - 1) < 0.06; }
+    T.ok(ok, m + ': ' + r.p.E + ' mot snitt ' + Math.round(avg()));
+  }
+});
+T.test('hubbchefen föreslår att ett plan från en halvtom linje öppnar en ny linje', () => {
+  const g = game(1995, 19), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm = g.m - 60;
+  const A = W.airports[P.home], dest = W.apList.find((b) => b.cc !== A.cc && b.size >= 3 && S.distKm(A, b) > 600 && S.distKm(A, b) < 1500);
+  const t = W.typeList.find((x) => S.typeAvail(x, y) && S.flyOk(x, A, dest, y) && !x.wide && x.seats >= 120);
+  P.cash = 1e10; const pl = S.buyNew(g, P, t, 4, 'std', 'cash'); for (const p of P.fleet) p.del = 0;
+  const r = S.addRoute(g, P, P.home, dest.id, pl.map((p) => p.id), 2, S.suggestPrices(P.home, dest.id, y));
+  r.since = g.m - 12; r.st = { ...(r.st || {}), load: 0.3, profit: 1e4, rev: 1e5, m: g.m, pax: 100, seats: 1000 }; r.loss = 0;
+  const x = S.shiftIdea(g, P, h);
+  T.ok(x && x.kind === 'shift' && x.r === r.id && x.pl && x.b && x.c === 'open', 'förslag: ett plan öppnar en ny linje ' + JSON.stringify(x));
+  const n0 = P.routes.length, nr = S.doShift(g, P, x, 'shift');
+  T.ok(nr && nr.id && P.routes.length === n0 + 1 && P.routes.includes(r), 'ny linje öppnad, den gamla finns kvar');
+  T.ok(P.fleet.find((p) => p.id === x.pl).r === nr.id, 'planet flyger den nya linjen');
+});
 T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   const g = game(1995, 21), P = g.al.P;
   P.hist = [{ m: g.m, ebitda: -5e6, profit: -6e6, rev: 1e6 }];

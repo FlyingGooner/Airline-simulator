@@ -171,6 +171,13 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.44 (2026-12-20) – strategier som pris mot konkurrenterna, chefernas förslag
+- **Strategierna förenklade** (användaren): Aggressiv = 10 % under konkurrenternas snittpris, Balans = samma, Vinst = 10 % över, i varje klass (`STRAT_K` i sim.js; klasser som ingen konkurrent har följer ekonomi). Linjechefen sätter priset direkt när det skiljer mer än 3 % (`manage`, act `match` med `p` per klass; `doAct` och props i store.js tar `p`). Turerna styrs mot ungefär 80 % beläggning, lika för alla strategier. Utan konkurrenter styr beläggningen priset som förut. Hubbchefen beordrar med "Riktning för linjecheferna".
+- **Linjechefen föreslår strategi** (`stratAdvice`, advice `strat` med `v`): t.ex. Aggressiv när konkurrenterna är billigare och planen halvtomma, Vinst när planen är fulla. Högst ett förslag per linje och halvår (`r.sa`, sparas inte). Ja = ditt eget val (`r.ms`). Visas inte när hubbchefen styr och du inte valt själv (då byter hubbchefen).
+- **Hubbchefen föreslår** (`shiftIdea`, nu alltid som förslag, också när hubbchefen sköter linjecheferna; bara Konkurrera gör hen själv): flytta plan till en linje över 90 % (förut 95 %), lägga ned en förlustlinje (beläggning under 62 %, förlust 2 mån, minst 6 mån gammal) till förmån för en ny, eller – nytt – öppna en ny linje med ett av planen från en linje under 60 % (`c: 'open'`, `doShift` med `b` och `pl`).
+- Fler plan för fler turer: linjechefen ber redan om ett plan till när linjen är full (minst 93 %) och lönsam (`more`).
+- Enhetstester.
+
 ## 0.2.43 (2026-12-20) – linjechefen följer din strategi
 - Användaren: linjechefen gjorde inte det hen valt (Aggressiv på London–New York, men priset låg över konkurrenterna). Orsak: när hubbchefen sköter linjecheferna valde hen om strategin varje kvartal efter beläggningen (83 % → Balans) och skrev över ditt val. Nu sätter ditt val `r.ms` (sparas, rad-index 21 i `routeRow`) och hubbchefen rör inte den linjen; en ny riktning för hela navet (`hubOrder 'strat'`) tar över och nollställer `ms`. Linjechefens ark visar vems val som gäller och knappen "Låt hubbchefen välja".
 - En ny eller svag linjechef agerar nu de flesta månader (`manage`: 0,55 + 0,45·q i stället för 0,35 + 0,6·q); i ett test gjorde en ny chef ingenting på nio månader.

@@ -5,7 +5,7 @@ import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } fro
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
 const STATE_CLS = { new: 'mid', top: 'good', good: 'good', weak: 'low', comfy: 'mid', unhappy: 'low' };
 export const ROLE = { adm: 'Administrativ chef', hub: 'Hubbchef', line: 'Linjechef' };
-export const STRAT = { bal: 'Balans: turer och pris mot ungefär 80 % beläggning.', agg: 'Aggressiv: under konkurrenternas pris och minst lika täta turer. Vinner resenärer, kostar marginal.', prof: 'Vinst: högre pris när planen är fulla och färre, fullare turer.' };
+export const STRAT = { bal: 'Balans: samma pris som konkurrenterna i alla klasser.', agg: 'Aggressiv: 10 % under konkurrenternas pris i alla klasser. Vinner resenärer, kostar marginal.', prof: 'Vinst: 10 % över konkurrenternas pris i alla klasser.' };
 const STRAT_SEG = [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']];
 export const stars = (v) => '★'.repeat(Math.round(v)) + '☆'.repeat(5 - Math.round(v));
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
