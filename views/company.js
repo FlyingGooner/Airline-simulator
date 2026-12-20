@@ -165,7 +165,7 @@ export function adviceList(g) {
         conn: ['Egen bytesservice', 'Erbjuda ' + (P.cb === 1 ? 'att vänta på anslutande resenärer' : 'gratis ombokning vid försening') + ' i hela bolaget? Våra egna byten blir tryggare, och fler väljer oss.'] }[a.c];
       iq = [nm + ' tar resenärer med sina byten: ' + T[0].toLowerCase(), T[1]];
       rows.push(el('div', { class: 'kv' }, el('span', { text: 'Bolaget' }), el('b', { 'data-no-tr': '', text: nm })), kv('Resenärer de tar per månad', int(a.n || 0), 'neg'), r.st ? kv('Beläggning', pct(r.st.load)) : null,
-        kv('Motdrag', T[0]), kv('Väntas ge', '+' + int(a.p || 0) + ' resenärer/mån', 'pos'), a.amt ? kv('Kostnad per månad', money(a.amt), 'neg') : null,
+        kv('Motdrag', T[0]), a.p > 0 ? kv('Väntas ge', '+' + int(a.p) + ' resenärer/mån', 'pos') : null, a.amt ? kv('Kostnad per månad', money(a.amt), 'neg') : null,
         kv('Linjechefens kalkyl', money(a.pr, { sign: true }) + '/mån' + (a.c === 'promo' ? ' i tre månader' : ''), a.pr >= 0 ? 'pos' : 'neg'));
     }
     let choice = null;   // konkurrera, stanna eller skifta (användaren 2026-12-19)

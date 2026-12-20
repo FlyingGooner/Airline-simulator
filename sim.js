@@ -1827,17 +1827,18 @@ export function staffState(g, al, p) {
   // resultatet mot målet (användaren 2026-12-20): når chefen sin nivås mål är hen minst bra, långt under målet är hen svag
   if (g.m - p.hm >= rampMonths(p) + 3) {
     const res = chiefResult(g, al, p), tg = targetOf(p), gap = p.role === 'adm' ? 0.03 : 0.08;
+    if (res != null && res >= tg + (p.role === 'adm' ? 0.02 : 0.08)) return 'top';   // klart över målet
     if (res != null && res >= tg) return q > 0.62 ? 'top' : 'good';
     if (res != null && res < tg - gap) return 'weak';
   }
   return q > 0.62 ? 'top' : q > 0.45 ? 'good' : 'weak';
 }
 // Chefens mätvärden förra månaden: linjerna hen ansvarar för (linjechef: sina, hubbchef: navets, administrativ chef: alla).
-export function chiefKpi(g, al, p) {
+export function chiefKpi(g, al, p, thr = 0.75) {   // thr: gränsen för ge75 (linjechefen: sitt mål)
   const rs = (p.role === 'line' ? routesOf(p).map((id) => al.routes.find((r) => r.id === id)) : p.role === 'hub' ? al.routes.filter((r) => routeHub(al, r) === p.at) : al.routes)
     .filter((r) => r && r.st && r.st.m >= g.m - 1);
   const n = rs.length;
-  return { n, load: n ? rs.reduce((t, r) => t + r.st.load, 0) / n : 0, ge75: n ? rs.filter((r) => r.st.load >= 0.75).length / n : 0, win: n ? rs.filter((r) => r.st.profit > 0).length / n : 0, profit: rs.reduce((t, r) => t + r.st.profit, 0) };
+  return { n, load: n ? rs.reduce((t, r) => t + r.st.load, 0) / n : 0, ge75: n ? rs.filter((r) => r.st.load >= thr).length / n : 0, win: n ? rs.filter((r) => r.st.profit > 0).length / n : 0, profit: rs.reduce((t, r) => t + r.st.profit, 0) };
 }
 // Fem kandidater (samma under en månad): en i varje åldersgrupp, namn efter linjens eller navets länder, kvinnor och män.
 export function candidates(g, al, role, at) {

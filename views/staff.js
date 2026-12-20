@@ -120,10 +120,10 @@ const retireAt = (g, p) => { let m = (p.by + retireAge(p)) * 12 + retireMonth(p)
 const kv0 = (g, p) => { const m = retireAt(g, p); return el('div', { class: 'est' }, kv('Ålder', ageOf(p, yearOf(g.m)) + ' år'), kv('Går i pension', monthName(m), m - g.m <= 12 ? 'neg' : '')); };
 // Mätvärden förra månaden för linjerna chefen ansvarar för (användaren 2026-12-20).
 function kpiRows(g, P, p) {
-  const k = chiefKpi(g, P, p);
+  const line = p.role === 'line', k = chiefKpi(g, P, p, line ? targetOf(p) : 0.75);
   if (!k.n) return null;
   return [el('h3', { class: 'sub-h', text: 'Mätvärden förra månaden' }), el('div', { class: 'est' }, kv('Linjer', String(k.n)), kv('Beläggning i snitt', pct(k.load)),
-    kv('Linjer med minst 75 %', pct(k.ge75), k.ge75 >= 0.75 ? 'pos' : k.ge75 < 0.5 ? 'neg' : ''), kv('Resultat', money(k.profit, { sign: true }), k.profit >= 0 ? 'pos' : 'neg'))];
+    kv(line ? 'Linjer som når målet' : 'Linjer med minst 75 %', pct(k.ge75), k.ge75 >= 0.75 ? 'pos' : k.ge75 < 0.5 ? 'neg' : ''), kv('Resultat', money(k.profit, { sign: true }), k.profit >= 0 ? 'pos' : 'neg'))];
 }
 // Kortet om en chef: läge, kompetens, lön, pension; byt ut eller sparka.
 function staffSheet(sh) {

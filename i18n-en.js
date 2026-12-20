@@ -301,7 +301,7 @@ I18N.add({
   'Administrationen: planet gör mer nytta på en full linje i ett annat nav.': 'Management: the plane does more good on a full route at another hub.',
   'Mätvärden förra månaden': 'Figures last month',
   'Beläggning i snitt': 'Average load',
-  'Linjer med minst 75 %': 'Routes with at least 75 %',
+  'Linjer med minst 75 %': 'Routes with at least 75 %', 'Linjer som når målet': 'Routes reaching the target',
   'Administrationen föreslår ett nytt nav': "Management proposes a new hub",
   'Öppna ett nav här? Hubbchefen kan sedan föreslå linjer därifrån, och resenärer kan byta plan mellan navets linjer.': "Open a hub here? The hub manager can then propose routes from it, and passengers can change planes between the hub's routes.",
   'Resenärer utan plats per månad': "Passengers without a seat per month",
