@@ -137,7 +137,7 @@ function buySheet(sh) {
   if (!cand.length) sh.rep = 'no'; else if (!sh.rep) { sh.rep = 'sell'; sh.n = cand.length; }
   const repl = sh.rep !== 'no';
   if (repl) sh.n = Math.min(sh.n || cand.length, cand.length);
-  sh.n = sh.n || 1; sh.preset = autoCabin(t); sh.pay = sh.pay || 'loan';
+  sh.n = sh.n || 1; sh.preset = autoCabin(t); sh.pay = sh.pay || (fr ? 'lease' : 'loan');   // plan till en linje: leasing som förval (användaren 2026-12-20)
   const nOpts = repl ? [...new Set([1, 2, 3, 5, cand.length].filter((v) => v <= cand.length))].sort((a, b) => a - b).map((v) => [String(v), v === cand.length && v > 1 ? 'Alla ' + v : String(v)]) : [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']];
   const ageOf = (p) => Math.round((g.m - p.built) / 12), where = (p) => { const r = p.r && P.routes.find((x) => x.id === p.r); return r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : 'ledigt'; };
   const price = newPlanePrice(t, sh.n) * sh.n, down = sh.pay === 'loan' ? price * 0.2 : price, cab = cabinSeats(t, sh.preset, y);
