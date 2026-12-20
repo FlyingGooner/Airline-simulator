@@ -1534,7 +1534,10 @@ export function applyAdvice(g, id, pick) {
   else if (a.kind === 'inv' && me.inv[a.k] != null) me.inv[a.k] = Math.max(0, Math.min(4, me.inv[a.k] + a.d));
   else if (a.kind === 'ffp') setFfp(g, me, 1);
   else if (a.kind === 'hire') { const at = a.role === 'hub' ? a.ap : a.r; hireStaff(g, me, bestCandidate(g, me, a.role, at), 'bal'); }
-  else if (a.kind === 'replace') { const p = me.staff.find((x) => x.id === a.s); if (p) { const r = p.role === 'line' && me.routes.find((x) => x.id === p.at); hireStaff(g, me, bestCandidate(g, me, p.role, p.at), r ? r.mgr : 'bal'); } }
+  else if (a.kind === 'replace') {
+    const p = me.staff.find((x) => x.id === a.s);
+    if (p) { const r = p.role === 'line' && me.routes.find((x) => x.id === p.at), np = hireStaff(g, me, bestCandidate(g, me, p.role, p.at), r ? r.mgr : 'bal'); if (np) for (const k of ['ah', 'lead', 'hs', 'sp', 'lc', 'xr']) if (p[k] != null) np[k] = p[k]; }   // den nya tar över order och linjer
+  }
   else if (a.kind === 'more') { if (!r || typeof orderMore(g, me, r, pick) === 'string') return false; }
   else if (a.kind === 'alloc') { const p = me.fleet.find((x) => x.id === a.pl); if (!r || !p || !allocOk(g, me, p, r)) return false; allocPlane(g, me, p, r); }
   else if (a.kind === 'close' && r) closeRoute(g, me, r.id);
@@ -2038,6 +2041,8 @@ function adminStaffAdvice(g, me, y, c) {
     if (!h) { if (n >= 3) c.push({ kind: 'hire', role: 'hub', ap, n, w: 2.5 }); continue; }
     const st = staffState(g, me, h), mkt = marketPay('hub', h.sk, h.cc, y);
     if ((st === 'top' || st === 'good') && h.sal < mkt * 0.95) c.push({ kind: 'pay', s: h.id, ap, amt: Math.round(mkt * 1.02), w: 2 });
+    // svag hubbchef (användaren 2026-12-20): föreslå att byta ut hen när det finns en klart bättre kandidat; du bestämmer
+    if (st === 'weak') { const b = bestCandidate(g, me, 'hub', ap); if (b && b.sk >= h.sk + 0.5) c.push({ kind: 'replace', s: h.id, ap, st, w: 2.8 }); }
   }
 }
 // Administrationen om flottan: gamla eller slitna plan som behöver ersättas, och fulla linjer som behöver fler plan.

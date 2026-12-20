@@ -22,7 +22,8 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0 auto; max-width: 560px; min-height: 100vh; min-height: 100dvh; display: flow-root; font: 17px/1.45 var(--font, system-ui); padding-top: env(safe-area-inset-top); }
+body { margin: 0 auto; max-width: 560px; display: flow-root; font: 17px/1.45 var(--font, system-ui); padding-top: env(safe-area-inset-top); }
+/* Ingen minsta höjd på body (användaren 2026-12-20: skrollen var tillbaka på telefonen): 100dvh kan räknas större än det synliga i appen på Android. Sidan blir aldrig högre än innehållet; bakgrunden ligger på html och #scene. */
 html:not([data-theme="chalk"]) body:not(.x-none) { background: transparent; }
 html { background: var(--sky-low); }
 button, input, select { font: inherit; color: inherit; }
@@ -35,96 +36,103 @@ p { margin: 0 0 8px; }
 main { user-select: none; -webkit-user-select: none; }
 main input, main select { user-select: text; }
 
-/* ---------- Bakgrunden: flygplatsen ---------- */
-#scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-#scene svg { width: 100%; height: 100%; display: block; }
-.sky-top { stop-color: var(--sky-top); } .sky-mid { stop-color: var(--sky-mid); } .sky-low { stop-color: var(--sky-low); } .sky-hor { stop-color: var(--sky-hor); }
-.grd-far { stop-color: var(--grd-far); } .grd-near { stop-color: var(--grd-near); }
-.g-winter { --grd-far: #e9eef3; --grd-near: #d6dee6; }
-.g-autumn { --grd-far: #c9a45a; --grd-near: #a8823e; }
-.g-spring { --grd-far: #9fd68a; --grd-near: #6fb35c; }
-.g-dry { --grd-far: #e6c993; --grd-near: #d1ad6e; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .g-winter { --grd-far: #39424d; --grd-near: #2b323b; }
-  :root:not([data-theme="light"]) .g-autumn { --grd-far: #3b311d; --grd-near: #2a2314; }
-  :root:not([data-theme="light"]) .g-dry { --grd-far: #4a3d27; --grd-near: #3a301e; }
-}
-.sun { fill: var(--sun); }
-.sky-stars { fill: #fff; opacity: 0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sky-stars { opacity: .8; } }
-.cloud { opacity: 1; }
-.far .mtn { fill: color-mix(in srgb, var(--grd-far) 55%, #6b7f99); }
-.far .cap { fill: #f5f7fa; } .far .sea { fill: color-mix(in srgb, var(--sky-top) 70%, #0b3d6b); } .far .dune { fill: #d8b77a; }
-.skyline { fill: color-mix(in srgb, var(--sky-low) 55%, #55657a); }
-.runway { fill: var(--runway); } .runway-line { stroke: var(--mark); stroke-width: 2; stroke-dasharray: 14 12; fill: none; } .taxiway { fill: color-mix(in srgb, var(--runway) 80%, var(--grd-near)); }
-.bld { fill: var(--bld); } .win { fill: var(--win); } .tower { fill: var(--tower); } .roof { fill: #b33a2e; }
-.trunk { fill: #6d4c33; } .leaves { fill: #3f8a3a; } .conifer { fill: #2f6b3a; } .cypress { fill: #2f5d34; }
-.g-winter .leaves { fill: #8a7a66; } .g-autumn .leaves { fill: #d98b2b; } .blossom .leaves { fill: #f4b6c9; }
-.palm-trunk { stroke: #7a5a3a; stroke-width: 3; fill: none; } .palm-leaf { stroke: #3c8c3c; stroke-width: 3.5; fill: none; stroke-linecap: round; }
-.house-red { fill: #a8322a; } .house-white { fill: #f3efe6; } .house-color { fill: #f2a65a; } .chalet { fill: #9b6b3f; } .trim { fill: #fff; }
-.roof-dark { fill: #3c3f46; } .roof-terra { fill: #c4643a; } .bus { fill: #c62828; } .booth { fill: #b71c1c; } .tank { fill: #c7d0da; }
-.snow { fill: #fff; opacity: .85; } .rain { stroke: #9fb6cc; stroke-width: 1.2; opacity: .6; }
-.fus { fill: #fafafa; stroke: #c8ced6; stroke-width: 1; } .tail { fill: var(--primary); } .wing { fill: #dfe5ec; } .windows { stroke: #6f93b8; stroke-width: 2.4; stroke-dasharray: 1 5; stroke-linecap: round; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fus { fill: #c9ced8; } :root:not([data-theme="light"]) .windows { stroke: #ffd97a; } }
-/* Flygplatsen: plattan, bryggor, ljus och detaljer */
-.apron { fill: color-mix(in srgb, var(--runway) 45%, var(--bld)); opacity: .55; }
-.bridge { fill: color-mix(in srgb, var(--bld) 70%, #7d8794); }
-.taxi-line { stroke: #e8c547; stroke-width: 1; fill: none; opacity: .8; } .piano { stroke: var(--mark); stroke-width: 3; opacity: .85; }
-.far-line { stroke-width: 1; stroke-dasharray: 8 8; }
-.rlights circle { fill: #fff; opacity: .5; }
-.pole { stroke: #8a8f98; stroke-width: 1.5; } .sock { fill: #ff7a1a; }
-.beacon { fill: #ff5a3c; opacity: .4; }
-.gear { stroke: #4a4f57; stroke-width: 2.4; fill: none; } .eng { fill: #c4cbd4; } .prop { fill: #6b7380; opacity: .45; } .hump { stroke: none; } .cheat { stroke: var(--primary); stroke-width: 2.4; opacity: .9; } .tail-tip { stroke: #fff; stroke-width: 3; }
-.contrail { stroke: #fff; stroke-width: 1.6; opacity: .45; stroke-linecap: round; }
-.tug-car { fill: #f2b233; } .cart { fill: #8d99a6; }
-.stairs { fill: #e8ecf1; } .rail { stroke: #7d8794; stroke-width: .8; fill: none; } .apron-bus { fill: #2f86c9; } .bus-win { stroke: #cfe3f5; stroke-width: 1.6; } .pax .head { fill: #f1c9a5; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rlights circle { fill: #ffe9a8; opacity: 1; } :root:not([data-theme="light"]) .eng { fill: #9aa3ae; } :root:not([data-theme="light"]) .contrail { opacity: .18; } :root:not([data-theme="light"]) .beacon { opacity: 1; } }
-:root[data-theme="dark"] .rlights circle { fill: #ffe9a8; opacity: 1; } :root[data-theme="dark"] .beacon { opacity: 1; }
-/* Stillbild i tecknad stil (0.2.39): cel-skuggade moln, solsken, berg i dis, glas som speglar himlen, klippt gräs.
-   Inget rör sig (sparar batteri). Färgerna som tokens: ljust här, mörkt (natt) i blocket under. */
-#scene {
-  --cl: #f8fbff; --cl-sh: #94b2de; --cl-hl: #ffffff; --clf: #e4f1ff; --clf-sh: #bfd5ee;
-  --bl-a: #fffbe6; --bl-b: rgb(255 229 138 / .55); --sunc: #fff6cf; --crater: transparent; --ray: rgb(255 255 255 / .38); --rays: .55; --twk: 0;
-  --mt-a: #93b0d6; --mt-b: #c6d9ec; --mt-lit: rgb(255 255 255 / .28); --cap-c: #f4f8fc;
-  --gl-a: #dff2ff; --gl-b: #8cc3ec; --gl-c: #4f86bd; --gl-hl: rgb(255 255 255 / .38);
-  --as-a: #80868f; --as-b: #4b5058; --edge: #f3f3f3; --mow: rgb(255 255 255 / .08);
-  --fus-sh: rgb(40 70 120 / .2); --fus-hl: rgb(255 255 255 / .95); --sh-k: rgb(0 0 0 / .13);
+/* ---------- Bakgrunden: utsikt från takterrassen (0.2.40, "Sommardag" och samma bild som natt) ----------
+   Stillbild (sparar batteri). Alla färger är tokens på #scene: dag här, natt i mörkt tema nedanför.
+   .day syns bara på dagen, .night bara på natten. */
+#scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  --sk1: #2b7fe0; --sk2: #5fb2f2; --sk3: #a9dcfb; --sk4: #e8f7ff;
+  --fl1: rgb(255 253 235 / 1); --fl2: rgb(255 244 190 / .85); --fl3: rgb(255 240 190 / .25); --sunc: #fffbe6; --crater: transparent;
+  --cl: #ffffff; --cl-sh: #a9c4ea; --cl-hl: #ffffff;
+  --sea1: #3f9be0; --sea2: #2a78c4; --sea-l: rgb(255 255 255 / .7); --cape: #6fae6a; --mtn: #9fb8da; --dune: #e7c88d; --snowcap: #f6f9fc;
+  --bd: #b9cde6; --bd-sh: #93aed0; --spire: #93aed0;
+  --bld: #f1f4f8; --bld-sh: #cfd8e3; --roof: #7a8697; --eave: rgb(0 0 0 / .14); --door: #c3ccd8; --door-l: #a3aebd;
+  --tg1: #e6f6ff; --tg2: #6fb0e6; --mull: #a9b7c8; --glass-hl: rgb(255 255 255 / .55); --cab: #6d7a8c; --cab-g: #9fd6ff;
+  --tank: #dfe5ec; --tank-t: #f6f8fa; --bridge: #b9c2ce;
+  --rw: #5e636b; --rw-l: #ffffff; --tw: #6d7279; --tw-l: #f2c94c; --mow: rgb(255 255 255 / .10);
+  --trunk: #6d4c33; --leaf: #3f9a3a; --pine-a: #2f7a3e; --pine-b: #245e30; --palm-l: #3c9a3c; --palm-t: #7a5a3a;
+  --pb: #fbfcfd; --pbelly: #d3dce8; --phl: #ffffff; --pwin: #5c7fa6; --pwing: #e3e8ef; --pwing-sh: #c2ccd8; --pfar: #c9d2dd; --peng: #cfd6df; --pint: #39414c; --pgear: #4a4f57; --psh: rgb(0 0 0 / .16);
+  --floor1: #e6eaf0; --floor2: #b7bfca; --floor-e: #ffffff; --gr1: rgb(220 240 255 / .38); --gr2: rgb(255 255 255 / .16); --gr3: rgb(190 225 250 / .34);
+  --rail-t: #8f9aa8; --rail-hl: rgb(255 255 255 / .8); --post: #7e8896; --lamp: #e8edf2; --scope: #3d6fb0; --scope-l: #1d2a3a;
+  --fin-sh: rgb(0 0 0 / .18); --fin-hl: rgb(255 255 255 / .45); --roof-e: #e9edf2; --roof-l: #b9c3cf; --contrail: rgb(255 255 255 / .75);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #scene {
-  --cl: #2d356d; --cl-sh: #1b2050; --cl-hl: #39427f; --clf: #262c5e; --clf-sh: #1a1e48;
-  --bl-a: #fffbe8; --bl-b: rgb(255 246 214 / .22); --sunc: #f4efd8; --crater: rgb(150 140 110 / .35); --rays: 0; --twk: .75;
-  --mt-a: #1b2150; --mt-b: #2c2b63; --mt-lit: rgb(120 130 200 / .18); --cap-c: #8d93b8;
-  --gl-a: #fff0b8; --gl-b: #ffd06a; --gl-c: #d99a3c; --gl-hl: rgb(255 255 255 / .14);
-  --as-a: #363a42; --as-b: #22252a; --edge: rgb(220 220 220 / .55); --mow: rgb(255 255 255 / .03);
-  --fus-sh: rgb(0 0 0 / .28); --fus-hl: rgb(255 255 255 / .45); --sh-k: rgb(0 0 0 / .25);
+  --sk1: #050a24; --sk2: #0e1844; --sk3: #1d2a66; --sk4: #3a3a7c;
+  --fl1: rgb(250 246 225 / .9); --fl2: rgb(200 210 255 / .28); --fl3: rgb(120 140 220 / .08); --sunc: #f4efd8; --crater: rgb(150 140 110 / .4);
+  --cl: #2a3370; --cl-sh: #1a2052; --cl-hl: #343e82;
+  --sea1: #10204f; --sea2: #0a1538; --sea-l: rgb(200 210 255 / .3); --cape: #14263a; --mtn: #1b2352; --dune: #3a3355; --snowcap: #8d93b8;
+  --bd: #1a2148; --bd-sh: #121838; --spire: #2a3366;
+  --bld: #2c3348; --bld-sh: #20263a; --roof: #161a28; --eave: rgb(0 0 0 / .3); --door: #3a4258; --door-l: #4a5470;
+  --tg1: #ffe9a8; --tg2: #e5a54a; --mull: #3a3020; --glass-hl: transparent; --cab: #1c2130; --cab-g: #9be7ff;
+  --tank: #3a4152; --tank-t: #4a5266; --bridge: #3a4256;
+  --rw: #23262c; --rw-l: rgb(255 255 255 / .5); --tw: #2a2d33; --tw-l: #c9a43a; --mow: rgb(255 255 255 / .03);
+  --trunk: #2a2018; --leaf: #18301e; --pine-a: #142a1a; --pine-b: #0e1f13; --palm-l: #183a1e; --palm-t: #3a2c20;
+  --pb: #c3c9d6; --pbelly: #8f98aa; --phl: rgb(255 255 255 / .5); --pwin: #ffd97a; --pwing: #9aa3b4; --pwing-sh: #727c90; --pfar: #6f788c; --peng: #8f98a8; --pint: #1c2028; --pgear: #20242a; --psh: rgb(0 0 0 / .3);
+  --floor1: #3b3346; --floor2: #262130; --floor-e: #5a5068; --gr1: rgb(140 170 230 / .16); --gr2: rgb(255 255 255 / .05); --gr3: rgb(140 170 230 / .14);
+  --rail-t: #4a5266; --rail-hl: rgb(255 230 170 / .5); --post: #3a4152; --lamp: #fff2c4; --scope: #29466f; --scope-l: #0d131d;
+  --fin-sh: rgb(0 0 0 / .35); --fin-hl: rgb(255 255 255 / .2); --roof-e: #1a1d2a; --roof-l: #2a2e40; --contrail: rgb(200 210 255 / .2);
 } }
 :root[data-theme="dark"] #scene {
-  --cl: #2d356d; --cl-sh: #1b2050; --cl-hl: #39427f; --clf: #262c5e; --clf-sh: #1a1e48;
-  --bl-a: #fffbe8; --bl-b: rgb(255 246 214 / .22); --sunc: #f4efd8; --crater: rgb(150 140 110 / .35); --rays: 0; --twk: .75;
-  --mt-a: #1b2150; --mt-b: #2c2b63; --mt-lit: rgb(120 130 200 / .18); --cap-c: #8d93b8;
-  --gl-a: #fff0b8; --gl-b: #ffd06a; --gl-c: #d99a3c; --gl-hl: rgb(255 255 255 / .14);
-  --as-a: #363a42; --as-b: #22252a; --edge: rgb(220 220 220 / .55); --mow: rgb(255 255 255 / .03);
-  --fus-sh: rgb(0 0 0 / .28); --fus-hl: rgb(255 255 255 / .45); --sh-k: rgb(0 0 0 / .25);
+  --sk1: #050a24; --sk2: #0e1844; --sk3: #1d2a66; --sk4: #3a3a7c;
+  --fl1: rgb(250 246 225 / .9); --fl2: rgb(200 210 255 / .28); --fl3: rgb(120 140 220 / .08); --sunc: #f4efd8; --crater: rgb(150 140 110 / .4);
+  --cl: #2a3370; --cl-sh: #1a2052; --cl-hl: #343e82;
+  --sea1: #10204f; --sea2: #0a1538; --sea-l: rgb(200 210 255 / .3); --cape: #14263a; --mtn: #1b2352; --dune: #3a3355; --snowcap: #8d93b8;
+  --bd: #1a2148; --bd-sh: #121838; --spire: #2a3366;
+  --bld: #2c3348; --bld-sh: #20263a; --roof: #161a28; --eave: rgb(0 0 0 / .3); --door: #3a4258; --door-l: #4a5470;
+  --tg1: #ffe9a8; --tg2: #e5a54a; --mull: #3a3020; --glass-hl: transparent; --cab: #1c2130; --cab-g: #9be7ff;
+  --tank: #3a4152; --tank-t: #4a5266; --bridge: #3a4256;
+  --rw: #23262c; --rw-l: rgb(255 255 255 / .5); --tw: #2a2d33; --tw-l: #c9a43a; --mow: rgb(255 255 255 / .03);
+  --trunk: #2a2018; --leaf: #18301e; --pine-a: #142a1a; --pine-b: #0e1f13; --palm-l: #183a1e; --palm-t: #3a2c20;
+  --pb: #c3c9d6; --pbelly: #8f98aa; --phl: rgb(255 255 255 / .5); --pwin: #ffd97a; --pwing: #9aa3b4; --pwing-sh: #727c90; --pfar: #6f788c; --peng: #8f98a8; --pint: #1c2028; --pgear: #20242a; --psh: rgb(0 0 0 / .3);
+  --floor1: #3b3346; --floor2: #262130; --floor-e: #5a5068; --gr1: rgb(140 170 230 / .16); --gr2: rgb(255 255 255 / .05); --gr3: rgb(140 170 230 / .14);
+  --rail-t: #4a5266; --rail-hl: rgb(255 230 170 / .5); --post: #3a4152; --lamp: #fff2c4; --scope: #29466f; --scope-l: #0d131d;
+  --fin-sh: rgb(0 0 0 / .35); --fin-hl: rgb(255 255 255 / .2); --roof-e: #1a1d2a; --roof-l: #2a2e40; --contrail: rgb(200 210 255 / .2);
 }
-.cl-sh { fill: var(--cl-sh); } .cl-body { fill: var(--cl); } .cl-hl { fill: var(--cl-hl); opacity: .85; }
-.cloud.far .cl-sh { fill: var(--clf-sh); } .cloud.far .cl-body { fill: var(--clf); } .cloud.far .cl-hl { opacity: .35; }
-.bloom-a { stop-color: var(--bl-a); } .bloom-b { stop-color: var(--bl-b); } .bloom-c { stop-color: var(--bl-a); stop-opacity: 0; }
-.sun-disc .sun { fill: var(--sunc); } .crater { fill: var(--crater); }
-.ray-a { stop-color: var(--ray); } .ray-b { stop-color: var(--ray); stop-opacity: 0; } .rays { opacity: var(--rays); }
-.twinkle { stroke: #fff; stroke-width: .6; opacity: var(--twk); }
-.mt-a { stop-color: var(--mt-a); } .mt-b { stop-color: var(--mt-b); } .mtn-near { filter: brightness(.93); } .far .cap { fill: var(--cap-c); }
-.gl-a { stop-color: var(--gl-a); } .gl-b { stop-color: var(--gl-b); } .gl-c { stop-color: var(--gl-c); } .glass-hl { fill: var(--gl-hl); } .eave { fill: var(--sh-k); }
-.as-a { stop-color: var(--as-a); } .as-b { stop-color: var(--as-b); }
-.edge { stroke: var(--edge); stroke-width: 1.3; fill: none; } .far-edge { stroke-width: .6; } .tdz { stroke: var(--edge); stroke-width: 3.2; fill: none; }
+#scene svg { width: 100%; height: 100%; display: block; }
+#scene .night { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #scene .night { display: inline; } :root:not([data-theme="light"]) #scene .day { display: none; } }
+:root[data-theme="dark"] #scene .night { display: inline; } :root[data-theme="dark"] #scene .day { display: none; }
+/* marken efter årstiden */
+.scene { --grd-far: #8fd96c; --grd-near: #4fb03c; }
+.g-winter { --grd-far: #eef2f6; --grd-near: #d3dce6; } .g-autumn { --grd-far: #cfa95a; --grd-near: #a8823e; } .g-spring { --grd-far: #a6e08a; --grd-near: #66b856; } .g-dry { --grd-far: #e9cd96; --grd-near: #d1ad6e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .scene { --grd-far: #1c3520; --grd-near: #112015; } :root:not([data-theme="light"]) .g-winter { --grd-far: #3a4352; --grd-near: #2a313c; } :root:not([data-theme="light"]) .g-autumn { --grd-far: #3b311d; --grd-near: #2a2314; } :root:not([data-theme="light"]) .g-dry { --grd-far: #4a3d27; --grd-near: #3a301e; } }
+:root[data-theme="dark"] .scene { --grd-far: #1c3520; --grd-near: #112015; } :root[data-theme="dark"] .g-winter { --grd-far: #3a4352; --grd-near: #2a313c; } :root[data-theme="dark"] .g-autumn { --grd-far: #3b311d; --grd-near: #2a2314; } :root[data-theme="dark"] .g-dry { --grd-far: #4a3d27; --grd-near: #3a301e; }
+.sk-1 { stop-color: var(--sk1); } .sk-2 { stop-color: var(--sk2); } .sk-3 { stop-color: var(--sk3); } .sk-4 { stop-color: var(--sk4); }
+.fl-1 { stop-color: var(--fl1); } .fl-2 { stop-color: var(--fl2); } .fl-3 { stop-color: var(--fl3); } .fl-4 { stop-color: var(--fl3); stop-opacity: 0; }
+.se-1 { stop-color: var(--sea1); } .se-2 { stop-color: var(--sea2); } .grd-far { stop-color: var(--grd-far); } .grd-near { stop-color: var(--grd-near); }
+.dk-1 { stop-color: var(--floor1); } .dk-2 { stop-color: var(--floor2); } .gr-1 { stop-color: var(--gr1); } .gr-2 { stop-color: var(--gr2); } .gr-3 { stop-color: var(--gr3); }
+.tg-1 { stop-color: var(--tg1); } .tg-2 { stop-color: var(--tg2); }
+.fn-1 { stop-color: #fff3c4; stop-opacity: 0; } .fn-2 { stop-color: #ffe6a0; stop-opacity: .45; } .lp-1 { stop-color: #ffe7a6; stop-opacity: .5; } .lp-2 { stop-color: #ffe7a6; stop-opacity: 0; }
+.scene .disc { fill: var(--sunc); } .scene .crater { fill: var(--crater); } .flare-dot { fill: #fff6d0; }
+.sky-stars circle { fill: #fff; } .twinkle { stroke: #fff; stroke-width: .7; }
+.cl-sh { fill: var(--cl-sh); } .cl-body { fill: var(--cl); } .cl-hl { fill: var(--cl-hl); opacity: .9; }
+.contrail { stroke: var(--contrail); stroke-width: 2; stroke-linecap: round; fill: none; } .contrail.c2 { opacity: .6; }
+.scene .sea-line, .moon-glint { stroke: var(--sea-l); stroke-width: 1; fill: none; } .scene .cape { fill: var(--cape); } .scene .mtn { fill: var(--mtn); } .scene .dune { fill: var(--dune); } .snowcap { fill: var(--snowcap); }
+.scene .bd { fill: var(--bd); } .bd-sh { fill: var(--bd-sh); } .scene .spire { stroke: var(--spire); stroke-width: 1.2; } .city-win rect { fill: #ffe9a0; }
 .mow path { fill: var(--mow); }
-.sky-shade, .shade, .leaf-sh, .wing-sh { fill: var(--sh-k); } .leaf-hl { fill: #fff; opacity: .22; }
-.fus-sh { fill: var(--fus-sh); } .fus-hl { stroke: var(--fus-hl); stroke-width: 1.6; stroke-linecap: round; } .cockpit { stroke: #2c3e57; stroke-width: 1.8; stroke-linecap: round; }
-
-.glow-in { stop-color: var(--sun); stop-opacity: .32; } .glow-out { stop-color: var(--sun); stop-opacity: 0; }
-.haze-a { stop-color: var(--sky-hor); stop-opacity: 0; } .haze-b { stop-color: var(--sky-hor); stop-opacity: .7; }
-.contrail.c2 { opacity: .25; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .glow-in { stop-opacity: .16; } }
-:root[data-theme="dark"] .glow-in { stop-opacity: .16; } :root[data-theme="dark"] .sky-stars { opacity: .8; }
+.scene .bld { fill: var(--bld); } .bld-sh { fill: var(--bld-sh); } .scene .roofline { fill: var(--roof); } .scene .eave { fill: var(--eave); }
+.scene .door { fill: var(--door); } .scene .door-line, .cargo-line, .deck-line { stroke: var(--door-l); stroke-width: 1; fill: none; }
+.scene .mullion { stroke: var(--mull); stroke-width: .8; fill: none; } .scene .glass-hl { fill: var(--glass-hl); }
+.scene .cab { fill: var(--cab); } .cab-glass { fill: var(--cab-g); } .scene .antenna { stroke: var(--roof); stroke-width: 1.2; fill: none; }
+.scene .beacon { fill: #ff4a3a; } .beacon-glow { fill: #ff4a3a; opacity: .35; } .garage-lit { stroke: #fff0b0; stroke-width: 1; opacity: .8; }
+.scene .tank { fill: var(--tank); } .tank-top { fill: var(--tank-t); } .scene .bridge { fill: var(--bridge); } .roof-snow { fill: #fff; }
+.scene .runway { fill: var(--rw); } .rw-line { stroke: var(--rw-l); stroke-width: 1.6; stroke-dasharray: 12 10; fill: none; } .rw-edge { stroke: var(--rw-l); stroke-width: .8; fill: none; } .rw-piano { stroke: var(--rw-l); stroke-width: 2.4; }
+.rw-lights circle { fill: #fff; opacity: .35; } .scene .taxiway { fill: var(--tw); } .scene .taxi-line { stroke: var(--tw-l); stroke-width: .9; fill: none; } .tw-lights circle { fill: #5aa9ff; opacity: 0; }
+.scene .trunk { fill: var(--trunk); } .scene .leaf { fill: var(--leaf); } .scene .leaf-sh { fill: rgb(0 0 0 / .15); } .scene .leaf-hl { fill: #fff; opacity: .25; }
+.g-autumn .leaf { fill: #d98b2b; } .g-winter .leaf { fill: #8a7a66; } .pine-a { fill: var(--pine-a); } .pine-b { fill: var(--pine-b); } .snowy .pine-b { fill: #e9eef3; }
+.scene .palm-trunk { stroke: var(--palm-t); stroke-width: 3; fill: none; } .scene .palm-leaf { stroke: var(--palm-l); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.pl-body { fill: var(--pb); } .pl-belly { fill: var(--pbelly); } .pl-hl { stroke: var(--phl); stroke-width: 1.6; stroke-linecap: round; } .pl-tip { stroke-width: 3; }
+.pl-win { stroke: var(--pwin); stroke-width: 2.4; stroke-dasharray: 1 4; stroke-linecap: round; } .pl-cockpit { stroke: #2c3e57; stroke-width: 2; stroke-linecap: round; }
+.scene .cheat { stroke-width: 2.4; } .pl-wing { fill: var(--pwing); } .pl-wing-sh { fill: var(--pwing-sh); } .pl-far { fill: var(--pfar); }
+.pl-eng { fill: var(--peng); } .pl-intake { fill: var(--pint); } .pl-prop { fill: #6b7380; opacity: .5; } .pl-gear { stroke: var(--pgear); stroke-width: 2.2; fill: none; } .pl-tyre { fill: var(--pgear); }
+.pl-light { fill: #fff8d8; } .pl-red { fill: #ff4a3a; } .pl-shadow { fill: var(--psh); }
+.beam { fill: #fff6cf; opacity: .18; } .flakes circle { fill: #fff; opacity: .8; }
+.floor-edge { stroke: var(--floor-e); stroke-width: 2; fill: none; } .rail-top { stroke: var(--rail-t); stroke-width: 3; fill: none; } .rail-hl { stroke: var(--rail-hl); stroke-width: 1; fill: none; }
+.scene .post { stroke: var(--post); stroke-width: 3; } .scene .lamp { fill: var(--lamp); } .lamp-glow { fill: #ffe7a6; opacity: .8; }
+.scope { fill: var(--scope); } .scope-post { stroke: var(--post); stroke-width: 4; } .scope-lens { fill: var(--scope-l); } .scope-hl { stroke: #fff; stroke-width: 1.2; opacity: .5; }
+.fin-sh { fill: var(--fin-sh); } .fin-hl { stroke: var(--fin-hl); stroke-width: 3; fill: none; } .fin-logo { fill: rgb(255 255 255 / .85); }
+.roof-edge { fill: var(--roof-e); } .roof-line { stroke: var(--roof-l); stroke-width: 2; fill: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rw-lights circle { fill: #ffe7a0; opacity: 1; } :root:not([data-theme="light"]) .tw-lights circle { opacity: 1; } :root:not([data-theme="light"]) .fin-logo { fill: rgb(255 255 255 / .55); } }
+:root[data-theme="dark"] .rw-lights circle { fill: #ffe7a0; opacity: 1; } :root[data-theme="dark"] .tw-lights circle { opacity: 1; } :root[data-theme="dark"] .fin-logo { fill: rgb(255 255 255 / .55); }
 
 /* ---------- Toppraden och rubriker ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; }
@@ -262,7 +270,7 @@ h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 8px; }
 .repl-hint { color: var(--primary); font-weight: 600; }
 .type-toggle { width: 100%; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 48px; } .type-toggle .row-main { flex: 1; min-width: 0; } .type-toggle p { margin: 2px 0 0; } .type-toggle + .rows { margin-top: 10px; }
 .plane-icon { width: 72px; height: 24px; flex: none; }
-.plane-icon .fus { fill: var(--surface); stroke: var(--outline); } .plane-icon .eng { fill: var(--outline); } .plane-icon .prop { fill: var(--on-surface-variant); }
+.plane-icon .fus { fill: var(--surface); stroke: var(--outline); stroke-width: 1; } .plane-icon .tail { fill: var(--primary); } .plane-icon .wing { fill: color-mix(in srgb, var(--outline) 45%, var(--surface)); } .plane-icon .eng { fill: var(--outline); } .plane-icon .prop { fill: var(--on-surface-variant); }
 .inv { margin: 6px 0 12px; } .inv p { margin: 0; }
 
 /* ---------- Spela (raden ovanför menyn) ---------- */
@@ -336,16 +344,7 @@ html, body { overflow-x: clip; }
 .bid-block { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--neg) 14%, transparent); }
 .bid-crisis { font-weight: 600; color: var(--pos); }
 
-/* ---------- Mangastil (tunn bläckkontur, klara platta färger) med realistisk flygplats ---------- */
-.ink { filter: url(#ink); } .ink-c { flood-color: var(--ink); }
-.sunrays { fill: #ffe066; }
-.g-summer, .g-spring { --grd-far: #8fe06a; --grd-near: #52b83c; }
-.glass { fill: color-mix(in srgb, var(--win) 80%, #fff); } .mullion { stroke: color-mix(in srgb, var(--bld) 70%, #6b7686); stroke-width: 1; fill: none; }
-.roofline { fill: color-mix(in srgb, var(--bld) 60%, #5a6474); } .antenna { stroke: #6b7380; stroke-width: 1.4; fill: none; }
-.door { fill: color-mix(in srgb, var(--bld) 75%, #8892a0); } .door-line { stroke: color-mix(in srgb, var(--bld) 50%, #6b7686); stroke-width: 1; }
-.shadow { fill: #000; opacity: .16; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sunrays { display: none; } :root:not([data-theme="light"]) .glass { fill: var(--win); } :root:not([data-theme="light"]) .shadow { opacity: .3; } }
-:root[data-theme="dark"] .sunrays { display: none; }
+/* ---------- Tecknad stil: tunn kontur på kort, knappar och rubriker ---------- */
 /* Kort, knappar och rubriker med tunn kontur som i ett tecknat spel */
 html:not([data-theme="chalk"]) body .card { border-radius: 16px; box-shadow: var(--frame); margin-bottom: 14px; }
 html:not([data-theme="chalk"]) body .card .card { box-shadow: none; }
@@ -354,15 +353,8 @@ html:not([data-theme="chalk"]) body .card .card { box-shadow: none; }
 main .title, .start-head .title, .brand, .hub-head b { color: var(--ink); text-shadow: 1.5px 0 0 #fff, -1.5px 0 0 #fff, 0 1.5px 0 #fff, 0 -1.5px 0 #fff, 1px 1px 0 #fff, -1px 1px 0 #fff, 1px -1px 0 #fff, -1px -1px 0 #fff, 0 3px 0 #fff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(main .title, .start-head .title, .brand, .hub-head b) { color: #fff; text-shadow: 1.5px 0 0 #05060f, -1.5px 0 0 #05060f, 0 1.5px 0 #05060f, 0 -1.5px 0 #05060f, 1px 1px 0 #05060f, -1px 1px 0 #05060f, 1px -1px 0 #05060f, -1px -1px 0 #05060f, 0 3px 0 #05060f; }
   html:not([data-theme="chalk"]):not([data-theme="light"]) body .card { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000; } }
-.treeline { fill: color-mix(in srgb, var(--grd-far) 55%, #24452c); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.g-summer, .g-spring) { --grd-far: #1f3a22; --grd-near: #132617; } }
-:root[data-theme="dark"] :is(.g-summer, .g-spring) { --grd-far: #1f3a22; --grd-near: #132617; }
-.skyline .spire { stroke: color-mix(in srgb, var(--sky-low) 55%, #55657a); stroke-width: 1.2; } .sky-win rect { fill: #fff6c8; opacity: 0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sky-win rect { opacity: .85; } }
-:root[data-theme="dark"] .sky-win rect { opacity: .85; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#version.version, p.muted.center) { color: #c9c9d8 !important; } }
 :root[data-theme="dark"] :is(#version.version, p.muted.center) { color: #c9c9d8 !important; }
-.far-piano { stroke-width: 1.6; }
 /* Menyraden: nästan ogenomskinlig bas så att texten syns över den färgglada flygplatsen */
 html:not([data-theme="chalk"]) body .tabbar { background: rgba(255, 255, 255, .93) !important; box-shadow: var(--frame) !important; }
 @media (prefers-color-scheme: dark) { html:not([data-theme="chalk"]):not([data-theme="light"]) body .tabbar { background: rgba(22, 24, 34, .94) !important; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, #000), 0 3px 0 1.5px #000 !important; } }

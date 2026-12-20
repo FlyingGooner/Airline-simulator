@@ -171,6 +171,11 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.40 (2026-12-20) – Sommardag och natt, hubbchef byts, skrollen
+- **Bakgrunden** (användaren valde förslaget "Sommardag" bland tre, med byggnader och en nattbild i mörkt läge, utan det stora molnet i mitten): `scene.js` är omskriven som utsikt från en takterrass. Förgrund: golv, glasräcke, kikare, lampor och stjärtfenan på planet vid gaten i bolagets färg. Bortom banan: hangar, torn med fyr, terminal med glas och plan vid bryggorna, frakthall (storlek 3+), parkeringshus (storlek 4), tankar, staden (hav och udde vid kusten, annars berg eller dyner). Låga moln vid horisonten och små moln vid kanterna; mitten av himlen är fri. Natt = samma bild: tokens på `#scene`, `.day`/`.night` växlar sol/måne, solblänk/stjärnor, upplysta fönster, ban- och taxiljus, lampsken på golvet, landningsljus och fenans belysning. Gamla scenklasser i styles.css borttagna; `.plane-icon` har fått egna färger för stjärt och vinge (delade förut klasser med scenen).
+- **Hubbchef:** administrationen (`adminStaffAdvice`) föreslår att byta ut en svag hubbchef när en klart bättre kandidat finns (minst ett halvt steg). Den nya tar över ordern (`ah`, `lead`, `hs`, `sp`, `lc`, `xr`). Enhetstest.
+- **Skrollen:** `body` har inte längre `min-height: 100dvh` (gav skroll i installerad app på Android fast innehållet fick plats). Kunde inte återskapas i Chromium; inte testat på telefon.
+
 ## 0.2.39 (2026-12-20) – bakgrunden i tecknad stil
 - Användaren: "mycket snyggare, som en bild ur en tecknad serie". Stillbilden ritas om: cel-skuggade cumulusmoln i två lager (`cumulus()` i scene.js), solsken och strålar, mjuka bergsryggar i dis, stadens hus med skuggsida, terminalglas som speglar himlen, asfalt med kantlinjer och sättningszon, klippt gräs i ränder, träd och plan med ljus ovansida och skuggad undersida. Konturlinje bara på planen och fordonen. Färgerna som tokens på `#scene` (ljust och natt). Regnet över Storbritannien borttaget.
 

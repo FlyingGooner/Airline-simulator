@@ -845,6 +845,8 @@ Spelet ska vara snyggt och kännas levande, inte bara siffror.
 
 ### Utsikten över flygplatsen
 
+**Sedan 0.2.40 ("Sommardag"):** utsikt från en takterrass med glasräcke och stjärtfenan på planet vid gaten i spelarens färg; bortom banan hangar, torn, terminal med plan vid bryggorna, frakthall och parkeringshus på stora flygplatser, och staden vid havet eller slätten. Inget stort moln mitt på himlen. Mörkt tema visar samma bild som natt (måne, stjärnor, upplysta fönster, banljus). Punkterna nedan gäller fortfarande där de passar (trafik, plantyper, stad, stillbild).
+
 **Sedan 0.2.8:** mangastil med tunn bläckkontur, och flygplatsen speglar spelet:
 - **Banor** efter storlek: stora flygplatser (storlek 3–4) har två parallella banor med terminalen emellan, små en.
 - **Trafik** efter hur många linjer som går från flygplatsen (alla bolag): stora flygplatser har fulla gater, en fjärrplats med buss, ett plan som taxar, ett som landar och två som lyfter; små har ett plan vid gaten med trappa och ett som landar.

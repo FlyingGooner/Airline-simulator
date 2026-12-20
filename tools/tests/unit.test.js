@@ -901,6 +901,20 @@ T.test('ersätt markerade plan: en typ som klarar alla linjer, oavsett skick, al
   T.ok(P.fleet.length === n0 && ids.every((id) => !P.fleet.some((p) => p.id === id)), 'de gamla sålda');
   T.ok(rs.every((r) => P.fleet.some((p) => p.r === r.id && p.t === ts[0].id)), 'de nya flyger linjerna direkt');
 });
+T.test('administrationen föreslår att byta ut en svag hubbchef, den nya tar över ordern', () => {
+  const g = game(1995, 31), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home)); h.sk = 1; h.pot = 1; h.hm = g.m - 24; h.mor = 70; h.ah = true; h.lead = true; h.hs = 'prof';
+  T.eq(S.staffState(g, P, h), 'weak', 'svag');
+  T.ok(S.admOrder(g, P, 'review') >= 1, 'råd kommer');
+  const a = g.advice.find((x) => x.kind === 'replace' && x.s === h.id);
+  T.ok(a, 'förslag att byta ut hubbchefen');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'replace' && x.s === h.id), 'sparas');
+  S.applyAdvice(g, a.id);
+  const nh = P.staff.find((x) => x.role === 'hub' && x.at === P.home);
+  T.ok(nh && nh.id !== h.id && nh.sk > h.sk, 'ny och bättre hubbchef');
+  T.ok(nh.ah && nh.hs === 'prof', 'den nya tar över ordern');
+});
 T.test('ersätt och sälj: försäljningen räknas in i köpet', () => {
   const g = game(1995, 27), P = g.al.P;
   S.stepMonth(g);
