@@ -171,6 +171,9 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.39 (2026-12-20) – bakgrunden i tecknad stil
+- Användaren: "mycket snyggare, som en bild ur en tecknad serie". Stillbilden ritas om: cel-skuggade cumulusmoln i två lager (`cumulus()` i scene.js), solsken och strålar, mjuka bergsryggar i dis, stadens hus med skuggsida, terminalglas som speglar himlen, asfalt med kantlinjer och sättningszon, klippt gräs i ränder, träd och plan med ljus ovansida och skuggad undersida. Konturlinje bara på planen och fordonen. Färgerna som tokens på `#scene` (ljust och natt). Regnet över Storbritannien borttaget.
+
 ## 0.2.38 (2026-12-19) – ersätt och sälj, hubbchefens riktning, stillbild
 - Ersätt och sälj: försäljningen av det gamla räknas in i köpet (`buyNew(..., credit)`, `saleNet()` i sim.js). Planets egen Ersätt-ruta har nu Sälj det här / Behåll det här (förval sälj); förut blev det gamla bara ledigt.
 - Hubbchefen: Riktning för linjecheferna (Hubbchefen väljer / Balans / Aggressiv / Vinst) syns alltid när navet har linjer; `h.hs` styr alla linjer varje månad även när hubbchefen sköter linjecheferna.

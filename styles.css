@@ -4,7 +4,7 @@
   --primary: #1f6fc5; --on-primary: #ffffff; --primary-text: #155aa3;
   --pos: #1e7d3a; --neg: #c62828; --warn: #a35a00;
   --frame: 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent), 0 2px 8px rgba(20, 30, 60, .10); --frame-btn: 0 1px 3px rgba(20, 30, 60, .25); --frame-press: 0 0 1px rgba(20, 30, 60, .3);
-  --ink: #23263a; --sky-top: #3a86ff; --sky-mid: #74c0ff; --sky-low: #cdeeff; --sky-hor: #fff1c4; --sun: #ffd23f; --cloud: #ffffff;
+  --ink: #23263a; --sky-top: #2f7fe6; --sky-mid: #6fbaf5; --sky-low: #c9ecff; --sky-hor: #ffeccc; --sun: #ffd23f; --cloud: #ffffff;
   --grd-far: #8cc47a; --grd-near: #5d9e4e; --runway: #5b6068; --mark: #f4f4f4; --bld: #e9edf2; --win: #7fb0dc; --tower: #b9d6f2;
   --land: #e7e2d4; --sea: #cfe3f5; --line-mine: var(--primary); --line-rival: #9aa3ad;
   --h-short: #dff3e6; --h-short-t: #1b6a3c; --h-mid: #e0ecfb; --h-mid-t: #1d5ca4; --h-long: #eee4f8; --h-long-t: #66399c;
@@ -52,7 +52,7 @@ main input, main select { user-select: text; }
 .sun { fill: var(--sun); }
 .sky-stars { fill: #fff; opacity: 0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sky-stars { opacity: .8; } }
-.cloud { fill: var(--cloud); opacity: .9; }
+.cloud { opacity: 1; }
 .far .mtn { fill: color-mix(in srgb, var(--grd-far) 55%, #6b7f99); }
 .far .cap { fill: #f5f7fa; } .far .sea { fill: color-mix(in srgb, var(--sky-top) 70%, #0b3d6b); } .far .dune { fill: #d8b77a; }
 .skyline { fill: color-mix(in srgb, var(--sky-low) 55%, #55657a); }
@@ -80,13 +80,51 @@ main input, main select { user-select: text; }
 .stairs { fill: #e8ecf1; } .rail { stroke: #7d8794; stroke-width: .8; fill: none; } .apron-bus { fill: #2f86c9; } .bus-win { stroke: #cfe3f5; stroke-width: 1.6; } .pax .head { fill: #f1c9a5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rlights circle { fill: #ffe9a8; opacity: 1; } :root:not([data-theme="light"]) .eng { fill: #9aa3ae; } :root:not([data-theme="light"]) .contrail { opacity: .18; } :root:not([data-theme="light"]) .beacon { opacity: 1; } }
 :root[data-theme="dark"] .rlights circle { fill: #ffe9a8; opacity: 1; } :root[data-theme="dark"] .beacon { opacity: 1; }
-/* Stillbild: mjukt ljus runt solen/månen, dis vid horisonten, moln i två lager (inget rör sig, sparar batteri) */
+/* Stillbild i tecknad stil (0.2.39): cel-skuggade moln, solsken, berg i dis, glas som speglar himlen, klippt gräs.
+   Inget rör sig (sparar batteri). Färgerna som tokens: ljust här, mörkt (natt) i blocket under. */
+#scene {
+  --cl: #f8fbff; --cl-sh: #94b2de; --cl-hl: #ffffff; --clf: #e4f1ff; --clf-sh: #bfd5ee;
+  --bl-a: #fffbe6; --bl-b: rgb(255 229 138 / .55); --sunc: #fff6cf; --crater: transparent; --ray: rgb(255 255 255 / .38); --rays: .55; --twk: 0;
+  --mt-a: #93b0d6; --mt-b: #c6d9ec; --mt-lit: rgb(255 255 255 / .28); --cap-c: #f4f8fc;
+  --gl-a: #dff2ff; --gl-b: #8cc3ec; --gl-c: #4f86bd; --gl-hl: rgb(255 255 255 / .38);
+  --as-a: #80868f; --as-b: #4b5058; --edge: #f3f3f3; --mow: rgb(255 255 255 / .08);
+  --fus-sh: rgb(40 70 120 / .2); --fus-hl: rgb(255 255 255 / .95); --sh-k: rgb(0 0 0 / .13);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #scene {
+  --cl: #2d356d; --cl-sh: #1b2050; --cl-hl: #39427f; --clf: #262c5e; --clf-sh: #1a1e48;
+  --bl-a: #fffbe8; --bl-b: rgb(255 246 214 / .22); --sunc: #f4efd8; --crater: rgb(150 140 110 / .35); --rays: 0; --twk: .75;
+  --mt-a: #1b2150; --mt-b: #2c2b63; --mt-lit: rgb(120 130 200 / .18); --cap-c: #8d93b8;
+  --gl-a: #fff0b8; --gl-b: #ffd06a; --gl-c: #d99a3c; --gl-hl: rgb(255 255 255 / .14);
+  --as-a: #363a42; --as-b: #22252a; --edge: rgb(220 220 220 / .55); --mow: rgb(255 255 255 / .03);
+  --fus-sh: rgb(0 0 0 / .28); --fus-hl: rgb(255 255 255 / .45); --sh-k: rgb(0 0 0 / .25);
+} }
+:root[data-theme="dark"] #scene {
+  --cl: #2d356d; --cl-sh: #1b2050; --cl-hl: #39427f; --clf: #262c5e; --clf-sh: #1a1e48;
+  --bl-a: #fffbe8; --bl-b: rgb(255 246 214 / .22); --sunc: #f4efd8; --crater: rgb(150 140 110 / .35); --rays: 0; --twk: .75;
+  --mt-a: #1b2150; --mt-b: #2c2b63; --mt-lit: rgb(120 130 200 / .18); --cap-c: #8d93b8;
+  --gl-a: #fff0b8; --gl-b: #ffd06a; --gl-c: #d99a3c; --gl-hl: rgb(255 255 255 / .14);
+  --as-a: #363a42; --as-b: #22252a; --edge: rgb(220 220 220 / .55); --mow: rgb(255 255 255 / .03);
+  --fus-sh: rgb(0 0 0 / .28); --fus-hl: rgb(255 255 255 / .45); --sh-k: rgb(0 0 0 / .25);
+}
+.cl-sh { fill: var(--cl-sh); } .cl-body { fill: var(--cl); } .cl-hl { fill: var(--cl-hl); opacity: .85; }
+.cloud.far .cl-sh { fill: var(--clf-sh); } .cloud.far .cl-body { fill: var(--clf); } .cloud.far .cl-hl { opacity: .35; }
+.bloom-a { stop-color: var(--bl-a); } .bloom-b { stop-color: var(--bl-b); } .bloom-c { stop-color: var(--bl-a); stop-opacity: 0; }
+.sun-disc .sun { fill: var(--sunc); } .crater { fill: var(--crater); }
+.ray-a { stop-color: var(--ray); } .ray-b { stop-color: var(--ray); stop-opacity: 0; } .rays { opacity: var(--rays); }
+.twinkle { stroke: #fff; stroke-width: .6; opacity: var(--twk); }
+.mt-a { stop-color: var(--mt-a); } .mt-b { stop-color: var(--mt-b); } .mtn-near { filter: brightness(.93); } .far .cap { fill: var(--cap-c); }
+.gl-a { stop-color: var(--gl-a); } .gl-b { stop-color: var(--gl-b); } .gl-c { stop-color: var(--gl-c); } .glass-hl { fill: var(--gl-hl); } .eave { fill: var(--sh-k); }
+.as-a { stop-color: var(--as-a); } .as-b { stop-color: var(--as-b); }
+.edge { stroke: var(--edge); stroke-width: 1.3; fill: none; } .far-edge { stroke-width: .6; } .tdz { stroke: var(--edge); stroke-width: 3.2; fill: none; }
+.mow path { fill: var(--mow); }
+.sky-shade, .shade, .leaf-sh, .wing-sh { fill: var(--sh-k); } .leaf-hl { fill: #fff; opacity: .22; }
+.fus-sh { fill: var(--fus-sh); } .fus-hl { stroke: var(--fus-hl); stroke-width: 1.6; stroke-linecap: round; } .cockpit { stroke: #2c3e57; stroke-width: 1.8; stroke-linecap: round; }
+
 .glow-in { stop-color: var(--sun); stop-opacity: .32; } .glow-out { stop-color: var(--sun); stop-opacity: 0; }
 .haze-a { stop-color: var(--sky-hor); stop-opacity: 0; } .haze-b { stop-color: var(--sky-hor); stop-opacity: .7; }
-.cloud-far { fill: var(--cloud); opacity: .22; }
 .contrail.c2 { opacity: .25; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .glow-in { stop-opacity: .16; } :root:not([data-theme="light"]) .cloud-far { opacity: .12; } }
-:root[data-theme="dark"] .glow-in { stop-opacity: .16; } :root[data-theme="dark"] .cloud-far { opacity: .12; } :root[data-theme="dark"] .sky-stars { opacity: .8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .glow-in { stop-opacity: .16; } }
+:root[data-theme="dark"] .glow-in { stop-opacity: .16; } :root[data-theme="dark"] .sky-stars { opacity: .8; }
 
 /* ---------- Toppraden och rubriker ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; }
