@@ -27,6 +27,13 @@ export function staffRow(g, P, p) {
 }
 // Order till hubbchefen (råden kommer varje månad av sig själva): nya linjer, anställa linjechefer, strategi för navets linjechefer.
 // Order till den administrativa chefen (råden kommer varje månad av sig själva): anställa, byta ut och hålla kvar.
+// Vems strategi gäller på linjen när hubbchefen styr linjecheferna (användaren 2026-12-20: chefen gjorde inte det jag valt).
+function stratNote(P, r) {
+  const h = hubChief(P, routeHub(P, r));
+  if (!h || !h.lead) return null;
+  if (r.ms) return el('div', { class: 'keep' }, el('p', { class: 'muted', text: 'Ditt val. Hubbchefen ändrar inte strategin på den här linjen.' }), el('div', { class: 'btn-row' }, btn('Låt hubbchefen välja', 'sauto', { class: 'btn small', 'data-r': r.id })));
+  return el('p', { class: 'muted', text: h.hs ? 'Följer din riktning för navet. Väljer du här gäller ditt val för den här linjen.' : 'Hubbchefen väljer strategi varje kvartal efter beläggningen. Väljer du här gäller ditt val för den här linjen.' });
+}
 export function admOrders(g, P) {
   const hubs = hubsOf(P), ac = admChief(P);
   return el('div', { class: 'keep orders' },
@@ -88,7 +95,7 @@ export function routeStaff(g, P, r) {
   const lc = lineChief(P, r.id), h = hubChief(P, routeHub(P, r)), y = yearOf(g.m);
   const out = [el('h3', { class: 'sub-h', text: 'Vem sköter linjen' })];
   if (lc) {
-    out.push(el('ul', { class: 'rows' }, staffRow(g, P, lc)), seg('sstrat', STRAT_SEG, r.mgr || 'bal'), el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }));
+    out.push(el('ul', { class: 'rows' }, staffRow(g, P, lc)), seg('sstrat', STRAT_SEG, r.mgr || 'bal'), el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }), stratNote(P, r));
     return out;
   }
   out.push(el('p', { class: 'muted', text: h ? 'Ingen linjechef: du sköter turer och pris själv. Hubbchefen ger råd men styr inte linjen.' : 'Ingen linjechef: du sköter turer och pris själv.' }),
@@ -114,7 +121,7 @@ function staffSheet(sh) {
     g.m - p.hm < rampMonths(p) ? el('p', { class: 'muted', text: `Kommer in i rollen: ungefär ${rampMonths(p) - (g.m - p.hm)} mån kvar. Mindre erfarna behöver längre tid.` }) : null,
     p.role === 'hub' ? orders(g, P, p) : null,
     p.role === 'adm' ? admOrders(g, P) : null,
-    r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null,
+    r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null, r ? stratNote(P, r) : null,
     p.role === 'line' ? lineLoad(g, P, p) : null,
     el('div', { class: 'btn-row' }, btn('Byt ut', 'hire', { class: 'btn', 'data-role': p.role, 'data-at': p.at }), btn('Sparka', 'sfire', { class: 'btn danger', 'data-id': p.id })),
     el('p', { class: 'muted', text: 'Att sparka kostar tre månadslöner.' }),
@@ -176,7 +183,8 @@ export const ACTS = {
     c.persist(); c.render(); c.toast(p.role === 'adm' ? 'Ny administrativ chef anställd' : p.role === 'hub' ? 'Ny hubbchef anställd' : 'Ny linjechef anställd');
   },
   seg_rself: (t, c) => { const r = routeOfSheet(); if (!r) return; if (t.dataset.v === 'me') r.manual = 1; else delete r.manual; c.persist(); c.render(); },
-  seg_sstrat: (t, c) => { const r = routeOfSheet(); if (r && MGR.includes(t.dataset.v)) { r.mgr = t.dataset.v; c.persist(); c.render(); } },
+  sauto: (t, c) => { const r = me().routes.find((x) => x.id === t.dataset.r); if (r) { delete r.ms; const h = hubChief(me(), routeHub(me(), r)); if (h && h.hs) r.mgr = h.hs; c.persist(); c.render(); } },
+  seg_sstrat: (t, c) => { const r = routeOfSheet(); if (r && MGR.includes(t.dataset.v)) { r.mgr = t.dataset.v; r.ms = 1; c.persist(); c.render(); } },
   sfire: (t, c) => { S.sheet2 = { kind: 'firestaffq', id: t.dataset.id }; c.render(); },
   sfireok: (t, c) => { fireStaff(S.g, me(), t.dataset.id); S.sheet2 = null; if (S.sheet && S.sheet.kind === 'staff') S.sheet = null; c.persist(); c.render(); c.toast('Sparkad'); },
   seg_askmode: (t, c) => { const P = me(), ask = t.dataset.v === 'ask'; if (ask) P.ask = true; else { delete P.ask; S.g.props = []; } for (const p of P.staff || []) { if (ask) p.ask = true; else delete p.ask; } c.persist(); c.render(); },

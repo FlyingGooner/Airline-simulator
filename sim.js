@@ -1710,7 +1710,7 @@ export function doAct(g, me, x) {
 }
 // Linjechefen: varje månad turer och pris efter strategin. Sämre chefer hinner mindre och läser läget sämre.
 function manage(g, me, r, y, acts, q, force = false) {
-  if (!force && rng(g) > 0.35 + 0.6 * q) return;
+  if (!force && rng(g) > 0.55 + 0.45 * q) return;   // en ny eller svag chef hinner mindre, men gör något de flesta månader (2026-12-20)
   const d = distKm(W.airports[r.a], W.airports[r.b]), ref = refFare(d, y), mx = routeMaxFreq(g, me, r), L = r.st.load + (rng(g) - 0.5) * 0.3 * (1 - q);
   const lo = Math.round(Math.max(ref * 0.6, r.floor && r.floor.until > g.m ? r.floor.p : 0)), hi = Math.round(ref * 1.8);
   const rv = marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== me.id && x.al.owner !== me.id && x.r.st);
@@ -1994,7 +1994,7 @@ export function hubOrder(g, me, id, what, v) {
   if (what === 'strat' && v === 'auto') { delete h.hs; return 0; }   // hubbchefen väljer per linje efter beläggningen
   if (what === 'strat' && MGR.includes(v)) {
     let n = 0;
-    for (const r of me.routes) if (routeHub(me, r) === h.at && lineChief(me, r.id)) { r.mgr = v; n++; }
+    for (const r of me.routes) if (routeHub(me, r) === h.at && lineChief(me, r.id)) { r.mgr = v; delete r.ms; n++; }   // senaste ordern gäller: riktningen tar över också linjer du valt själv
     h.hs = v; return n;
   }
   return 0;
@@ -2360,7 +2360,9 @@ function staffMonth(g, me, y) {
     for (const p of me.staff.filter((x) => led(x) === h)) {
       const r = me.routes.find((x) => x.id === p.at), st = staffState(g, me, p), mkt = marketPay('line', p.sk, p.cc, y);
       // riktning från dig (användaren 2026-12-19) gäller alla navets linjer, annars väljer hubbchefen per linje
-      if (h.hs && r) r.mgr = h.hs;
+      // din egen strategi för en linje (r.ms) går före både riktningen och hubbchefens val (användaren 2026-12-20)
+      if (!r || r.ms) continue;
+      if (h.hs) r.mgr = h.hs;
       else if (mo % 3 === 0 && r.st && rng(g) < 0.4 + 0.5 * hq) r.mgr = r.st.load < 0.62 ? 'agg' : r.st.load > 0.92 ? 'prof' : 'bal';
       void st; void mkt;
     }

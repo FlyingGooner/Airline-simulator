@@ -632,6 +632,20 @@ T.test('nya linjer: du väljer plantyp själv, hubbchefen räknar om och linjen 
   const r = S.launchIdea(g, P, h, nx, 'cash');
   T.ok(r && r.id && P.fleet.filter((p) => p.r === r.id).every((p) => p.t === nx.t), 'linjen öppnad med vald typ');
 });
+T.test('din strategi för en linje gäller: hubbchefen som styr ändrar den inte, och den sparas', () => {
+  const g = game(1995, 19), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.lead = true; h.ah = true;
+  const x = S.routeIdeas(g, P, h)[0]; P.cash = 1e10;
+  const r = S.launchIdea(g, P, h, x, 'cash');
+  T.ok(S.lineChief(P, r.id), 'linjechef');
+  r.mgr = 'agg'; r.ms = 1;
+  for (let i = 0; i < 7; i++) { S.stepMonth(g); g.pending = []; }
+  T.eq(r.mgr, 'agg', 'hubbchefen rörde inte ditt val');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((z) => z.id === r.id).ms === 1, 'sparas');
+  S.hubOrder(g, P, h.id, 'strat', 'prof');
+  T.ok(r.mgr === 'prof' && !r.ms, 'en ny riktning för navet tar över');
+});
 T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   const g = game(1995, 21), P = g.al.P;
   P.hist = [{ m: g.m, ebitda: -5e6, profit: -6e6, rev: 1e6 }];

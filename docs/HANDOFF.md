@@ -171,6 +171,11 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.43 (2026-12-20) – linjechefen följer din strategi
+- Användaren: linjechefen gjorde inte det hen valt (Aggressiv på London–New York, men priset låg över konkurrenterna). Orsak: när hubbchefen sköter linjecheferna valde hen om strategin varje kvartal efter beläggningen (83 % → Balans) och skrev över ditt val. Nu sätter ditt val `r.ms` (sparas, rad-index 21 i `routeRow`) och hubbchefen rör inte den linjen; en ny riktning för hela navet (`hubOrder 'strat'`) tar över och nollställer `ms`. Linjechefens ark visar vems val som gäller och knappen "Låt hubbchefen välja".
+- En ny eller svag linjechef agerar nu de flesta månader (`manage`: 0,55 + 0,45·q i stället för 0,35 + 0,6·q); i ett test gjorde en ny chef ingenting på nio månader.
+- Enhetstest.
+
 ## 0.2.42 (2026-12-20) – inga "Se över"-knappar, välj plantyp i Nya linjer
 - Knapparna "Se över linjerna nu" (hubbchef) och "Se över hubbcheferna nu" (administration) borttagna: råden kommer ändå varje månad. `hubOrder(...,'review')` och `admOrder` finns kvar i sim.js (tester).
 - Nya linjer: varje förslag har en väljare för plantyp (`ideaTypes()`: nya typer som säljs och klarar sträckan, och lediga egna plan). Byter du typ räknar hubbchefen om antal, turer och kalkyl med samma felmarginal (`ideaAs()`, fältet `err` i förslaget); linjechef, resmål och pris är kvar. Hubbchefens val märks i listan och ger tillbaka originalförslaget. Enhetstest.
