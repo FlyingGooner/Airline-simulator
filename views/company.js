@@ -88,6 +88,10 @@ export function adviceList(g) {
       kv('Våra resenärer', int(r.st ? r.st.pax : 0)), kv('Deras service', LEVEL[a.n]), kv('Vår service', LEVEL[P.inv.service]));
     if (a.kind === 'low' && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Främsta orsaken', CAUSE[a.c][0]));
     let iq = null, gain = null, picks = null;
+    if (a.kind === 'raise' && r && lineChief(P, r.id)) {   // linjechefen: full i flera månader, planen räcker inte till fler turer
+      iq = ['Linjen har varit full i flera månader', 'Höja priserna 10 % över strategin? Linjechefen sänker igen när planen inte längre är fulla. Du kan också beställa ett plan till under Flotta.'];
+      if (r.pu) rows.push(kv('Över strategin nu', '+' + r.pu + ' %'));
+    }
     if (a.kind === 'strat' && r) {   // linjechefen vill byta strategi (användaren 2026-12-20)
       iq = [STRAT_T[a.v] || '', STRAT_Q[a.v] || '']; gain = STRAT_WHY[a.c] || null;
       rows.push(kv('Strategi nu', STRAT_N[r.mgr || 'bal']), kv('Beläggning', pct(a.n / 100)), r.st ? kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg') : null);
@@ -133,10 +137,11 @@ export function adviceList(g) {
       else if (to) rows.push(kv('Till', line(to)), kv('Beläggning här', pct(a.n / 100)), kv('Beläggning där', pct(a.f / 100)), pl ? kv('Plan', typeName(pl.t)) : null);
       else rows.push(kv('Ny linje', cityName(W.airports[hub].city) + ' – ' + cityName(W.airports[a.b].city)), kv('Beläggning nu', pct(a.n / 100)),
         r.st ? kv('Resultat nu', money(r.st.profit, { sign: true }) + '/mån', r.st.profit >= 0 ? 'pos' : 'neg') : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
-      const said = a.c === 'open' ? 'linjen har för många platser. Ett plan gör mer nytta på en ny linje, resten stannar kvar.' : a.rec === 'comp' ? 'det finns marknadsandelar att ta här med lägre pris.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
+      const said = a.c === 'open' ? 'linjen har för många platser. Ett plan gör mer nytta på en ny linje, resten stannar kvar.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
       iq[1] = (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
-      if (a.c !== 'open') choice = el('div', { class: 'btn-row choice3' }, btn('Konkurrera', 'advok', { class: 'btn' + (a.rec === 'comp' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'comp' }),
-        btn('Stanna', 'advno', { class: 'btn', 'data-id': a.id }), btn('Skifta', 'advok', { class: 'btn' + (a.rec === 'shift' ? ' primary' : ''), 'data-id': a.id, 'data-t': 'shift' }));
+      // Gör det: chefen flyttar planet, öppnar eller lägger om linjen direkt (användaren 2026-12-20). Konkurrera bara när chefen tror på det.
+      choice = el('div', { class: 'btn-row' }, btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': 'shift' }),
+        a.rec === 'comp' ? btn('Konkurrera i stället', 'advok', { class: 'btn', 'data-id': a.id, 'data-t': 'comp' }) : null, btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id }));
     }
     const by = a.by && (P.staff || []).find((p) => p.id === a.by), self = a.kind === 'hire' || a.kind === 'replace';
     const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });

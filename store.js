@@ -59,7 +59,8 @@ function vRoute(r) {
   if (['bal', 'agg', 'prof'].includes(r.mgr)) o.mgr = r.mgr;
   if (typeof r.cr === 'number' && [-15, -5, 0, 5, 15].includes(r.cr)) o.cr = r.cr;
   if (r.nm) o.nm = int(r.nm, 0, 30000);
-  if (r.ms) o.ms = 1;   // du har själv valt linjechefens strategi: hubbchefen ändrar den inte
+  if (r.ms) o.ms = 1;
+  if (r.pu) o.pu = int(r.pu, 0, 40);   // linjechefens höjning över strategin (%) när linjen är full   // du har själv valt linjechefens strategi: hubbchefen ändrar den inte
   if (isObj(r.fc)) { o.fc = { p: int(r.fc.p, -1e9, 1e9), at: int(r.fc.at, 0, 30000) }; if (id(r.fc.by)) o.fc.by = id(r.fc.by); }
   if (isObj(r.floor)) o.floor = { p: int(r.floor.p, 0, 1e6), until: int(r.floor.until, 0, 30000) };
   if (Array.isArray(r.sea) && r.sea.length === 2) o.sea = [int(r.sea[0], 0, 11), int(r.sea[1], 0, 11)];
@@ -229,7 +230,7 @@ const ls = () => globalThis.localStorage;
 // Plan och linjer sparas som rader (listor) i stället för objekt: en sparplats blir ungefär hälften så stor.
 const planeRow = (p) => (Array.isArray(p) ? p : [p.id, p.t, p.built, Math.round(p.cond * 1000), PRESETS.indexOf(p.preset), p.r || 0, p.cab.E, p.cab.B, p.cab.F, p.del || 0, p.idle || 0, p.name || 0, p.lease ? [p.lease.fee, p.lease.until] : 0, p.lent || 0, p.fix || 0, p.cab.W || 0, p.rs ? 1 : 0, p.for || 0, p.rep || 0]);   // [16] = sälj det gamla när ersättaren kommer (förut lås, borttaget 0.2.25)
 const routeRow = (r) => (Array.isArray(r) ? r : [r.id, r.a, r.b, r.planes.join(' '), r.freq, r.p.E, r.p.B, r.p.F, r.loss, r.since, r.promo ? [r.promo.pct, r.promo.until] : 0,
-  r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0, r.st.f || 0] : 0, r.p.W || 0, r.sea || 0, r.under || 0, r.floor ? [r.floor.p, r.floor.until] : 0, r.manual ? 1 : 0, r.mgr || 0, r.cr ?? null, r.fc ? [r.fc.p, r.fc.at, r.fc.by || 0] : 0, r.nm || 0, r.ms ? 1 : 0]);
+  r.st ? [r.st.pax, r.st.paxC.E, r.st.paxC.B, r.st.paxC.F, r.st.seats, Math.round(r.st.load * 1000), Math.round(r.st.rev), Math.round(r.st.cost), Math.round(r.st.share * 1000), r.st.m, r.st.paxC.W || 0, r.st.f || 0] : 0, r.p.W || 0, r.sea || 0, r.under || 0, r.floor ? [r.floor.p, r.floor.until] : 0, r.manual ? 1 : 0, r.mgr || 0, r.cr ?? null, r.fc ? [r.fc.p, r.fc.at, r.fc.by || 0] : 0, r.nm || 0, r.ms ? 1 : 0, r.pu || 0]);
 function planeObj(a) {
   if (!Array.isArray(a)) return a;
   const o = { id: a[0], t: a[1], built: a[2], cond: a[3] / 1000, preset: PRESETS[a[4]], r: a[5] || null, cab: { E: a[6], W: a[15] || 0, B: a[7], F: a[8] } };
@@ -239,7 +240,7 @@ function planeObj(a) {
 function routeObj(a) {
   if (!Array.isArray(a)) return a;
   const st = Array.isArray(a[11]) ? a[11] : null;
-  return { id: a[0], a: a[1], b: a[2], planes: typeof a[3] === 'string' && a[3] ? a[3].split(' ') : [], freq: a[4], p: { E: a[5], W: a[12] || 0, B: a[6], F: a[7] }, sea: Array.isArray(a[13]) ? a[13] : null, under: a[14] || 0, floor: Array.isArray(a[15]) ? { p: a[15][0], until: a[15][1] } : null, manual: a[16] || 0, mgr: a[17] || null, cr: a[18] ?? null, fc: Array.isArray(a[19]) ? { p: a[19][0], at: a[19][1], by: a[19][2] || null } : null, ...(a[20] ? { nm: a[20] } : {}), ...(a[21] ? { ms: 1 } : {}), loss: a[8], since: a[9],
+  return { id: a[0], a: a[1], b: a[2], planes: typeof a[3] === 'string' && a[3] ? a[3].split(' ') : [], freq: a[4], p: { E: a[5], W: a[12] || 0, B: a[6], F: a[7] }, sea: Array.isArray(a[13]) ? a[13] : null, under: a[14] || 0, floor: Array.isArray(a[15]) ? { p: a[15][0], until: a[15][1] } : null, manual: a[16] || 0, mgr: a[17] || null, cr: a[18] ?? null, fc: Array.isArray(a[19]) ? { p: a[19][0], at: a[19][1], by: a[19][2] || null } : null, ...(a[20] ? { nm: a[20] } : {}), ...(a[21] ? { ms: 1 } : {}), ...(a[22] ? { pu: a[22] } : {}), loss: a[8], since: a[9],
     promo: Array.isArray(a[10]) ? { pct: a[10][0], until: a[10][1] } : null,
     st: st ? { pax: st[0], paxC: { E: st[1], W: st[10] || 0, B: st[2], F: st[3] }, seats: st[4], load: st[5] / 1000, rev: st[6], cost: st[7], profit: st[6] - st[7], share: st[8] / 1000, m: st[9], ...(st[11] ? { f: st[11] } : {}) } : null };
 }

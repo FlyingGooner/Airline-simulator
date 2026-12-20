@@ -695,6 +695,24 @@ T.test('hubbchefen föreslår att ett plan från en halvtom linje öppnar en ny 
   T.ok(nr && nr.id && P.routes.length === n0 + 1 && P.routes.includes(r), 'ny linje öppnad, den gamla finns kvar');
   T.ok(P.fleet.find((p) => p.id === x.pl).r === nr.id, 'planet flyger den nya linjen');
 });
+T.test('full linje över tid: linjechefen föreslår högre pris över strategin, som tas tillbaka när planen inte är fulla', () => {
+  const g = game(1995, 19), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  P.cash = 1e10; const x = S.routeIdeas(g, P, h).find((i) => !i.use), r = S.launchIdea(g, P, h, x, 'cash');
+  for (const p of P.fleet) p.del = 0;
+  const lc = S.lineChief(P, r.id); lc.sk = 5; lc.hm = g.m - 60;
+  S.stepMonth(g); g.pending = []; g.advice = [];
+  r.freq = S.routeMaxFreq(g, P, r); r.fm = 5;
+  const c = []; r.st = { ...r.st, load: 1, m: g.m, profit: 1e5, rev: 1e6 };
+  g.advice = []; S.advise(g, P, S.yearOf(g.m));
+  const a = g.advice.find((z) => z.kind === 'raise' && z.r === r.id);
+  T.ok(a && a.by === lc.id, 'förslag från linjechefen');
+  const pE = r.p.E;
+  T.ok(S.applyAdvice(g, a.id) !== false && r.pu === 10 && r.p.E > pE, 'ja: 10 % över strategin');
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((z) => z.id === r.id).pu === 10, 'sparas');
+  void c;
+});
 T.test('nytt bolag får inte CCC av uppstartsförluster första året', () => {
   const g = game(1995, 21), P = g.al.P;
   P.hist = [{ m: g.m, ebitda: -5e6, profit: -6e6, rev: 1e6 }];

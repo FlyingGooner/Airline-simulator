@@ -171,6 +171,11 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.45 (2026-12-20) – full linje över tid, omallokering, Gör det
+- Linjechefen: full (minst 97 %) två månader i rad och planen räcker inte till fler turer → förslag att höja priset 10 % över strategin (`raise` med `by` = linjechefen, `r.pu` sparas, högst 40 %). Höjningen tas tillbaka 5 % i taget när beläggningen är under 85 %. Fler turer när planen räcker gör linjechefen själv. Ett plan till (`more`) kräver nu bara att linjen är lönsam, inte 10 % marginal.
+- Hubbchefen: aggressiv linje under 65 % → planet flyttas till en full linje (över 90 %) eller öppnar en ny linje; planet måste klara sträckan (`flyOk`).
+- Förslagen om plan och linjer har nu Gör det / Nej tack (och Konkurrera i stället när chefen tror på det); Gör det genomför direkt.
+
 ## 0.2.44 (2026-12-20) – strategier som pris mot konkurrenterna, chefernas förslag
 - **Strategierna förenklade** (användaren): Aggressiv = 10 % under konkurrenternas snittpris, Balans = samma, Vinst = 10 % över, i varje klass (`STRAT_K` i sim.js; klasser som ingen konkurrent har följer ekonomi). Linjechefen sätter priset direkt när det skiljer mer än 3 % (`manage`, act `match` med `p` per klass; `doAct` och props i store.js tar `p`). Turerna styrs mot ungefär 80 % beläggning, lika för alla strategier. Utan konkurrenter styr beläggningen priset som förut. Hubbchefen beordrar med "Riktning för linjecheferna".
 - **Linjechefen föreslår strategi** (`stratAdvice`, advice `strat` med `v`): t.ex. Aggressiv när konkurrenterna är billigare och planen halvtomma, Vinst när planen är fulla. Högst ett förslag per linje och halvår (`r.sa`, sparas inte). Ja = ditt eget val (`r.ms`). Visas inte när hubbchefen styr och du inte valt själv (då byter hubbchefen).
