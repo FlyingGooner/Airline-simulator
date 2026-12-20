@@ -1,5 +1,5 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs } from '../sim.js';
+import { chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
@@ -107,6 +107,13 @@ export function routeStaff(g, P, r) {
 // Pensionen: året hen går (i december).
 const retireAt = (g, p) => { let m = (p.by + retireAge(p)) * 12 + retireMonth(p); while (m < g.m) m += 12; return m; };   // samma regel som i sim.js
 const kv0 = (g, p) => { const m = retireAt(g, p); return el('div', { class: 'est' }, kv('Ålder', ageOf(p, yearOf(g.m)) + ' år'), kv('Går i pension', monthName(m), m - g.m <= 12 ? 'neg' : '')); };
+// Mätvärden förra månaden för linjerna chefen ansvarar för (användaren 2026-12-20).
+function kpiRows(g, P, p) {
+  const k = chiefKpi(g, P, p);
+  if (!k.n) return null;
+  return [el('h3', { class: 'sub-h', text: 'Mätvärden förra månaden' }), el('div', { class: 'est' }, kv('Linjer', String(k.n)), kv('Beläggning i snitt', pct(k.load)),
+    kv('Linjer med minst 75 %', pct(k.ge75), k.ge75 >= 0.75 ? 'pos' : k.ge75 < 0.5 ? 'neg' : ''), kv('Resultat', money(k.profit, { sign: true }), k.profit >= 0 ? 'pos' : 'neg'))];
+}
 // Kortet om en chef: läge, kompetens, lön, pension; byt ut eller sparka.
 function staffSheet(sh) {
   const g = S.g, P = me(), p = (P.staff || []).find((x) => x.id === sh.id), y = yearOf(g.m);
@@ -118,6 +125,7 @@ function staffSheet(sh) {
       kv('Lön per månad', money(p.sal)), kv('Marknadslön', money(mkt), p.sal < mkt * 0.9 ? 'neg' : '')),
     p.sal < mkt * 0.9 ? el('p', { class: 'muted', text: 'Under marknadslön: en bra chef kan lockas bort.' }) : null,
     kv0(g, p),
+    kpiRows(g, P, p),
     g.m - p.hm < rampMonths(p) ? el('p', { class: 'muted', text: `Kommer in i rollen: ungefär ${rampMonths(p) - (g.m - p.hm)} mån kvar. Mindre erfarna behöver längre tid.` }) : null,
     p.role === 'hub' ? orders(g, P, p) : null,
     p.role === 'adm' ? admOrders(g, P) : null,

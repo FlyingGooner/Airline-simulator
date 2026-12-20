@@ -1,6 +1,6 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, ideaTypes, ideaAs, launchIdea, distKm, rating } from '../sim.js';
+import { CHIEF_LIM, W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, ideaTypes, ideaAs, launchIdea, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
 import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
@@ -75,6 +75,7 @@ function adminView(g, P) {
     admOrders(g, P)),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
+  out.push(mandateCard(g, P));
   const adv = adviceList(g);
   if (adv) out.push(card('', el('h2', { text: 'Råd' }), adv));   // tomt kort visas inte (förenkling 2026-12-19)
   out.push(fold('ask', card('', el('h2', { text: 'Ändringar på linjerna' }),
@@ -86,6 +87,24 @@ function adminView(g, P) {
     el('p', { class: 'muted', text: 'Linjechefen sköter turer, pris och beläggning på sin linje efter en strategi. När linjen är full ber hen om ett ledigt plan eller ett plan till.' }),
     el('p', { class: 'muted', text: 'Alla behöver tid att komma in i rollen: från tre månader för de mest erfarna till över ett år för de minst erfarna. De slutar när de går i pension (63–67 år) eller när en konkurrent lockar med bättre lön.' }))));
   return out;
+}
+// Mandat (användaren 2026-12-20): vilka chefer som genomför sina förslag själva, och bolagets gräns per månad.
+const LIM_LABEL = (i) => (i === 0 ? 'Inget' : i === 4 ? 'Ingen gräns' : money(CHIEF_LIM[i]));
+function mandateCard(g, P) {
+  const ac = admChief(P), hs = (P.staff || []).filter((p) => p.role === 'hub');
+  if (!ac && !hs.length) return null;
+  const opt = (p) => [['ask:' + p.id, 'Fråga mig'], ['do:' + p.id, 'Gör själv']];
+  const row = (label, p, at) => el('div', { class: 'md-row' }, el('small', { class: 'muted' }, el('span', { text: label }), el('span', { 'data-no-tr': '', text: ' ' + (at ? at + ' · ' : '') + p.n })), seg('md', opt(p), (p.md ? 'do:' : 'ask:') + p.id));
+  const all = [ac, ...hs].filter(Boolean), n = all.filter((p) => p.md).length;
+  return fold('mandate', card('', el('h2', { text: 'Chefernas mandat' }),
+    el('p', { class: 'muted', text: 'Gör själv: chefen genomför sina förslag direkt, inom gränsen, och berättar i månadsrapporten. Linjechefernas förslag går via hubbchefen. Fråga mig: förslagen väntar på ditt ja. Anställa och byta ut chefer, bonusprogram och bränslesäkring frågar alltid.' }),
+    seg('mdall', [['ask', 'Alla frågar'], ['do', 'Alla gör själva']], n === all.length ? 'do' : n === 0 ? 'ask' : ''),
+    ac ? row('Administrativ chef', ac) : null,
+    ...hs.map((h) => row('Hubbchef', h, cityName(W.airports[h.at].city))),
+    el('h3', { class: 'sub-h', text: 'Gräns per månad' }),
+    seg('mdlim', [0, 1, 2, 3, 4].map((i) => [String(i), LIM_LABEL(i)]), String(P.lim ?? 1)),
+    el('p', { class: 'muted', text: 'Det cheferna får kosta tillsammans en månad: kampanjer, nya plan och lönehöjningar. Det som kostar mer blir ett förslag.' })),
+    ['', n === all.length ? 'Alla gör själva' : n === 0 ? 'Alla frågar' : n + ' av ' + all.length + ' gör själva']);
 }
 // Hubbcheferna: ett kort per nav med chefen, order och statistik.
 function hubView(g, P, hubs) {
@@ -161,6 +180,9 @@ function ideasSheet(sh) {
 }
 export const SHEETS = { hordhire: hireOrderSheet, ideas: ideasSheet };
 export const ACTS = {
+  seg_md: (t, c) => { const [m, id] = t.dataset.v.split(':'), p = (me().staff || []).find((x) => x.id === id); if (!p) return; if (m === 'do') p.md = 1; else delete p.md; c.persist(); c.render(); },
+  seg_mdall: (t, c) => { for (const p of me().staff || []) if (p.role !== 'line') { if (t.dataset.v === 'do') p.md = 1; else delete p.md; } c.persist(); c.render(); },
+  seg_mdlim: (t, c) => { me().lim = +t.dataset.v; c.persist(); c.render(); },
   hord: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, t.dataset.w); c.persist(); c.render(); c.toast(t.dataset.w === 'spread' ? 'Linjer fördelade: ' + n : n ? n + ' nya råd från hubbchefen' : 'Inget nytt att föreslå just nu'); },
   hordhire: (t, c) => { const o = { kind: 'hordhire', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   hordok: (t, c) => { const n = hubOrder(S.g, me(), t.dataset.id, 'hire'); if (S.sheet2) S.sheet2 = null; else S.sheet = null; c.persist(); c.render(); c.toast('Linjechefer anställda: ' + n); },

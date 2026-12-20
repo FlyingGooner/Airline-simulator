@@ -337,7 +337,7 @@ Resenärer väljer inte bara efter pris. Den som flugit med ett bolag och varit 
 - **Lojalitet** räknas per stad och bolag, 0–100, med ett värde för affärsresenärer och ett för fritidsresenärer.
 - **Den växer** när resenärer från staden flyger med dig och är nöjda. Nöjdheten beror på service, punktlighet, komfort, planets ålder och om priset kändes rimligt. Ju fler från staden som flyger med dig, desto snabbare växer den.
 - **Den sjunker** sakta av sig själv (resenärer glömmer) och snabbt vid dåliga upplevelser: förseningar, inställda flygningar, strejker, olyckor, sänkt service eller kraftiga prishöjningar.
-- **Effekt:** lojala resenärer stannar kvar även om en konkurrent är lite billigare. Affärsresenärer kan betala upp till ca 15–25 % mer för sitt bolag, fritidsresenärer bara några procent. I beräkningen är lojaliteten en del av attraktionen (se Marknadsandelar).
+- **Effekt (prisband, 2026-12-20):** lojala resenärer stannar så länge priset ligger inom ett band mot konkurrenternas snittpris i samma klass: **affärsresenärer ±15 %, fritidsresenärer ±5 %**. Bonusprogrammet breddar bandet (+2,5 procentenheter per nivå), sämre service än den bästa konkurrenten krymper det (−5 per steg). Inom bandet ser de lojala ditt pris som konkurrenternas; utanför går de gradvis, helt borta 10 procentenheter över bandet. Andelen lojala = lojaliteten i städerna. I beräkningen är lojaliteten dessutom en del av attraktionen (se Marknadsandelar).
 - **Nav och många destinationer** ger högre lojalitet, eftersom ett bolag som flyger överallt från staden är mer användbart.
 - **Etablerade bolag** börjar med hög lojalitet i sina hemstäder. Att bryta den tar tid, och det är därför ett nytt bolag ofta måste vara billigare eller bättre i början.
 

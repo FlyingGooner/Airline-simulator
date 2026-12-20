@@ -126,6 +126,7 @@ function vAirline(a) {
     x.cf = num(p.cf, 0, 100, 50);
     if (p.ask === true) x.ask = true;
     if (p.ah === true && role === 'hub') x.ah = true;
+    if (p.md === 1 && (role === 'hub' || role === 'adm')) x.md = 1;   // mandat: gör själv
     if (p.lead === true && role === 'hub') x.lead = true;
     if (role === 'hub' && ['bal', 'agg', 'prof'].includes(p.hs)) x.hs = p.hs;
     if (role === 'line' && Array.isArray(p.xr)) { const xr = [...new Set(p.xr.filter((v) => id(v) && v !== at))].slice(0, 5); if (xr.length) x.xr = xr; }
@@ -139,6 +140,7 @@ function vAirline(a) {
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
   if (a.autoHub === true) o.autoHub = true;
+  if (Number.isInteger(a.lim) && a.lim >= 0 && a.lim <= 4) o.lim = a.lim;   // chefernas gräns per månad (CHIEF_LIM)
   if (a.admLead === true) o.autoHub = true;   // äldre sparning: administrationen skötte hubbcheferna
   if (['m', 'n', 'h'].includes(a.admHd)) o.admHd = a.admHd;
   if (isObj(a.hedge)) o.hedge = { p: num(a.hedge.p, 0.05, 5, 1), until: int(a.hedge.until, 0, 30000), from: int(a.hedge.from, 0, 30000) };

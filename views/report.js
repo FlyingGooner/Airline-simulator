@@ -82,6 +82,7 @@ export function launchCard(t, heading = false) {
       row('Pris nytt', money(t.price) + diff(t.price, o && o.price, false))),
     heading ? el('p', { class: 'muted', text: 'Kan köpas under Flotta → Köp nytt plan.' }) : null);
 }
+const DID = { use: 'nya linjer med lediga plan', sell: 'sålda plan', camp: 'kampanjer', strat: 'strategibyten', raise: 'prishöjningar', more: 'beställda plan', alloc: 'insatta plan', shift: 'flyttade plan och linjer', close: 'nedlagda linjer', low: 'åtgärder vid låg beläggning', match: 'prisjusteringar', inv: 'satsningar', pay: 'lönehöjningar', season: 'säsongslinjer', cut: 'färre turer' };
 function eventText(e) {
   if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
@@ -91,6 +92,10 @@ function eventText(e) {
     const ln = (a, b) => cityName(W.airports[a].city) + ' – ' + cityName(W.airports[b].city);
     return e.how === 'comp' ? `Hubbchefen ${e.h} sänkte priset på ${ln(e.fa, e.fb)} för att ta marknadsandelar`
       : e.nw ? `Hubbchefen ${e.h} lade om ${ln(e.fa, e.fb)} till ${ln(e.ta, e.tb)} med samma plan` : `Hubbchefen ${e.h} flyttade ett plan från ${ln(e.fa, e.fb)} till ${ln(e.ta, e.tb)}`;
+  }
+  if (e.kind === 'did') {   // mandat: vad cheferna gjorde själva (användaren 2026-12-20)
+    const parts = Object.entries(e.k || {}).map(([k, n]) => (DID[k] || k) + ' ' + n);
+    return 'Cheferna genomförde ' + e.n + ' förslag själva' + (e.cost ? ' för ' + money(e.cost) : '') + (parts.length ? ': ' + parts.join(', ') : '');
   }
   if (e.kind === 'hubhire') return 'Hubbchefen ' + e.h + ' anställde ' + e.n + ' som linjechef för ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city);
   if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';

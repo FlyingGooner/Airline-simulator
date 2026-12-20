@@ -1089,8 +1089,48 @@ T.test('ett plan som står still utan lönsam linje: hubbchefen föreslår att s
   const old = S.newPlane(g, P, t, g.m - 400, 'std'); old.cond = 0.3;
   let a = null;
   for (let i = 0; i < 12 && !a; i++) { g.advice = (g.advice || []).filter((x) => x.kind !== 'use'); S.advise(g, P, y); a = g.advice.find((x) => x.kind === 'sell' && x.pl === old.id); if (!a) { const u = g.advice.find((x) => x.kind === 'use' && x.pl === old.id); if (u) { T.ok(u.pr > 0, 'eller en lönsam linje'); return; } } }
-  T.ok(a && old.idle >= 3, 'förslag att sälja efter tre månader ' + JSON.stringify(a));
+  T.ok(a && old.idle >= 1, 'förslag att sälja ' + JSON.stringify(a));
   T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'sell' && x.pl === old.id), 'sparas');
   const c0 = P.cash; S.applyAdvice(g, a.id);
   T.ok(!P.fleet.some((p) => p.id === old.id) && P.cash !== c0, 'sålt');
+});
+T.test('mandat: en hubbchef med "Gör själv" genomför förslaget och rapporterar, inom gränsen', () => {
+  const g = game(1995, 19), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm = g.m - 60; h.md = 1;
+  const t = W.typeList.find((x) => S.typeAvail(x, y) && !x.wide && x.seats >= 100 && x.range > 2500);
+  P.cash = 1e10; const [pl] = S.buyNew(g, P, t, 1, 'std', 'cash'); pl.del = 0;
+  let did = null;
+  for (let i = 0; i < 10 && !(did && did.k.use); i++) { g.advice = []; did = S.advise(g, P, y); }
+  T.ok(did && did.k.use >= 1 && pl.r, 'linjen öppnad av hubbchefen ' + JSON.stringify(did));
+  T.ok(!g.advice.some((a) => a.kind === 'use'), 'inget kvar att svara på');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.staff.find((p) => p.id === h.id).md, 1, 'mandatet sparas');
+  // gränsen: en kampanj som kostar mer än gränsen blir ett förslag
+  P.lim = 0; const r = P.routes.find((x) => x.planes.includes(pl.id));
+  g.advice = [{ id: 'ax', kind: 'camp', m: g.m, r: r.id, c: 'aware', cc: W.airports[r.b].cc, n: 10, p: 500000, by: h.id }];
+  S.advise(g, P, y);
+  T.ok(g.advice.some((a) => a.id === 'ax'), 'över gränsen: väntar på ditt ja');
+});
+T.test('mätvärden per chef: linjer, beläggning, andel över 75 % och resultat', () => {
+  const g = game(1995, 19), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  P.cash = 1e10; const x = S.routeIdeas(g, P, h).find((i) => !i.use), r = S.launchIdea(g, P, h, x, 'cash');
+  for (const p of P.fleet) p.del = 0;
+  S.stepMonth(g); g.pending = [];
+  const lc = S.lineChief(P, r.id), k = S.chiefKpi(g, P, lc), kh = S.chiefKpi(g, P, h);
+  T.ok(k.n === 1 && Math.abs(k.load - r.st.load) < 1e-9 && k.profit === r.st.profit, 'linjechefen ' + JSON.stringify(k));
+  T.ok(kh.n >= 1 && kh.ge75 >= 0 && kh.ge75 <= 1, 'hubbchefen ' + JSON.stringify(kh));
+});
+T.test('hubbchefen jämför plantyper: ett större plan väljs när det ger mer efter kapitalkostnad', () => {
+  const g = game(2005, 3), P = g.al.P;
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm = g.m - 60;
+  const xs = S.routeIdeas(g, P, h).filter((i) => !i.use);
+  T.ok(xs.length, 'förslag');
+  for (const x of xs.slice(0, 1)) {
+    const alt = S.ideaTypes(g, P, h, x).filter((t) => !t.own).map((t) => S.ideaAs(g, P, h, x, t.t, false)).filter(Boolean);
+    const top = Math.max(...alt.map((a) => a.real - a.lease));
+    T.ok(x.real - x.lease >= top * 0.97, 'valet är nära det bästa av alla typer: ' + Math.round(x.real - x.lease) + ' mot ' + Math.round(top));
+  }
 });

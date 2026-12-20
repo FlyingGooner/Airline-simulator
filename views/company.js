@@ -135,8 +135,9 @@ export function adviceList(g) {
     }
     if (a.kind === 'sell') {   // hubbchefen: planet står still och ingen ny linje lönar sig (användaren 2026-12-20)
       const pl = P.fleet.find((p) => p.id === a.pl);
-      iq = ['Ett plan står still och lönar sig inte', 'Sälja planet? Ingen ny linje går med vinst med det, bränsle och service per resenär kostar för mycket.'];
-      if (pl) rows.push(kv('Plan', typeName(pl.t)), kv('Ålder', int(Math.max(0, Math.round((g.m - pl.built) / 12))) + ' år'), kv('Stått still', int(pl.idle || 0) + ' mån'));
+      iq = a.r ? ['Linjen har för många platser och planet lönar sig inte någon annanstans', 'Sälja planet? Varken en annan linje eller en ny linje går med vinst med det. Resten av planen stannar på linjen.']
+        : ['Ett plan står still och lönar sig inte', 'Sälja planet? Varken en annan linje eller en ny linje går med vinst med det, bränsle och service per resenär kostar för mycket.'];
+      if (pl) rows.push(kv('Plan', typeName(pl.t)), kv('Ålder', int(Math.max(0, Math.round((g.m - pl.built) / 12))) + ' år'), a.r ? kv('Beläggning nu', pct((a.n || 0) / 100)) : kv('Stått still', int(pl.idle || 0) + ' mån'));
       rows.push(kv(pl && pl.lease ? 'Lämna tillbaka, kostnad' : 'Ger i kassan', money(Math.abs(a.pr || 0)), (a.pr || 0) >= 0 ? 'pos' : 'neg'));
     }
     if (a.kind === 'camp' && r) {   // linjechefen: kampanj som passar linjen (användaren 2026-12-20)
@@ -159,13 +160,14 @@ export function adviceList(g) {
       else rows.push(kv('Ny linje', cityName(W.airports[hub].city) + ' – ' + cityName(W.airports[a.b].city)), kv('Beläggning nu', pct(a.n / 100)),
         r.st ? kv('Resultat nu', money(r.st.profit, { sign: true }) + '/mån', r.st.profit >= 0 ? 'pos' : 'neg') : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
       const said = a.c === 'open' ? 'linjen har för många platser. Ett plan gör mer nytta på en ny linje, resten stannar kvar.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
-      iq[1] = (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
+      const adm = a.by && (P.staff || []).some((p) => p.id === a.by && p.role === 'adm');
+      iq[1] = adm ? 'Administrationen: planet gör mer nytta på en full linje i ett annat nav.' : (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
       // Gör det: chefen flyttar planet, öppnar eller lägger om linjen direkt (användaren 2026-12-20). Konkurrera bara när chefen tror på det.
       choice = el('div', { class: 'btn-row' }, btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': 'shift' }),
         a.rec === 'comp' ? btn('Konkurrera i stället', 'advok', { class: 'btn', 'data-id': a.id, 'data-t': 'comp' }) : null, btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id }));
     }
     const by = a.by && (P.staff || []).find((p) => p.id === a.by), self = a.kind === 'hire' || a.kind === 'replace';
-    const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });
+    const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : by.role === 'adm' ? 'Från administrativa chefen' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });
     return el('li', {}, from, el('b', { text: iq ? iq[0] : title }),
       r ? el('small', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) + (rv ? ' · ' + rv.name : '') }) : null,
       sp ? el('small', { 'data-no-tr': '', text: sp.n }) : null,
