@@ -1248,3 +1248,56 @@ T.test('0.2.51: full linje – bästa planet efter kostnad och extra resenärer,
   T.ok(Array.isArray(res) && P.fleet.filter((p) => p.r === r.id).length === n0 + 1 && r.freq > f0, 'insatt på linjen, fler turer');
   T.eq(g.advice.length, 0, 'rådet är borta');
 });
+T.test('0.2.57: administrationen säger åt cheferna att spara när bolaget går med förlust', () => {
+  const g = game(1995, 9), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const rs = ['par', 'ber', 'ams'].map((c) => { const B = S.mainAirport(c, 1995); return S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 6, S.suggestPrices(P.home, B, 1995)); });
+  S.stepMonth(g); g.pending = [];
+  rs[0].mgr = 'agg'; rs[1].mgr = 'agg'; rs[1].cr = -15; rs[2].mgr = 'prof';
+  S.campaign(g, P, 'promo', rs[0].id, 20, 3);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home)); h.hs = 'agg';
+  P.hist = [...P.hist, { rev: 1e6, profit: -2e4 }, { rev: 1e6, profit: -2e4 }, { rev: 1e6, profit: -2e4 }];
+  while (g.m % 3) g.m++;
+  g.advice = []; S.advise(g, P, 1995);
+  const a = g.advice.find((x) => x.kind === 'save');
+  T.ok(a && a.v === 'bal' && a.n === 2 && a.p === 1, 'förslag: balans, två linjer, en kampanj: ' + JSON.stringify(a));
+  T.ok(ST.validate(JSON.parse(JSON.stringify(g))).advice.some((x) => x.kind === 'save'), 'sparas');
+  T.ok(S.applyAdvice(g, a.id), 'utfört');
+  T.ok(rs[0].mgr === 'bal' && rs[1].mgr === 'bal' && rs[2].mgr === 'prof', 'aggressiv → balans, vinst får vara kvar');
+  T.ok(!rs[0].promo && rs[1].cr === 0 && h.hs === 'bal', 'kampanjen avslutad, inga priser under konkurrenterna, hubbchefen har ordern');
+  P.hist.push({ rev: 1e6, profit: -2e5 }, { rev: 1e6, profit: -2e5 }, { rev: 1e6, profit: -2e5 });
+  g.m += 3; g.advice = []; S.advise(g, P, 1995);
+  const b = g.advice.find((x) => x.kind === 'save');
+  T.ok(b && b.v === 'prof' && b.n === 2, 'stor förlust: vinst för alla');
+  P.hist.push({ rev: 1e6, profit: 1e5 }, { rev: 1e6, profit: 1e5 }, { rev: 1e6, profit: 1e5 });
+  g.m += 3; g.advice = []; S.advise(g, P, 1995);
+  T.ok(!g.advice.some((x) => x.kind === 'save'), 'vinst: inget förslag');
+});
+T.test('0.2.57: sparordern säger upp linjechefer i rimlig grad, och läget meddelas som lugnt igen', () => {
+  const g = game(1995, 13), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const rs = [];
+  for (const c of ['par', 'ber', 'ams', 'osl', 'cph', 'hel']) { const B = S.mainAirport(c, 1995); if (B && B !== P.home) rs.push(S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 4, S.suggestPrices(P.home, B, 1995))); }
+  S.stepMonth(g); g.pending = [];
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  for (const r of rs) S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'agg');
+  const n0 = P.staff.filter((p) => p.role === 'line').length, plan = S.lineCutPlan(g, P);
+  T.ok(plan.length > 0 && plan.length <= Math.floor(n0 / 3), `högst en tredjedel: ${plan.length} av ${n0}`);
+  P.hist = [...P.hist, { rev: 1e6, profit: -2e4 }, { rev: 1e6, profit: -2e4 }, { rev: 1e6, profit: -2e4 }];
+  while (g.m % 3) g.m++;
+  g.advice = []; S.advise(g, P, 1995);
+  const a = g.advice.find((x) => x.kind === 'save');
+  T.ok(a && a.f === plan.length && a.amt > 0, 'förslaget nämner linjecheferna och lönen');
+  T.ok(S.applyAdvice(g, a.id), 'utfört');
+  const ls = P.staff.filter((p) => p.role === 'line');
+  T.eq(ls.length, n0 - plan.length, 'uppsagda');
+  T.ok(ls.every((p) => S.lineWork(g, P, p) <= 2.01), 'de som är kvar hinner alla sina linjer: ' + ls.map((p) => S.lineWork(g, P, p).toFixed(2) + '/' + S.routesOf(p).length).join(' '));
+  T.ok(rs.every((r) => S.lineChief(P, r.id)) && rs.every((r) => r.mgr === 'bal'), 'alla linjer har en linjechef och balans');
+  T.ok(h.sv === 1 && h.hs === 'bal', 'hubbchefen har sparordern');
+  // lugnt igen: vinst och kassa för minst sex månader
+  P.hist.push({ rev: 1e6, profit: 1e5 }, { rev: 1e6, profit: 1e5 }, { rev: 1e6, profit: 1e5 }); P.cash = 9e5 * 7;
+  g.m += 3; g.advice = []; S.advise(g, P, 1995);
+  const b = g.advice.find((x) => x.kind === 'calm');
+  T.ok(b && b.p >= 6, 'lugnt igen: ' + JSON.stringify(b));
+  T.ok(S.applyAdvice(g, b.id) && !h.sv && !h.hs, 'hubbchefen väljer per linje igen');
+});

@@ -34,7 +34,7 @@ const ADV = {
   more: ['Linjen är full och behöver ett plan till', 'Beställa planet som ger mest, räknat på kostnad och resenärerna som inte får plats? Du väljer betalning i nästa steg. Planet sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
-  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''], rival: ['', ''],
+  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''], rival: ['', ''], save: ['', ''], calm: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -91,6 +91,19 @@ export function adviceList(g) {
     if (a.kind === 'raise' && r && lineChief(P, r.id)) {   // linjechefen: full i flera månader, planen räcker inte till fler turer
       iq = ['Linjen har varit full i flera månader', 'Höja priserna 10 % över strategin? Linjechefen sänker igen när planen inte längre är fulla. Du kan också beställa ett plan till under Flotta.'];
       if (r.pu) rows.push(kv('Över strategin nu', '+' + r.pu + ' %'));
+    }
+    if (a.kind === 'save') {   // administrationen: bolaget går med förlust, cheferna ska spara (användaren 2026-12-20)
+      iq = ['Bolaget går med förlust: cheferna ska spara', a.v === 'prof'
+        ? 'Avsluta priskampanjerna och byta alla linjer och hubbchefer till vinst, utan priser under konkurrenterna? Priserna ändras direkt.'
+        : 'Avsluta priskampanjerna och byta från aggressiv till balans på alla linjer och hos hubbcheferna, utan priser under konkurrenterna? Priserna ändras direkt.'];
+      rows.push(kv('Snittresultat per månad', money(a.pr, { sign: true }), 'neg'), a.p ? kv('Priskampanjer som avslutas', int(a.p)) : null,
+        kv('Linjer som byter', int(a.n || 0)), kv('Ny strategi', STRAT_N[a.v] || ''),
+        a.f ? kv('Linjechefer som sägs upp', int(a.f)) : null, a.f ? kv('Sparar i lön', money(a.amt) + '/mån', 'pos') : null, a.f ? kv('Avgångsvederlag en gång', money(a.amt * 3), 'neg') : null);
+      if (a.f) gain = 'Kvar blir så många linjechefer att alla hinner sina linjer varje månad. De svagaste går, och deras linjer tar kollegorna.';
+    }
+    if (a.kind === 'calm') {   // administrationen: läget är lugnt igen
+      iq = ['Läget är lugnt igen', 'Låta hubbcheferna välja strategi per linje igen? Linjecheferna kan föreslå kampanjer igen.'];
+      rows.push(kv('Snittresultat per månad', money(a.pr, { sign: true }), 'pos'), kv('Kassan räcker', int(a.p) + ' mån', 'pos'));
     }
     if (a.kind === 'strat' && r) {   // linjechefen vill byta strategi (användaren 2026-12-20)
       iq = [STRAT_T[a.v] || '', STRAT_Q[a.v] || '']; gain = STRAT_WHY[a.c] || null;
@@ -485,6 +498,8 @@ export const ACTS = {
     if (a && a.kind === 'use') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Den nya linjen är öppnad med planet'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'hub') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Navet är öppnat'); } else c.toast('Kassan räcker inte'); return; }
     if (a && a.kind === 'sell') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet är sålt'); } else c.toast('Det går inte längre'); return; }
+    if (a && a.kind === 'save') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Cheferna sparar: kampanjerna är avslutade och priserna följer den nya strategin'); } else c.toast('Det går inte längre'); return; }
+    if (a && a.kind === 'calm') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Hubbcheferna väljer strategi per linje igen'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'camp') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); return; }
     if (a && a.kind === 'rival') { const t0 = { promo: 'Kampanjen startar', price: 'Priset är sänkt på linjen', service: 'Servicen är höjd ett steg', conn: 'Bytesservicen är på' }[a.c]; if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast(t0); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'alloc') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet flyger på linjen från nästa månad'); } else c.toast('Planet kan inte sättas in längre'); return; }

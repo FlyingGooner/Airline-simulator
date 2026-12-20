@@ -705,6 +705,15 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - **Utveckling:** kompetensen växer med åren (mest före 35). Vid nästa nivå höjs lönen till 92 % av marknadslönen (`DEV_PAY`). Annars en liten real höjning, högst upp till 92 %. En senior som anställs direkt kostar 105–112 %. Att låta en junior växa blir därför billigare. Under 85 % av marknadslönen kan en bra chef lockas bort.
 - **Referenspriset** (`refFare`): penningvärdesindex för året × bränslets nivå × (30 + 0,085 USD/km upp till 2 000 km + 0,045 USD/km därutöver). Premium ekonomi ×1,45, business ×3 (×2,1 under 1 500 km), första klass ×5,5.
 
+### Administrationen säger åt cheferna att spara (2026-12-20)
+- **Spara (`save`):** de tre senaste månaderna med förlust (kontroll en gång i kvartalet). Förslaget:
+  - avsluta priskampanjerna;
+  - byta från aggressiv till balans på alla linjer och hos hubbcheferna (vid förlust över 5 % av intäkten: vinst för alla);
+  - inga priser under konkurrenterna;
+  - säga upp linjechefer i rimlig grad (`lineCutPlan`): per nav högst en tredjedel, de svagaste först, och bara om deras linjer ryms hos kollegorna under belastning 2 och sex linjer.
+  - Priserna följer direkt (`stratNow`). Hubbcheferna får ordern (`hs`, `sv`) och linjecheferna föreslår inga kampanjer medan den gäller. Avgångsvederlaget räknas mot mandatet.
+- **Lugnt igen (`calm`):** vinst de tre senaste månaderna och kassa för minst sex månaders kostnader (`CALM_MONTHS`). Hubbcheferna med sparordern väljer strategi per linje igen.
+
 ## Ekonomi
 - **Alla val har ekonomiska följder:** varje beslut i spelet (linjer, plan, kampanjer, satsningar, störningar, hjälp till andra bolag, uppköp) visar vad det kostar eller ger i vald valuta, och ungefärlig effekt på rykte, lojalitet och relationer, innan du bekräftar. Valutan väljs vid Nytt spel och kan bytas under Inställningar.
 - **Intäkter:** biljetter per klass, senare frakt och post.

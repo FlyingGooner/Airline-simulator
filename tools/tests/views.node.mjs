@@ -66,7 +66,7 @@ test('ett råd av varje slag (som sparfilen tillåter) ritas och klarar validate
   for (let i = 0; i < 2; i++) { Sim.stepMonth(g); g.pending = []; }
   const r = P.routes[0], rv = Object.values(g.al).find((a) => a.ai && !a.dead), sp = P.staff[0], pl = P.fleet[0];
   const base = { r: r.id, al: rv.id, s: sp.id, pl: pl.id, ap: P.home, b: r.b, to: P.routes[1].id, t: pl.t, role: 'line', v: 'agg', st: 'weak', n: 3, p: 100, amt: 1000, f: 4, pr: 5000, rec: 'comp', c: 'promo', cc: W.airports[r.b].cc, by: sp.id, w: 2 };
-  const kinds = ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift', 'strat', 'use', 'camp', 'sell', 'hub', 'rival'];
+  const kinds = ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift', 'strat', 'use', 'camp', 'sell', 'hub', 'rival', 'save', 'calm'];
   for (const kind of kinds) {
     const a = { id: 'x' + kind, kind, m: g.m, ...base, ...(kind === 'low' ? { c: 'price' } : {}) };
     g.advice = [a];

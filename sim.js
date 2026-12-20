@@ -1581,6 +1581,7 @@ export function advise(g, me, y) {
   newHubAdvice(g, me, y, c);     // administrationen: nytt nav
   campAdvice(g, me, y, c);    // linjechefer som vill köra en kampanj
   rivalAdvice(g, me, y, c);   // linjechefer som möter ett större nätverksbolags byten
+  saveAdvice(g, me, y, c);    // administrationen: bolaget går med förlust, cheferna ska spara
   // den administrativa chefen: en bra chef ser mer (fler råd), utan chef ser administrationen mindre
   const ac = admChief(me), acq = ac ? 0.6 + 0.6 * staffQ(g, me, ac) : 0.75;
   const adm = ADV_CHANCE[lvl] && rng(g) <= ADV_CHANCE[lvl] * acq;
@@ -1635,6 +1636,7 @@ export function adviceOwner(me, a) {
   return (r && hubChief(me, routeHub(me, r))) || null;
 }
 export function adviceCost(g, me, a) {
+  if (a.kind === 'save') return (a.amt || 0) * 3;   // avgångsvederlag för linjecheferna
   const r = a.r && me.routes.find((x) => x.id === a.r);
   if (a.kind === 'camp' && a.c === 'aware') return a.p || 0;
   if (a.kind === 'hub') return a.amt || 0;
@@ -1730,6 +1732,8 @@ export function applyAdvice(g, id, pick) {
     const p = me.staff.find((x) => x.id === a.s);
     if (p) { const r = p.role === 'line' && me.routes.find((x) => x.id === p.at), np = hireStaff(g, me, bestCandidate(g, me, p.role, p.at), r ? r.mgr : 'bal'); if (np) for (const k of ['ah', 'lead', 'hs', 'sp', 'lc', 'xr']) if (p[k] != null) np[k] = p[k]; }   // den nya tar över order och linjer
   }
+  else if (a.kind === 'save') applySave(g, me, a.v === 'prof' ? 'prof' : 'bal');
+  else if (a.kind === 'calm') { for (const h of (me.staff || []).filter((x) => x.role === 'hub' && x.sv)) { delete h.hs; delete h.sv; } }   // hubbcheferna väljer per linje igen
   else if (a.kind === 'more') { if (!r || typeof orderMore(g, me, r, pick) === 'string') return false; }
   else if (a.kind === 'alloc') { const p = me.fleet.find((x) => x.id === a.pl); if (!r || !p || !allocOk(g, me, p, r)) return false; allocPlane(g, me, p, r); }
   else if (a.kind === 'close' && r) closeRoute(g, me, r.id);
@@ -2031,6 +2035,74 @@ export function hubOrderHire(g, me, h) {   // linjerna hubbchefen skulle anstäl
 }
 // Utför strategin nu (användaren 2026-12-20): linjechefen sätter pris och turer direkt efter strategin och sitt mål,
 // också när hen annars frågar först. Används när du byter strategi och med knappen på linjechefens kort. Ger antal ändringar.
+// Administrationen säger åt cheferna att spara när bolaget går med förlust (användaren 2026-12-20): avsluta priskampanjerna,
+// alla linjer och hubbchefer från aggressiv till balans (vid förlust över 5 % av intäkten: vinst för alla) och inga priser under
+// konkurrenterna. Förlust de tre senaste månaderna sammanlagt; högst en gång i kvartalet. v = strategin, n = linjer, p = kampanjer.
+// Spara på linjechefer i rimlig grad (användaren 2026-12-20): per nav behålls så många att var och en har högst belastning 2
+// (hinner alla sina linjer varje månad); högst en tredjedel sägs upp, de svagaste först. Inga slumpmoment: samma svar när du säger ja.
+export function lineCutPlan(g, me) {
+  const by = new Map();
+  for (const p of (me.staff || []).filter((x) => x.role === 'line')) {
+    const r = me.routes.find((x) => x.id === p.at); if (!r) continue;
+    const k = routeHub(me, r) || '-'; if (!by.has(k)) by.set(k, []); by.get(k).push(p);
+  }
+  const out = [];
+  for (const ls of by.values()) {
+    const cap = Math.floor(ls.length / 3), load = new Map(ls.map((p) => [p.id, lineWork(g, me, p)])), cnt = new Map(ls.map((p) => [p.id, routesOf(p).length])), gone = new Set();
+    for (const p of ls.slice().sort((a, b) => staffQ(g, me, a) - staffQ(g, me, b) || a.sal - b.sal)) {
+      if (gone.size >= cap) break;
+      // varje linje måste få plats hos en kollega som stannar, under belastning 2 och högst sex linjer
+      const trial = new Map(load), tc = new Map(cnt); let ok = true;
+      for (const rid of routesOf(p)) {
+        const r = me.routes.find((x) => x.id === rid), w = r ? routeWork(g, me, r) : 0;
+        const to = ls.filter((x) => x !== p && !gone.has(x.id) && trial.get(x.id) + w <= 2.001 && tc.get(x.id) < 6).sort((a, b2) => trial.get(a.id) - trial.get(b2.id))[0];
+        if (!to) { ok = false; break; }
+        trial.set(to.id, trial.get(to.id) + w); tc.set(to.id, tc.get(to.id) + 1);
+      }
+      if (ok) { gone.add(p.id); trial.delete(p.id); for (const [k, v] of trial) load.set(k, v); for (const [k, v] of tc) cnt.set(k, v); out.push(p); }
+    }
+  }
+  return out;
+}
+function cutLineChiefs(g, me, list) {
+  for (const p of list) {
+    const rids = routesOf(p), hk = routeHub(me, me.routes.find((x) => x.id === p.at) || {});
+    fireStaff(g, me, p.id);
+    for (const rid of rids) {
+      const rr = me.routes.find((x) => x.id === rid), w = rr ? routeWork(g, me, rr) : 0;
+      const left = me.staff.filter((x) => x.role === 'line' && routesOf(x).length < 6 && lineWork(g, me, x) + w <= 2.001 && routeHub(me, me.routes.find((r) => r.id === x.at) || {}) === hk).sort((a, b) => lineWork(g, me, a) - lineWork(g, me, b))[0];
+      if (left) assignRoute(g, me, left.id, rid);
+    }
+  }
+  return list.length;
+}
+export const saveTarget = (me, v, r) => (v === 'prof' ? (r.mgr || 'bal') !== 'prof' : r.mgr === 'agg') || r.cr < 0;
+// Lugnt igen (användaren 2026-12-20): vinst de tre senaste månaderna och kassan räcker till minst sex månaders kostnader:
+// hubbcheferna med sparordern får välja strategi per linje igen. p = månader kassan räcker.
+export const CALM_MONTHS = 6;
+function saveAdvice(g, me, y, c) {
+  if (g.m % 3 || (me.hist || []).length < 3) return;
+  const h = me.hist.slice(-3), prof = h.reduce((t, x) => t + (x.profit || 0), 0), rev = h.reduce((t, x) => t + (x.rev || 0), 0);
+  const ac = admChief(me), cost = Math.max(1, (rev - prof) / 3), buf = Math.floor(me.cash / cost);
+  if (prof > 0 && buf >= CALM_MONTHS && (me.staff || []).some((x) => x.role === 'hub' && x.sv)) { c.push({ kind: 'calm', p: Math.min(99, buf), pr: Math.round(prof / 3), ...(ac ? { by: ac.id } : {}), w: 2 }); return; }
+  if (prof >= 0 || rev <= 0) return;
+  const v = prof / rev < -0.05 ? 'prof' : 'bal';
+  const n = me.routes.filter((r) => saveTarget(me, v, r)).length, p = me.routes.filter((r) => r.promo && r.promo.until > g.m).length, cut = lineCutPlan(g, me);
+  const hubs = (me.staff || []).filter((x) => x.role === 'hub' && (v === 'prof' ? x.hs !== 'prof' : x.hs === 'agg')).length;
+  if (!n && !p && !hubs && !cut.length) return;
+  c.push({ kind: 'save', v, n, p, pr: Math.round(prof / 3), ...(cut.length ? { f: cut.length, amt: Math.round(cut.reduce((t, x) => t + x.sal, 0)) } : {}), ...(ac ? { by: ac.id } : {}), w: 3 });
+}
+export function applySave(g, me, v) {
+  let n = cutLineChiefs(g, me, lineCutPlan(g, me));   // först linjecheferna, sedan strategin (en uppsägning tar bort linjens strategi)
+  for (const r of me.routes) {
+    if (r.promo && r.promo.until > g.m) { delete r.promo; n++; }
+    if (!r.mgr) r.mgr = v;
+    if (saveTarget(me, v, r)) { if ((v === 'prof' ? r.mgr !== 'prof' : r.mgr === 'agg')) r.mgr = v; if (r.cr < 0) r.cr = 0; delete r.ms; n++; }
+  }
+  for (const h of (me.staff || []).filter((x) => x.role === 'hub')) if (v === 'prof' || !h.hs || h.hs === 'agg') { h.hs = v; h.sv = 1; }   // ordern gäller tills läget är lugnt igen (calm)
+  for (const r of me.routes) stratNow(g, me, r);   // priserna följer direkt
+  return n;
+}
 export function stratNow(g, me, r) {
   const p = r && lineChief(me, r.id);
   if (!p || !r.st) return 0;
@@ -2535,6 +2607,7 @@ function crossHubAdvice(g, me, y, c) {
 // Få känner till bolaget i ena landet → reklam där i tre månader. Annars, när priset är problemet → rabatt på linjen i tre månader.
 export const CAMP_PCT = 20, CAMP_MO = 3;
 function campAdvice(g, me, y, c) {
+  if ((me.staff || []).some((x) => x.sv)) return;   // sparordern gäller: inga nya kampanjer förrän läget är lugnt igen
   const live = new Set((g.advice || []).filter((a) => a.kind === 'camp').map((a) => a.r)), ads = new Set((g.advice || []).filter((a) => a.kind === 'camp' && a.cc).map((a) => a.cc));
   for (const r of me.routes) {
     if (live.has(r.id) || !r.st || r.st.m < g.m - 1 || r.st.load >= 0.72 || g.m - r.since < 3 || (r.promo && r.promo.until > g.m) || offSeason(r, monthOf(g.m)) || (r.ca && g.m - r.ca < 6)) continue;
@@ -2558,7 +2631,7 @@ export function rivalMoves(g, me, r) {
   const st = r.st; if (!st || !st.cxn || !st.pax) return [];
   const y = yearOf(g.m), n = st.cxn, pax = st.pax, fare = st.rev / pax, free = Math.max(0, st.seats * 0.97 - pax), out = [];
   const lift = (f) => ({ gain: Math.min(free, pax * (Math.pow(f, -1.6) - 1) + n * (1 - Math.pow(f, 1.5))) });
-  if (!(r.promo && r.promo.until > g.m)) { const { gain } = lift(1 - CAMP_PCT / 100); out.push({ c: 'promo', p: Math.round(gain), pr: Math.round((pax + gain) * fare * (1 - CAMP_PCT / 100) - pax * fare), mo: CAMP_MO }); }
+  if (!(r.promo && r.promo.until > g.m) && !(me.staff || []).some((x) => x.sv)) { const { gain } = lift(1 - CAMP_PCT / 100); out.push({ c: 'promo', p: Math.round(gain), pr: Math.round((pax + gain) * fare * (1 - CAMP_PCT / 100) - pax * fare), mo: CAMP_MO }); }
   const pf = priceStep(g, me, r);
   if (pf < 0.999) { const { gain } = lift(pf); out.push({ c: 'price', p: Math.round(gain), pr: Math.round((pax + gain) * fare * pf - pax * fare), f: Math.round((1 - pf) * 100) }); }
   const sv = me.inv.service ?? 2;
