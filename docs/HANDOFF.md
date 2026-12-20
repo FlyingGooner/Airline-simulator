@@ -252,3 +252,21 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Köp nytt plan visar intervallet, t.ex. "1 500–11 000 km".
   - Gamla sparfiler med stora plan på korta linjer flyger vidare, men planet visar "Får inte flyga kortare än … km".
 - **Lång simulering** (normal, big, frö 3, 1960–2010): dator-bolagens marginal 8–12 % 1985–1995 och 4–5 % 2000, 87 bolag 2010. Ungefär som före ändringen.
+
+## 0.2.51 (2026-12-20) – testboten överlever, motdrag mot nätverksbolag, chefsnivåer, val av plan
+- **Testboten** (`tools/balance.mjs`) gick i konkurs i 11 av 12 spel. Orsakerna: den värderade linjer bara på täckningsbidrag (utan försäljning, reklam, bonusprogram, admin och kapital), köpte flera plan till samma kandidat utan att öppna linjen, och prissatte cirka 10 % under AI. Nu räknar den full kostnad (`routeNet`), öppnar linjen direkt med planet och följer konkurrenternas snitt. I spelmodellen: `crisisAid()` (staterna garanterar lån 2020–2021, banken lånar mot 85 % av flottan) och `routeIdeas`/`hubIdea` väljer på `net` (med `ohShare`).
+- **Balans, 12 spel** (`tools/balance12.sh`, före → efter): 1/12 → 11/12 överlever till 2040 (expert-challenger går i konkurs 2002). Branschens marginal 1980 5,4 → 4,3 %, 1990 8,5 → 7,4 %, 2000 5,1 → 4,6 %, 2020 −48,6 → −49,3 %, 2030 9,2 → 8,7 %. AI-bolag 2000 69,6 → 70,5, 2030 88 → 88.
+- **Motdrag mot nätverksbolag:** `transfers()` låter byten ta resenärer från direktlinjer (`XFER_STEAL`). Rådet `rival` (`rivalAdvice`/`rivalMoves`) kommer från linjechefen med fyra motdrag: priskampanj, prisjustering, högre service eller egen bytesservice. Det namnger bolaget och visar vad motdraget väntas ge.
+- **Chefsnivåer:** junior, erfaren och senior (`tierOf`, `TARGETS`). Målen för linjechefer är 65/75/85 % beläggning, för hubbchefer 60/75/90 % lönsamma linjer och för administrationen 2/5/8 % marginal. Läget (`staffState`) mäts mot målet. Mandatet per chef efter nivå är 25/60/100 %. Den som växer upp en nivå får 92 % av marknadslönen (`DEV_PAY`), så en junior som utvecklas är billigare än att anställa en senior.
+- **Linjechefen:**
+  - Turerna styrs mot chefens mål (`bestFreq(..., aim)`).
+  - "Utför strategin nu" (`stratNow`), och priset följer direkt när man byter strategi.
+  - Chefen utför strategin själv varje månad när räckvidden är 100 % (belastning ≤ 2).
+  - Klasser som konkurrenterna saknar prissätts från referenspriset.
+  - Analysrutan heter "Linjechefens analys" och visar målet. Turanalysen med 80 % finns bara utan linjechef.
+- **Ett plan till en full linje:** `moreGain()` räknar på alla typer som klarar sträckan:
+  - Extra resenärer: de som inte fick plats (`st.sp`, sätts i `allocate`) plus de som tätare avgångar lockar.
+  - Kostnader: turer, avgifter, service, overhead och leasing.
+  - Rådet `more` visar bästa plan, fler resenärer och vad det väntas ge. Chefen frågar bara om något plan ger plus.
+  - "Välj annat plan" öppnar köpbladet för linjen (`orderFor`): bara typer som klarar sträckan, och planet sätts in direkt.
+- **Inte testat:** ett riktigt sparat spel med flera linjer där `more` kommer av sig själv. Skärmbilderna gjordes med injicerat råd på en sparfil med en linje.

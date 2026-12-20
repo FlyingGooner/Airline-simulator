@@ -103,7 +103,7 @@ function mandateCard(g, P) {
     ...hs.map((h) => row('Hubbchef', h, cityName(W.airports[h.at].city))),
     el('h3', { class: 'sub-h', text: 'Gräns per månad' }),
     seg('mdlim', [0, 1, 2, 3, 4].map((i) => [String(i), LIM_LABEL(i)]), String(P.lim ?? 1)),
-    el('p', { class: 'muted', text: 'Det cheferna får kosta tillsammans en månad: kampanjer, nya plan och lönehöjningar. Det som kostar mer blir ett förslag.' })),
+    el('p', { class: 'muted', text: 'Det cheferna får kosta tillsammans en månad: kampanjer, nya plan och lönehöjningar. Det som kostar mer blir ett förslag. Nivån styr hur mycket var och en själv får använda: junior 25 %, erfaren 60 %, senior hela gränsen.' })),
     ['', n === all.length ? 'Alla gör själva' : n === 0 ? 'Alla frågar' : n + ' av ' + all.length + ' gör själva']);
 }
 // Hubbcheferna: ett kort per nav med chefen, order och statistik.

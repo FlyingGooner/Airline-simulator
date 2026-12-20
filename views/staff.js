@@ -1,11 +1,11 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs } from '../sim.js';
+import { chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs, stratNow, tierOf, targetOf, chiefResult, TIER_NAME } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
 const STATE_CLS = { new: 'mid', top: 'good', good: 'good', weak: 'low', comfy: 'mid', unhappy: 'low' };
 export const ROLE = { adm: 'Administrativ chef', hub: 'Hubbchef', line: 'Linjechef' };
-export const STRAT = { bal: 'Balans: samma pris som konkurrenterna i alla klasser.', agg: 'Aggressiv: 10 % under konkurrenternas pris i alla klasser. Vinner resenärer, kostar marginal.', prof: 'Vinst: 10 % över konkurrenternas pris i alla klasser.' };
+export const STRAT = { bal: 'Balans: samma pris som konkurrenterna i alla klasser. Turerna styrs mot linjechefens mål.', agg: 'Aggressiv: 10 % under konkurrenternas pris i alla klasser. Vinner resenärer, kostar marginal.', prof: 'Vinst: 10 % över konkurrenternas pris i alla klasser.' };
 const STRAT_SEG = [['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']];
 export const stars = (v) => '★'.repeat(Math.round(v)) + '☆'.repeat(5 - Math.round(v));
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
@@ -28,6 +28,17 @@ export function staffRow(g, P, p) {
 // Order till hubbchefen (råden kommer varje månad av sig själva): nya linjer, anställa linjechefer, strategi för navets linjechefer.
 // Order till den administrativa chefen (råden kommer varje månad av sig själva): anställa, byta ut och hålla kvar.
 // Vems strategi gäller på linjen när hubbchefen styr linjecheferna (användaren 2026-12-20: chefen gjorde inte det jag valt).
+// Utför strategin nu (användaren 2026-12-20): pris och turer direkt, utan att vänta till nästa månad.
+const nowBtn = (r) => (r.st ? el('div', { class: 'btn-row' }, btn('Utför strategin nu', 'snow', { class: 'btn small', 'data-r': r.id })) : null);
+// Nivå och mål (användaren 2026-12-20): lönen följer nivån, och varje nivå har ett resultatmål.
+const HIRE_TGT = { line: 'Målet efter nivå: beläggning 65 % (junior), 75 % (erfaren) eller 85 % (senior).', hub: 'Målet efter nivå: 60 % (junior), 75 % (erfaren) eller 90 % (senior) av navets linjer med vinst.', adm: 'Målet efter nivå: bolagets marginal 2 % (junior), 5 % (erfaren) eller 8 % (senior).' };
+const TGT_K = { line: 'Beläggning', hub: 'Navets linjer med vinst', adm: 'Bolagets marginal' };
+export const tierText = (p) => TIER_NAME[tierOf(p)] + ' · mål ' + TGT_K[p.role || 'line'].toLowerCase() + ' ' + pct(targetOf(p));
+function tierRows(g, P, p) {
+  const res = chiefResult(g, P, p), tg = targetOf(p);
+  return el('div', { class: 'est' }, kv('Nivå', TIER_NAME[tierOf(p)]), kv('Mål: ' + TGT_K[p.role].toLowerCase(), pct(tg)),
+    res != null ? kv('Utfall', pct(res), res >= tg ? 'pos' : 'neg') : null);
+}
 function stratNote(P, r) {
   const h = hubChief(P, routeHub(P, r));
   if (!h || !h.lead) return null;
@@ -95,7 +106,7 @@ export function routeStaff(g, P, r) {
   const lc = lineChief(P, r.id), h = hubChief(P, routeHub(P, r)), y = yearOf(g.m);
   const out = [el('h3', { class: 'sub-h', text: 'Vem sköter linjen' })];
   if (lc) {
-    out.push(el('ul', { class: 'rows' }, staffRow(g, P, lc)), seg('sstrat', STRAT_SEG, r.mgr || 'bal'), el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }), stratNote(P, r));
+    out.push(el('ul', { class: 'rows' }, staffRow(g, P, lc)), seg('sstrat', STRAT_SEG, r.mgr || 'bal'), el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }), stratNote(P, r), nowBtn(r));
     return out;
   }
   out.push(el('p', { class: 'muted', text: h ? 'Ingen linjechef: du sköter turer och pris själv. Hubbchefen ger råd men styr inte linjen.' : 'Ingen linjechef: du sköter turer och pris själv.' }),
@@ -125,11 +136,13 @@ function staffSheet(sh) {
       kv('Lön per månad', money(p.sal)), kv('Marknadslön', money(mkt), p.sal < mkt * 0.9 ? 'neg' : '')),
     p.sal < mkt * 0.9 ? el('p', { class: 'muted', text: 'Under marknadslön: en bra chef kan lockas bort.' }) : null,
     kv0(g, p),
+    tierRows(g, P, p),
+    tierOf(p) < 2 ? el('p', { class: 'muted', text: 'Chefen växer med åren. Vid nästa nivå höjs lönen till 92 % av marknadslönen och målet blir högre. Det blir billigare än att anställa en senior direkt.' }) : null,
     kpiRows(g, P, p),
     g.m - p.hm < rampMonths(p) ? el('p', { class: 'muted', text: `Kommer in i rollen: ungefär ${rampMonths(p) - (g.m - p.hm)} mån kvar. Mindre erfarna behöver längre tid.` }) : null,
     p.role === 'hub' ? orders(g, P, p) : null,
     p.role === 'adm' ? admOrders(g, P) : null,
-    r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null, r ? stratNote(P, r) : null,
+    r ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, r ? seg('sstrat', STRAT_SEG, r.mgr || 'bal') : null, r ? el('p', { class: 'muted', text: STRAT[r.mgr || 'bal'] }) : null, r ? stratNote(P, r) : null, r ? nowBtn(r) : null,
     p.role === 'line' ? lineLoad(g, P, p) : null,
     el('div', { class: 'btn-row' }, btn('Byt ut', 'hire', { class: 'btn', 'data-role': p.role, 'data-at': p.at }), btn('Sparka', 'sfire', { class: 'btn danger', 'data-id': p.id })),
     el('p', { class: 'muted', text: 'Att sparka kostar tre månadslöner.' }),
@@ -144,13 +157,14 @@ function hireSheet(sh) {
   const place = sh.role === 'adm' ? P.name + ' · ' + W.airports[sh.at].name : sh.role === 'hub' ? W.airports[sh.at].name : routeName(P.routes.find((r) => r.id === sh.at));
   sh.strat = sh.strat || 'bal';
   return [el('h2', { class: 'sheet-title', text: sh.role === 'adm' ? 'Anställ administrativ chef' : sh.role === 'hub' ? 'Anställ hubbchef' : 'Anställ linjechef' }), el('p', { class: 'muted', 'data-no-tr': '', text: place }),
-    el('p', { class: 'muted', text: 'Yngre är billigare och utvecklas längre, men ger sämre resultat i början och vill ha mer i lön oftare. Äldre kan mer direkt men kostar mer. Rekryteringen kostar en månadslön.' }),
+    el('p', { class: 'muted', text: HIRE_TGT[sh.role] }), el('p', { class: 'muted', text: 'Yngre är billigare och växer till nästa nivå med åren, med en löneökning på vägen. Äldre når målet direkt men kostar mer. Rekryteringen kostar en månadslön.' }),
     old ? el('p', { class: 'neg' }, el('span', { text: 'Ersätter ' }), el('b', { 'data-no-tr': '', text: old.n }), el('span', { text: sevText(old) })) : null,
     sh.role === 'line' ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, sh.role === 'line' ? seg('hstrat', STRAT_SEG, sh.strat) : null,
     el('ul', { class: 'cands' }, cs.map((c, i) => {
       const d = Math.round((c.sal / marketPay(sh.role, c.sk, c.cc, y) - 1) * 100), gr = growText(c);
       return el('li', { class: 'cand' }, el('div', { class: 'cand-head' }, el('b', { 'data-no-tr': '', text: c.n }), el('span', { class: 'stars', 'data-no-tr': '', 'aria-label': 'Kompetens ' + Math.round(c.sk) + ' av 5', text: stars(c.sk) })),
         el('small', { text: ageOf(c, y) + ' år · ' + (c.f ? 'kvinna' : 'man') + ' · ' + country(c.cc) }),
+        el('small', { text: tierText(c) }),
         gr ? el('small', { class: 'pos', text: gr }) : null,
         el('div', { class: 'cand-foot' }, el('span', {}, el('b', { text: money(c.sal) + '/mån' }), el('small', { class: 'muted', text: d === 0 ? ' marknadslön' : ' ' + (d > 0 ? '+' : '−') + Math.abs(d) + ' % mot marknaden' })),
           btn('Anställ', 'hireok', { class: 'btn small primary', 'data-i': String(i) })));
@@ -192,7 +206,9 @@ export const ACTS = {
   },
   seg_rself: (t, c) => { const r = routeOfSheet(); if (!r) return; if (t.dataset.v === 'me') r.manual = 1; else delete r.manual; c.persist(); c.render(); },
   sauto: (t, c) => { const r = me().routes.find((x) => x.id === t.dataset.r); if (r) { delete r.ms; const h = hubChief(me(), routeHub(me(), r)); if (h && h.hs) r.mgr = h.hs; c.persist(); c.render(); } },
-  seg_sstrat: (t, c) => { const r = routeOfSheet(); if (r && MGR.includes(t.dataset.v)) { r.mgr = t.dataset.v; r.ms = 1; c.persist(); c.render(); } },
+  // byter du strategi sätter linjechefen det nya priset direkt (användaren 2026-12-20)
+  seg_sstrat: (t, c) => { const r = routeOfSheet(); if (r && MGR.includes(t.dataset.v)) { r.mgr = t.dataset.v; r.ms = 1; const n = stratNow(S.g, me(), r); c.persist(); c.render(); if (n) c.toast('Priset följer den nya strategin'); } },
+  snow: (t, c) => { const r = me().routes.find((x) => x.id === t.dataset.r); if (!r) return; const n = stratNow(S.g, me(), r); c.persist(); c.render(); c.toast(n ? 'Linjechefen har satt pris och turer efter strategin' : 'Pris och turer följer redan strategin'); },
   sfire: (t, c) => { S.sheet2 = { kind: 'firestaffq', id: t.dataset.id }; c.render(); },
   sfireok: (t, c) => { fireStaff(S.g, me(), t.dataset.id); S.sheet2 = null; if (S.sheet && S.sheet.kind === 'staff') S.sheet = null; c.persist(); c.render(); c.toast('Sparkad'); },
   seg_askmode: (t, c) => { const P = me(), ask = t.dataset.v === 'ask'; if (ask) P.ask = true; else { delete P.ask; S.g.props = []; } for (const p of P.staff || []) { if (ask) p.ask = true; else delete p.ask; } c.persist(); c.render(); },

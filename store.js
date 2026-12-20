@@ -163,15 +163,15 @@ export function validate(g) {
   const out = { v: 1, seed: int(g.seed, 0, 4294967295), rs: int(g.rs, -2147483648, 2147483647), m: int(g.m, 1960 * 12, 2041 * 12), start: int(g.start, 1960 * 12, 2041 * 12),
     cur: CURS.includes(g.cur) ? g.cur : 'SEK', diff: ['easy', 'normal', 'hard', 'expert'].includes(g.diff) ? g.diff : 'normal', nid: int(g.nid, 0, 1e9), me: 'P', al, over: null, events: [],
     stop: { events: stop.events !== false, delivery: stop.delivery !== false, cashLow: stop.cashLow !== false, loss: stop.loss !== false },
-    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired', 'subsidiary', 'subceo'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40), ...(n.by ? { by: str(n.by, 40) } : {}) })),
+    news: (Array.isArray(g.news) ? g.news : []).filter(isObj).slice(-60).map((n) => ({ m: int(n.m, 0, 30000), kind: ['bankrupt', 'new', 'closed', 'stateaid', 'accident', 'acquired', 'subsidiary', 'subceo', 'crisisaid'].includes(n.kind) ? n.kind : 'new', id: id(n.id) || 'x', name: str(n.name, 40), ...(n.by ? { by: str(n.by, 40) } : {}) })),
     usedPool: [] };
   const opt = isObj(g.opt) ? g.opt : {};
   out.opt = { auto: ['ask', 'A', 'B', 'C'].includes(opt.auto) ? opt.auto : 'ask', acc: opt.acc !== false };
   out.fx = num(g.fx, 0.75, 1.35, 1);
-  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'inv', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift', 'strat', 'use', 'camp', 'sell', 'hub'].includes(a.kind)).slice(-24).map((a) => {
+  out.advice = (Array.isArray(g.advice) ? g.advice : []).filter((a) => isObj(a) && ['match', 'raise', 'cut', 'season', 'hedge', 'ffp', 'low', 'inv', 'hire', 'replace', 'pay', 'close', 'alloc', 'more', 'shift', 'strat', 'use', 'camp', 'sell', 'hub', 'rival'].includes(a.kind)).slice(-24).map((a) => {
     if (a.kind === 'inv') return ['service', 'marketing', 'maint'].includes(a.k) && [1, -1].includes(a.d) ? { id: str(a.id, 20) || 'a', kind: 'inv', m: int(a.m, 0, 30000), k: a.k, d: a.d, v: int(a.v, 0, 100) } : null;
     const x = { id: str(a.id, 20) || 'a', kind: a.kind, m: int(a.m, 0, 30000) };
-    if (['season', 'peak', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane', 'open', 'promo'].includes(a.c)) x.c = a.c;
+    if (['season', 'peak', 'cap', 'price', 'freq', 'aware', 'rep', 'service', 'plane', 'open', 'promo', 'conn'].includes(a.c)) x.c = a.c;
     if (typeof a.cc === 'string' && /^[A-Z]{2}$/.test(a.cc)) x.cc = a.cc;
     if (id(a.r)) x.r = a.r; if (id(a.al) && al[a.al]) x.al = a.al;
     if (a.p != null) x.p = int(a.p, 0, 1e6); if (a.n != null) x.n = int(a.n, 0, a.kind === 'match' ? 4 : 9999);
@@ -183,7 +183,7 @@ export function validate(g) {
     if (id(a.to)) x.to = a.to; if (apId(a.b)) x.b = apId(a.b); if (['comp', 'shift'].includes(a.rec)) x.rec = a.rec; if (a.pr != null) x.pr = num(a.pr, -1e9, 1e9, 0);
     return x;
   }).filter((a) => a && (a.kind !== 'match' || (a.al && a.r && a.p)) && (a.kind !== 'low' || (a.r && a.c)) && (a.kind !== 'hire' || (a.role === 'hub' ? a.ap : a.r))
-    && (!['replace', 'pay'].includes(a.kind) || a.s) && (a.kind !== 'pay' || a.amt) && (a.kind !== 'close' || a.r) && (a.kind !== 'alloc' || (a.r && a.pl)) && (a.kind !== 'more' || a.r) && (a.kind !== 'strat' || (a.r && a.v)) && (a.kind !== 'use' || (a.pl && a.ap && a.b)) && (a.kind !== 'sell' || a.pl) && (a.kind !== 'hub' || a.ap) && (a.kind !== 'camp' || (a.r && (a.c === 'promo' || (a.c === 'aware' && a.cc)))) && (a.kind !== 'shift' || (a.r && a.rec && (a.to ? a.pl : a.b))));
+    && (!['replace', 'pay'].includes(a.kind) || a.s) && (a.kind !== 'pay' || a.amt) && (a.kind !== 'close' || a.r) && (a.kind !== 'alloc' || (a.r && a.pl)) && (a.kind !== 'more' || a.r) && (a.kind !== 'strat' || (a.r && a.v)) && (a.kind !== 'use' || (a.pl && a.ap && a.b)) && (a.kind !== 'sell' || a.pl) && (a.kind !== 'hub' || a.ap) && (a.kind !== 'camp' || (a.r && (a.c === 'promo' || (a.c === 'aware' && a.cc)))) && (a.kind !== 'shift' || (a.r && a.rec && (a.to ? a.pl : a.b))) && (a.kind !== 'rival' || (a.r && a.al && ['promo', 'price', 'service', 'conn'].includes(a.c))));
   const WHATS = ['freq+', 'freq-', 'price+', 'price-', 'match', 'cabin'];
   out.props = (Array.isArray(g.props) ? g.props : []).filter((x) => isObj(x) && id(x.r) && WHATS.includes(x.what)).slice(-60).map((x) => {
     const o = { id: str(x.id, 20) || 'x', r: x.r, what: x.what, m: int(x.m, 0, 30000) };

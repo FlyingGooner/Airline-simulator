@@ -394,6 +394,8 @@ Du har nav i New York och London och flyger Los Angeles–New York och New York�
 - Bytesresorna tävlar om resenärerna på samma sätt som direktflygen (se Marknadsandelar).
 - **Platser:** bytesresenärer och lokala resenärer delar på planets platser. Spelet prioriterar de som betalar mest per km. Rapporten visar hur många på varje linje som byter.
 - **Intäkt:** biljettpriset delas mellan sträckorna efter längd, så varje linjes resultat blir rättvist.
+- **Byten tar resenärer från direktlinjer** (2026-12-20): 30 % av ett bolags bytesresenärer på en resa hade annars flugit direkt med ett annat bolag (`XFER_STEAL`). De tas mest från dyra direktlinjer och sådana med sämre service, högst 15 % per resa och 25 % av en linjes ekonomiresenärer. Rapporten för linjen visar vilket bolag som tar flest (`st.cxa`, `st.cxn`, sparas inte).
+- **Motdrag:** linjechefen märker när ett större bolag (fler linjer) tar minst 2 % av linjens resenärer och föreslår det motdrag som väntas ge mest per månad: priskampanj (−20 % i tre månader), prisjustering (ett steg under konkurrenternas snitt, eller −8 %), högre service (hela bolaget) eller egen bytesservice. Förslaget säger vilket bolag det gäller, hur många resenärer de tar, vad motdraget väntas ge och kalkylen (`rivalMoves`, förslag `rival`). Högst ett per linje och halvår.
 - **Pris:** spelet sätter priset på bytesresor automatiskt utifrån priserna på sträckorna och konkurrensen, men du kan ändra rabatten för bytesresor per nav.
 
 ### Vad ett nav kostar och ger
@@ -673,6 +675,8 @@ I tycoonspel blir den som är stor ofta bara större. Det motverkas av:
 Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, startkapitalets förslag och variationen i efterfrågan. Spelet använder aldrig dold hjälp åt spelaren eller konkurrenterna (ingen "gummiband"), utom i läget Expert som står tydligt.
 
 ### Balanstesterna
+Testboten (`tools/balance.mjs`, 2026-12-20) räknar som en klok spelare: linjens resultat minus försäljning, reklam och bonusprogram (andel av intäkten), administration per plan och planets kapital (leasing eller värde × avskrivning + ränta). Den öppnar bara linjer som väntas bära sin fulla kostnad med marginal, tar bort plan eller lägger ned linjer som inte gör det, prissätter mot konkurrenternas snitt och öppnar nav efter spelets egen kalkyl (`hubIdea`). Hubbchefernas linjeförslag och administrationens navförslag räknar också med försäljningskostnaden (`routeEstimate(...).net`).
+
 `tools/balance.mjs` kör 50–100 spel per test med olika frön och startår och kontrollerar bland annat:
 - alla tre startpaketen överlever starten med kloka beslut i minst 95 %,
 - *passiv* går i konkurs eller stagnerar,
@@ -685,6 +689,21 @@ Svårighetsgraden ändrar hur skickliga konkurrenterna är, räntepåslaget, sta
 - varje kabinupplägg är bäst på någon typ av linje,
 - konkurrenterna överlever i rimlig takt, och marknadsandelarna ser trovärdiga ut,
 - ingen konkurrent får plötsliga hopp när den går från förenklad till detaljerad simulering.
+
+## Chefer: nivåer och mål
+Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbetar mot (användaren 2026-12-20):
+
+| Nivå | Kompetens | Linjechef: beläggning | Hubbchef: navets linjer med vinst | Administrativ chef: marginal | Mandat (andel av gränsen) |
+|---|---|---|---|---|---|
+| Junior (billig) | under 2,5 | 65 % | 60 % | 2 % | 25 % |
+| Erfaren | 2,5–3,7 | 75 % | 75 % | 5 % | 60 % |
+| Senior (dyr) | från 3,75 | 85 % | 90 % | 8 % | 100 % |
+
+- **Så når de målet:** linjechefen väljer flest turer som ändå når målet (`bestFreq(..., aim)`), och priset efter strategin mot konkurrenternas snitt i varje klass. En junior flyger alltså fler turer med emptare plan, en senior färre och fullare. En klass som ingen konkurrent har (t.ex. första klass) utgår från referenspriset för klassen, på samma nivå som konkurrenternas ekonomipris mot referensen.
+- **Varje månad:** en linjechef som hinner alla sina linjer (belastning högst 2) följer strategin varje månad; med högre belastning bara en del av linjerna (`lineReach`). "Utför strategin nu" och ett byte av strategi sätter pris och turer direkt (`stratNow`).
+- **Läge:** når chefen målet är hen minst *bra*; långt under (8 procentenheter, 3 för marginalen) är hen *svag*.
+- **Utveckling:** kompetensen växer med åren (mest före 35). Vid nästa nivå höjs lönen till 92 % av marknadslönen (`DEV_PAY`). Annars en liten real höjning, högst upp till 92 %. En senior som anställs direkt kostar 105–112 %. Att låta en junior växa blir därför billigare. Under 85 % av marknadslönen kan en bra chef lockas bort.
+- **Referenspriset** (`refFare`): penningvärdesindex för året × bränslets nivå × (30 + 0,085 USD/km upp till 2 000 km + 0,045 USD/km därutöver). Premium ekonomi ×1,45, business ×3 (×2,1 under 1 500 km), första klass ×5,5.
 
 ## Ekonomi
 - **Alla val har ekonomiska följder:** varje beslut i spelet (linjer, plan, kampanjer, satsningar, störningar, hjälp till andra bolag, uppköp) visar vad det kostar eller ger i vald valuta, och ungefärlig effekt på rykte, lojalitet och relationer, innan du bekräftar. Valutan väljs vid Nytt spel och kan bytas under Inställningar.
@@ -710,6 +729,7 @@ Det ska gå att låna för att växa, både till plan och till annat, mot ränto
 - **Lånetyper:**
   - *Flygplanslån:* när du köper ett plan kan du låna 70–85 % av priset med planet som säkerhet. Lägre ränta än banklån, 10–15 års löptid. Säljs planet går lånet först.
   - *Banklån:* för linjer, baser, uppköp eller kassa. 3–10 års löptid, högre ränta.
+  - *Krisen 2020–2021:* efterfrågan föll med mer än hälften. Staterna garanterade lån, så banken lånar då ut mot 85 % av flottans värde i stället för 50 % (`crisisAid`). En nyhet i mars 2020 berättar det.
   - *Kredit:* en checkkredit som täcker tillfälliga underskott, hög ränta, dras automatiskt (kan stängas av).
 - **Lånetak:** hur mycket du får låna beror på kreditbetyget och hur mycket skuld du redan har (t.ex. skuld högst 4–6 gånger årets rörelseresultat före avskrivningar). Banken säger nej när det blir för mycket.
 - **Fast eller rörlig ränta:** fast ränta låses vid lånet, rörlig följer basräntan varje år. Rörlig är billigare när räntan faller och farlig före 80-talets räntechock.

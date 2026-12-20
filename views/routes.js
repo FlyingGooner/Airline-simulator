@@ -1,5 +1,5 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, flyOk, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief } from '../sim.js';
+import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, flyOk, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief, targetOf } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 import { routeStaff } from './staff.js';
@@ -46,11 +46,15 @@ export const CAUSE = {
 };
 CAUSE.price.refText = 'Dyrt mot referenspriset';
 function analysis(g, P, r) {
-  const out = [el('h3', { class: 'sub-h', text: 'Administrationens analys' })];
-  if ((P.inv.admin ?? 2) < 2) return [...out, el('p', { class: 'muted', text: 'Med administration Normal eller högre (under Personal) analyseras linjen: varför beläggningen är låg och hur många turer som passar.' })];
+  // med linjechef sköter chefen turerna själv mot sitt mål (användaren 2026-12-20): ingen turanalys, bara målet och orsaker vid låg beläggning
+  const lc = lineChief(P, r.id);
+  const out = [el('h3', { class: 'sub-h', text: lc ? 'Linjechefens analys' : 'Administrationens analys' })];
+  if (lc) out.push(el('div', { class: 'est' }, kv('Mål för beläggningen', pct(targetOf(lc)))), el('p', { class: 'muted', text: 'Linjechefen styr turerna själv mot målet varje månad.' }));
+  if (lc && (!r.st || r.st.load >= 0.7)) return out;
+  if (!lc && (P.inv.admin ?? 2) < 2) return [...out, el('p', { class: 'muted', text: 'Med administration Normal eller högre (under Personal) analyseras linjen: varför beläggningen är låg och hur många turer som passar.' })];
   if (!r.st) return [...out, el('p', { class: 'muted', text: 'Analysen kommer efter första månaden.' })];
-  const bf = bestFreq(g, P, r);
-  out.push(el('div', { class: 'est' }, kv('Bästa turtäthet för 80 % beläggning', bf + ' turer/v'), bf !== r.freq ? null : kv('Nu', 'rätt antal turer', 'pos')));
+  const bf = lc ? r.freq : bestFreq(g, P, r);
+  if (!lc) out.push(el('div', { class: 'est' }, kv('Bästa turtäthet för 80 % beläggning', bf + ' turer/v'), bf !== r.freq ? null : kv('Nu', 'rätt antal turer', 'pos')));
   if (bf !== r.freq) out.push(el('div', { class: 'btn-row' }, btn('Använd ' + bf + ' turer/v', 'rbest', { class: 'btn', 'data-n': String(bf) })));
   if (r.st.load < 0.7) {
     const cs = diagnose(g, P, r).slice(0, (P.inv.admin ?? 2) >= 3 ? 3 : 2);

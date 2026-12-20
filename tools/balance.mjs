@@ -16,6 +16,7 @@ const quiet = process.argv.includes('--quiet'), dbg = +arg('debug', 0);
 const cur = arg('cur', 'SEK');
 
 const g = startGame({ year, cur, diff, pack, seed, me: { name: 'Testbolaget', code: 'TB', color: '#1d4e89', accent: '#ffffff', logo: { sym: 'star', shape: 'circle' }, home: arg('home', suggestHome(cur, pack, year)) } });
+g.m0 = g.m;
 g.opt.auto = 'ask';
 const P = g.al.P;
 const flying = (p) => !(p.del > g.m);
@@ -23,15 +24,34 @@ const flying = (p) => !(p.del > g.m);
 const reserve = () => 1.5e6 + (P.last ? Math.max(0, P.last.rev - P.last.ebitda) * 2 + P.last.amort * 2 : 0);
 const stats = { decisions: {}, accidents: 0, hubs: [], peak: 0, rows: [] };
 
+// Full kostnad för en linje (som en klok spelare räknar, inte bara linjens bidrag): försäljning, reklam och bonusprogram
+// som andel av intäkten, administration per plan och kapitalet (leasing, eller planets värde × avskrivning + ränta).
+const MKT = [0, 0.006, 0.015, 0.028, 0.045], FFP = [0, 0.012, 0.022];
+const OH = (y) => S.salesShare(y) + MKT[P.inv.marketing ?? 2] + FFP[P.ffp || 0];
+const ownCap = (v, y) => v * (0.006 + Math.max(0.02, S.baseRate(y) / 100 - 0.02) / 12);
+const capOf = (p, y) => (p.lease ? p.lease.fee : ownCap(S.planeValue(p, W.types[p.t], g.m), y));
+const capNew = (t, y) => Math.min(S.leaseFee(t, 1, y), ownCap(S.newPlanePrice(t, 1), y));
+const admOf = (t) => 60000 * Math.pow(t.seats / 150, 0.8);
+function routeNet(r, y) {
+  let c = 0;
+  for (const p of P.fleet) if (p.r === r.id && flying(p)) c += capOf(p, y) + admOf(W.types[p.t]);
+  return r.st.profit - r.st.rev * OH(y) - c;
+}
+const netHist = new Map(), priceK = new Map();
+const avgNet = (r) => { const h = netHist.get(r.id) || []; return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; };
 function priceAndFreq(y) {
   for (const r of P.routes.slice()) {
     if (!r.st) continue;
     const A = W.airports[r.a], B = W.airports[r.b], d = S.distKm(A, B), ref = S.refFare(d, y);
-    let f = 1;
-    if (r.st.load > 0.9) f = 1.03; else if (r.st.load < 0.7) f = 0.97;
-    const lo = style === 'lag' ? 0.5 : 0.6;
-    r.p.E = Math.round(Math.max(lo * ref, Math.min(1.25 * ref, r.p.E * f + (ref - r.p.E) * 0.05)));
-    r.p.B = Math.round(r.p.E * S.classMult('B', d)); r.p.F = Math.round(r.p.E * S.CLASS_MULT.F);
+    // pris: konkurrenternas snitt (Balans) eller referenspriset, justerat efter beläggningen
+    const rv = S.marketInfo(g, r.a, r.b).rivals.filter((x) => x.al.id !== P.id && x.r.st);
+    const base = rv.length ? rv.reduce((t, x) => t + x.r.p.E, 0) / rv.length : ref;
+    let k = priceK.get(r.id) ?? 1;
+    if (r.st.load > 0.92) k = Math.min(1.25, k + 0.03); else if (r.st.load < 0.62) k = Math.max(style === 'lag' ? 0.75 : 0.85, k - 0.03); else k += (1 - k) * 0.05;
+    priceK.set(r.id, k);
+    const want = Math.max(0.6 * ref, Math.min(1.6 * ref, base * k));
+    r.p.E = Math.round(r.p.E + (want - r.p.E) * 0.5);
+    r.p.B = Math.round(r.p.E * S.classMult('B', d)); r.p.F = Math.round(r.p.E * S.CLASS_MULT.F); if (r.p.W) r.p.W = Math.round(r.p.E * S.CLASS_MULT.W);
     const maxF = S.routeMaxFreq(g, P, r), pending = P.fleet.some((p) => p.r === r.id && p.del > g.m);
     // för många plan på linjen (mer än en halv plan i överskott): flytta ett till en ny linje
     const ps = P.fleet.filter((p) => p.r === r.id && flying(p));
@@ -41,8 +61,16 @@ function priceAndFreq(y) {
     const bf = S.bestFreq(g, P, r);
     if (bf > r.freq) r.freq = Math.min(bf, r.freq + 2); else if (bf < r.freq) r.freq = Math.max(bf, r.freq - 2);
     if (r.freq > maxF) r.freq = Math.max(1, maxF);
-    if (r.st.load > 0.86 && r.freq >= maxF && r.st.profit > 0) growRoute(r, y);
-    if (r.loss >= 6 && r.st.load < 0.6 && P.routes.length > 1) S.closeRoute(g, P, r.id);
+    // full kostnad, snitt över sex månader (säsongen jämnas ut)
+    const h = netHist.get(r.id) || []; h.push(routeNet(r, y) / Math.max(1, r.st.rev)); if (h.length > 6) h.shift(); netHist.set(r.id, h);
+    const net = avgNet(r), age = g.m - (r.since ?? g.m);
+    if (r.st.load > 0.86 && r.freq >= maxF && net > 0.06 && h.length >= 3) growRoute(r, y);
+    // olönsam efter full kostnad: ta bort ett plan (det dyraste) eller lägg ned linjen
+    else if (h.length >= 6 && age >= 9 && net < -0.02) {
+      const live = P.fleet.filter((p) => p.r === r.id && flying(p));
+      if (live.length > 1) { const q = live.sort((a, b) => capOf(b, y) - capOf(a, y))[0]; S.sellPlane(g, P, q.id); netHist.set(r.id, h.slice(-2)); }
+      else if (net < -0.08 && P.routes.length > 1) { S.closeRoute(g, P, r.id); netHist.delete(r.id); }
+    }
   }
 }
 const price0 = (t) => S.newPlanePrice(t, 1);
@@ -74,27 +102,32 @@ function growRoute(r, y) {
 }
 // Bästa nya linje från något av naven för ett visst plan (eller alla): som en klok spelare räknar boten på
 // uppskattad vinst (routeEstimate, samma som Ny linje i appen) och öppnar bara linjer som väntas gå med vinst.
-function bestCandidate(plane, need = 0) {
+function bestCandidate(plane, need = 0.08) {
   let best = null;
   const y = S.yearOf(g.m);
   for (const h of S.hubsOf(P)) {
     for (const c of S.routeCandidates(g, P, h, 10)) {
       const A = W.airports[h], B = W.airports[c.ap], d = S.distKm(A, B);
-      if (plane && !S.canFly(W.types[plane.t], A, B, y)) continue;
-      const t = plane ? W.types[plane.t] : S.bestType(d, A, B, y, Math.min(300, c.gap / 30));
-      if (!t) continue;
+      if (plane && !S.flyOk(W.types[plane.t], A, B, y)) continue;
+      // nytt plan: prova flera storlekar (som hubbchefen jämför typer), inte bara en
+      const types = plane ? [W.types[plane.t]] : [...new Set([Math.min(300, c.gap / 30), 40, 80, 130, 200].map((z) => S.bestType(d, A, B, y, z)).filter(Boolean))];
+      for (const t of types) {
       const pr = S.suggestPrices(h, c.ap, y);
       let e = null;
       for (let f = 1; f <= Math.min(S.maxTrips(d, t, y), 21); f++) { const x = S.routeEstimate(g, P, h, c.ap, t.id, 'std', f, pr); if (x && (!e || x.profit > e.profit)) e = { ...x, freq: f }; }
-      if (!e || (need != null && e.profit <= e.rev * need)) continue;
-      if (!best || e.profit > best.e.profit) best = { h, c, e, t };
+      if (!e) continue;
+      const net = e.profit - e.rev * OH(y) - (plane ? capOf(plane, y) : capNew(t, y)) - admOf(t);
+      if (need != null && net <= e.rev * need) continue;
+      if (!best || net > best.net) best = { h, c, e, t, net };
+      }
     }
   }
   return best;
 }
 const yearProfit = () => P.hist.slice(-12).reduce((s2, h) => s2 + (h.profit || 0), 0);
 function openFor(p, y) {
-  const b = bestCandidate(p, null);   // planet finns redan: bästa linjen även om den först går med förlust
+  // få linjer (start, efter en kris): bästa linjen ändå, ett bolag måste flyga något
+  const b = bestCandidate(p, P.routes.length < 3 || g.m - g.m0 < 24 ? null : -0.03);   // planet finns redan: bästa linjen om den ungefär bär sin fulla kostnad, annars säljs planet
   if (!b) return false;
   const A = W.airports[b.h], B = W.airports[b.c.ap], d = S.distKm(A, B), t = W.types[p.t];
   const freq = b.e.freq;
@@ -108,11 +141,14 @@ function expand(y) {
   if (P.cash < reserve() * 3 || (rev0 > 0 && debt0 > rev0 * 0.5)) return;
   const n = 1 + Math.floor(P.fleet.length / 12);
   for (let i = 0; i < n; i++) {
-    const b = bestCandidate(null);
+    // kravet på marginal efter full kostnad: 6 %, 3 % när kassan är mycket stor (pengarna gör ingen nytta på banken)
+    const b = bestCandidate(null, P.cash > reserve() * 15 ? 0.03 : 0.06);
     if (!b) return;
-    const t = b.t;
-    const res = buy(t, y);
+    const res = buy(b.t, y);
     if (!Array.isArray(res)) return;
+    // öppna linjen direkt med det nya planet (annars väljs samma linje igen och planet hamnar på en sämre linje)
+    if (flying(res[0])) S.addRoute(g, P, b.h, b.c.ap, [res[0].id], b.e.freq, S.suggestPrices(b.h, b.c.ap, y));
+    else return;
   }
 }
 function renew(y) {
@@ -126,16 +162,11 @@ function renew(y) {
   }
 }
 function hubs(y) {
-  if (S.hubsOf(P).length >= 4 || P.routes.length < 6) return;
-  // kandidater: linjernas ändpunkter och de största flygplatserna i hemlandet, störst och mest använd först
-  const seen = new Map(), home = W.airports[P.home];
-  for (const r of P.routes) for (const ap of [r.a, r.b]) seen.set(ap, (seen.get(ap) || 0) + 1);
-  for (const a of Object.values(W.airports)) if (a.cc === home.cc && a.size >= 3) seen.set(a.id, (seen.get(a.id) || 0) + 2);
-  const list = [...seen.entries()].filter(([ap]) => W.airports[ap].size >= 3 && !S.hubBlock(g, P, ap)).sort((a, b) => W.airports[b[0]].size * 3 + b[1] - (W.airports[a[0]].size * 3 + a[1]));
-  if (!list.length) return;
-  const ap = list[0][0], c = S.hubCost(ap, y);
-  if (P.cash < c.one + reserve() * 0.5) return;
-  if (!S.openHub(g, P, ap)) stats.hubs.push(y + ' ' + ap);
+  // som administrationens förslag (newHubAdvice): först fyll navet med linjer, sedan spelets egen kalkyl (hubIdea)
+  if (S.hubsOf(P).length >= 4 || P.routes.length / S.hubsOf(P).length < 8 || (P.hist.length >= 12 && yearProfit() <= 0)) return;
+  const x = S.hubIdea(g, P, y);
+  if (!x || x.pr <= 0 || P.cash < x.amt + reserve() * 2) return;
+  if (!S.openHub(g, P, x.ap)) stats.hubs.push(y + ' ' + x.ap);
 }
 function finance() {
   // kassakris: sälj lediga plan och plan på linjer med förlust
@@ -172,7 +203,7 @@ while (!g.over && S.yearOf(g.m) <= to) {
     for (const p of P.fleet.filter((x) => flying(x) && !x.r)) { if (!openFor(p, y)) { p.idleB = (p.idleB || 0) + 1; if (p.idleB > 4) S.sellPlane(g, P, p.id); } }
     if (g.m % 6 === 0) renew(y);
     if (g.m % 3 === 0) expand(y);
-    if (g.m % 24 === 6) hubs(y);
+    if (g.m % 12 === 6) hubs(y);
   }
   S.stepMonth(g);
   if (dumpY && S.yearOf(g.m) === dumpY && S.monthOf(g.m) === 6) dump();
