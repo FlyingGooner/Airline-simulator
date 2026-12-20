@@ -1134,3 +1134,15 @@ T.test('hubbchefen jämför plantyper: ett större plan väljs när det ger mer 
     T.ok(x.real - x.lease >= top * 0.97, 'valet är nära det bästa av alla typer: ' + Math.round(x.real - x.lease) + ' mot ' + Math.round(top));
   }
 });
+T.test('administrationen föreslår ett nytt nav med kalkyl, och "Gör det" öppnar det', () => {
+  const g = game(2005, 3), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const x = S.hubIdea(g, P, y);
+  T.ok(x && x.ap && x.ap !== P.home && x.pr > 0 && x.amt > 0 && !S.hubsOf(P).includes(x.ap), 'förslag ' + JSON.stringify(x));
+  P.cash = 1e10;
+  g.advice = [{ id: 'ah', kind: 'hub', m: g.m, ...x }];
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((a) => a.kind === 'hub' && a.ap === x.ap), 'sparas');
+  const c0 = P.cash;
+  T.ok(S.applyAdvice(g, 'ah') !== false, 'genomförs');
+  T.ok(S.hubsOf(P).includes(x.ap) && P.cash < c0, 'navet öppnat och betalt');
+});

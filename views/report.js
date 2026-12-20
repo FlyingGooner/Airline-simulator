@@ -82,7 +82,7 @@ export function launchCard(t, heading = false) {
       row('Pris nytt', money(t.price) + diff(t.price, o && o.price, false))),
     heading ? el('p', { class: 'muted', text: 'Kan köpas under Flotta → Köp nytt plan.' }) : null);
 }
-const DID = { use: 'nya linjer med lediga plan', sell: 'sålda plan', camp: 'kampanjer', strat: 'strategibyten', raise: 'prishöjningar', more: 'beställda plan', alloc: 'insatta plan', shift: 'flyttade plan och linjer', close: 'nedlagda linjer', low: 'åtgärder vid låg beläggning', match: 'prisjusteringar', inv: 'satsningar', pay: 'lönehöjningar', season: 'säsongslinjer', cut: 'färre turer' };
+const DID = { use: 'nya linjer med lediga plan', sell: 'sålda plan', camp: 'kampanjer', strat: 'strategibyten', raise: 'prishöjningar', more: 'beställda plan', alloc: 'insatta plan', shift: 'flyttade plan och linjer', close: 'nedlagda linjer', low: 'åtgärder vid låg beläggning', match: 'prisjusteringar', inv: 'satsningar', pay: 'lönehöjningar', season: 'säsongslinjer', cut: 'färre turer', hub: 'nya nav' };
 function eventText(e) {
   if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';

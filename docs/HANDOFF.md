@@ -171,6 +171,9 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.49 (2026-12-20) – administrationen föreslår nya nav
+- Nytt förslag `hub` (användaren): en gång i kvartalet, när bolaget har minst tio linjer per nav, ser administrationen över flygplatser (storlek ≥ 3, tillåtna enligt `hubBlock`, inte i en stad där bolaget redan har nav) och föreslår den med bäst kalkyl: de tre bästa nya linjerna därifrån med leasade plan minus navets kostnad per månad (`hubIdea`). Kortet visar underlag, möjliga linjer, kostnad att öppna och per månad, kassa och kalkyl; Gör det öppnar navet. Räknas mot mandatets gräns.
+
 ## 0.2.48 (2026-12-20) – sälja, lojalitet med prisband, mandat, chefernas roller, större plan
 - Sälja (användaren): ett plan föreslås säljas när varken en befintlig linje (full, lönsam, inga fler turer) eller en ny linje från något nav lönar sig – lediga plan efter en månad, och ett plan på en halvtom linje (`shiftIdea` → `sell` med `r`). Planen köps och säljs av administrationen när det finns en administrativ chef.
 - Lojalitet med prisband (användaren): lojala resenärer ser vårt pris som konkurrenternas snitt så länge det ligger inom ±15 % (affär) / ±5 % (fritid); bonusprogram +2,5 pe per nivå, sämre service än bästa konkurrenten −5 pe per steg; utanför bandet försvinner effekten över 10 pe (`allocate`). Balans 12 spel 1960–2040 före/efter: branschens marginal 1980 5,8/5,4 %, 2000 5,5/5,7 %, AI-bolag 45/47 och 72/71. Testboten går i konkurs i alla 12 spel både före och efter (känt, task "balans och genomspelning"), i snitt 2006 före och 2013 efter.

@@ -1515,6 +1515,7 @@ export function advise(g, me, y) {
   stratAdvice(g, me, y, c);   // linjechefer som vill byta strategi
   useAdvice(g, me, y, c);     // hubbchefer med lediga plan
   crossHubAdvice(g, me, y, c);   // administrationen: plan mellan nav
+  newHubAdvice(g, me, y, c);     // administrationen: nytt nav
   campAdvice(g, me, y, c);    // linjechefer som vill köra en kampanj
   // den administrativa chefen: en bra chef ser mer (fler råd), utan chef ser administrationen mindre
   const ac = admChief(me), acq = ac ? 0.6 + 0.6 * staffQ(g, me, ac) : 0.75;
@@ -1572,6 +1573,7 @@ export function adviceOwner(me, a) {
 export function adviceCost(g, me, a) {
   const r = a.r && me.routes.find((x) => x.id === a.r);
   if (a.kind === 'camp' && a.c === 'aware') return a.p || 0;
+  if (a.kind === 'hub') return a.amt || 0;
   if (a.kind === 'low' && a.c === 'aware' && a.cc) return campaignCost(g, a.cc, 3);
   if (a.kind === 'more' && r) { const t = moreTypes(g, me, r)[0]; return t ? newPlanePrice(W.types[t]) : 0; }
   if (a.kind === 'pay') { const p = (me.staff || []).find((x) => x.id === a.s); return p ? Math.max(0, a.amt - p.sal) : 0; }
@@ -1599,7 +1601,7 @@ function adviceValid(g, me, a) {
   if (a.al && (!g.al[a.al] || g.al[a.al].dead)) return false;
   const st = me.staff || [];
   if ((a.s && !st.some((p) => p.id === a.s)) || (a.by && !st.some((p) => p.id === a.by))) return false;
-  if (a.ap && !hubsOf(me).includes(a.ap)) return false;
+  if (a.ap && a.kind !== 'hub' && !hubsOf(me).includes(a.ap)) return false;
   if (a.kind === 'hire' && (a.role === 'hub' ? hubChief(me, a.ap) : lineChief(me, a.r))) return false;
   if (a.pl && !me.fleet.some((p) => p.id === a.pl)) return false;
   if (a.kind === 'shift' && a.b) { const r = me.routes.find((x) => x.id === a.r), hub = r && routeHub(me, r); if (me.routes.some((x) => (x.a === hub && x.b === a.b) || (x.b === hub && x.a === a.b))) return false; }
@@ -1607,6 +1609,7 @@ function adviceValid(g, me, a) {
   if (a.kind === 'shift' && a.pl && !a.to && !me.fleet.some((p) => p.id === a.pl && p.r === a.r)) return false;
   if (a.kind === 'shift' && a.to && (!me.routes.some((r) => r.id === a.to) || !me.fleet.some((p) => p.id === a.pl && p.r === a.r))) return false;
   if (a.kind === 'use') { const p = me.fleet.find((x) => x.id === a.pl); if (!p || p.r || (p.lent > g.m) || !flyOk(W.types[p.t], W.airports[a.ap], W.airports[a.b], yearOf(g.m)) || me.routes.some((x) => (x.a === a.ap && x.b === a.b) || (x.b === a.ap && x.a === a.b))) return false; }
+  if (a.kind === 'hub' && hubBlock(g, me, a.ap)) return false;
   if (a.kind === 'sell' && !me.fleet.some((p) => p.id === a.pl && (p.r || null) === (a.r || null))) return false;
   if (a.kind === 'camp') { const r = me.routes.find((x) => x.id === a.r); if (!r || (r.promo && r.promo.until > g.m) || (a.c === 'aware' && me.camp && me.camp[a.cc] > g.m)) return false; }
   if (a.kind === 'alloc' && !allocOk(g, me, me.fleet.find((p) => p.id === a.pl), me.routes.find((r) => r.id === a.r))) return false;
@@ -1625,6 +1628,7 @@ export function applyAdvice(g, id, pick) {
     if (!nr) return false;
   }
   else if (a.kind === 'sell') { const p = me.fleet.find((x) => x.id === a.pl); if (!p || (p.r || null) !== (a.r || null)) return false; sellPlane(g, me, p.id); }
+  else if (a.kind === 'hub') { if (openHub(g, me, a.ap)) return false; }
   else if (a.kind === 'camp' && r) {
     if (a.c === 'aware') { if (!a.cc || !campaign(g, me, 'ad', a.cc, 0, CAMP_MO)) return false; }
     else campaign(g, me, 'promo', r.id, CAMP_PCT, CAMP_MO);
@@ -2361,6 +2365,35 @@ function useAdvice(g, me, y, c) {
     const ac = admChief(me);
     c.push({ kind: 'sell', pl: p.id, pr: Math.round(saleNet(g, me, p)), by: (ac && !sickNow(g, ac) ? ac : hs[0]).id, w: 3 });
   }
+}
+// Nytt nav (användaren 2026-12-20): administrationen föreslår ett nav där underlaget är störst, som hubbchefen föreslår linjer.
+// Kalkyl: de tre bästa nya linjerna därifrån (plan leasade) minus navets kostnad per månad. Högst ett förslag åt gången.
+export function hubIdea(g, me, y) {
+  const best = [], cities = new Set(hubsOf(me).map((h) => W.airports[h].city));   // inte i en stad där bolaget redan har ett nav
+  const list = W.apList.filter((a) => a.size >= 3 && !cities.has(a.city) && !hubBlock(g, me, a.id)).sort((a, b) => b.size - a.size || (W.cities[b.city].pop || 0) - (W.cities[a.city].pop || 0)).slice(0, 16);
+  for (const a of list) {
+    const cs = routeCandidates(g, me, a.id, 6), A = W.airports[a.id];
+    let tot = 0, n = 0;
+    for (const c of cs.slice(0, 3)) {
+      const B = W.airports[c.ap], d = distKm(A, B), t = bestType(d, A, B, y, Math.max(60, Math.min(300, c.gap / 30)));
+      if (!t) continue;
+      const pr = suggestPrices(a.id, c.ap, y), per = maxTrips(d, t, y);
+      let v = -Infinity;
+      for (const f of [Math.max(1, Math.round(per / 2)), per, per * 2]) { const e = routeEstimate(g, me, a.id, c.ap, t.id, 'std', f, pr); v = Math.max(v, e.profit - leaseFee(t, f > per ? 2 : 1, y) * (f > per ? 2 : 1)); }
+      if (v > 0) { tot += v; n++; }
+    }
+    const hc = hubCost(a.id, y), net = tot - hc.month;
+    if (n >= 2 && net > 0) best.push({ ap: a.id, pr: Math.round(net), n: cs.filter((c) => c.gap > 0).length, p: Math.round(cs.reduce((t2, c) => t2 + Math.max(0, c.gap), 0)), amt: Math.round(hc.one) });
+  }
+  return best.sort((a, b) => b.pr - a.pr)[0] || null;
+}
+function newHubAdvice(g, me, y, c) {
+  if (me.routes.length < 6 || (me.hubs || []).length >= 6 || (g.advice || []).some((a) => a.kind === 'hub')) return;
+  const ac = admChief(me), q = ac ? staffQ(g, me, ac) : 0.3;
+  if (monthOf(g.m) % 3 !== 0 || (ac && sickNow(g, ac)) || rng(g) > 0.3 + 0.6 * q) return;   // en gång i kvartalet ser administrationen över näten
+  if (me.routes.length / hubsOf(me).length < 10) return;   // navet har plats för fler linjer: först dem
+  const x = hubIdea(g, me, y);
+  if (x && me.cash > x.amt) c.push({ kind: 'hub', ...x, ...(ac ? { by: ac.id } : {}), w: 2.5 });
 }
 // Samordning mellan nav (användaren 2026-12-20): med flera nav flyttar administrationen ett plan från en halvtom linje i ett nav
 // till en full linje i ett annat, när navets egen hubbchef inte har något plan att ge. Planet ska klara sträckan.
