@@ -7,7 +7,7 @@ import { routeStaff } from './staff.js';
 export function render() {
   const P = me(), hs = hubsOf(P), cur = hs.includes(S.hub) ? S.hub : P.home, all = S.rhub === 'all' && hs.length > 1;
   // med flera nav: välj vilket nav du arbetar i (filtrerar linjerna och byter bakgrund), eller alla
-  const rs = P.routes.filter((r) => all || hs.length < 2 || r.a === cur || r.b === cur).sort((a, b) => (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));
+  const rs = P.routes.filter((r) => all || hs.length < 2 || r.a === cur || r.b === cur).sort((a, b) => (b.st ? b.st.load : -1) - (a.st ? a.st.load : -1) || (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));   // beläggning, fullast först (användaren 2026-12-20); nya och vilande sist
   const tot = rs.reduce((s, r) => s + (r.st ? r.st.profit : 0), 0), pax = rs.reduce((s, r) => s + (r.st ? r.st.pax : 0), 0);
   const out = [el('h1', { class: 'title', text: 'Linjer' })];
   if (hs.length > 1) out.push(seg('rhub', [...hs.map((h) => [h, W.airports[h].name]), ['all', 'Alla']], all ? 'all' : cur));
