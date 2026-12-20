@@ -743,6 +743,8 @@ Det ska gå att låna för att växa, både till plan och till annat, mot ränto
 - **Lånetak:** hur mycket du får låna beror på kreditbetyget och hur mycket skuld du redan har (t.ex. skuld högst 4–6 gånger årets rörelseresultat före avskrivningar). Banken säger nej när det blir för mycket.
 - **Fast eller rörlig ränta:** fast ränta låses vid lånet, rörlig följer basräntan varje år. Rörlig är billigare när räntan faller och farlig före 80-talets räntechock.
 - **Amortering:** varje månad (annuitet). Du kan lösa lån i förtid mot en liten avgift.
+- **Köpa loss leasade plan** (användaren 2026-12-20): Flotta → Leasade plan (n) listar dem; i planets blad finns Köpa loss: kontant eller flygplanslån på 80 % (15 år), med hyran som försvinner och lånets ungefärliga månadskostnad. Priset är marknadsvärdet, plus 8 % så länge avtalet gäller (`buyoutPrice`, `buyoutLease`).
+- **Guide** (2026-12-20): `guide.html` (+ `guide.css`, `guide.js`, i `ASSETS`), öppnas från Inställningar → Guide och har en knapp i hörnet tillbaka till spelet. Text på svenska och engelska i `guide.js` (språk från `ab.lang`). Visas inte i single-HTML-filen.
 - **Köpa plan:** i Skaffa plan väljer du betalning: kontant, flygplanslån (visar ränta, månadskostnad och löptid innan du bekräftar) eller leasing.
 - **Bolaget → Lån:** alla lån med ränta, kvarvarande skuld, månadskostnad och kreditbetyg, och knappar för nytt lån och lösen.
 - Konkurrenterna lånar på samma villkor.

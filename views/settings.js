@@ -22,6 +22,10 @@ export function render() {
       el('div', { class: 'row static' }, el('span', { class: 'row-main', text: 'Språk' }), btn('Svenska / English', 'lang', { class: 'link' })),
       sw('glass', !self.Glass || self.Glass.on, 'Genomskinligt glas'),
 ),
+    // Guiden (användaren 2026-12-20): egen sida guide.html, bara när spelet körs som app (inte i single-HTML-filen)
+    document.querySelector('script[type="module"][src]') ? card('', el('h2', { text: 'Guide' }),
+      el('p', { class: 'muted', text: 'Hur du spelar bäst, vad svårighetsgraderna innebär och hur alla funktioner fungerar.' }),
+      btn('Öppna guiden', 'guide', { class: 'btn primary' })) : null,
     dataCard(),
     card('', el('h2', { text: 'Spelet' }), el('p', { class: 'muted', text: 'Spelet sparas efter varje spelad period och när appen stängs.' }),
       btn('Spara och gå till start', 'quit', { class: 'btn' })),
@@ -44,6 +48,7 @@ export const SHEETS = {
 export const ACTS = {
   autod: (t) => { S.g.opt.auto = t.value; },
   accon: (t) => { S.g.opt.acc = t.checked; },
+  guide: () => { location.href = 'guide.html'; },
   setcur: (t, c) => { S.g.cur = t.dataset.v; c.persist(); c.render(); },
   glass: (t) => { if (self.Glass) self.Glass.set(t.checked); },
   lang: () => { if (self.I18N && self.I18N.ask) self.I18N.ask(); },

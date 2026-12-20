@@ -175,6 +175,20 @@ T.test('leasing: köpa loss kostar marknadsvärdet plus 8 % under avtalet', () =
   T.ok(!p.lease && P.cash < 2, 'ägt och betalt');
   T.eq(S.buyoutLease(g, P, p.id, 'cash'), 'gone');
 });
+T.test('leasing: köpa loss med flygplanslån 80 %', () => {
+  const g = game(1990, 2), P = g.al.P, t = W.typeList.find((x) => S.typeAvail(x, 1990) && x.size === 'jet');
+  const [p] = S.buyNew(g, P, t, 1, 'std', 'lease');
+  while (p.del > g.m) S.stepMonth(g);
+  const price = S.buyoutPrice(g, p), n0 = P.loans.length;
+  P.cash = Math.round(price * 0.2) - 10;
+  T.eq(S.buyoutLease(g, P, p.id, 'loan'), 'cash', 'för lite för insatsen');
+  P.cash = Math.round(price * 0.2) + 10;
+  T.eq(S.buyoutLease(g, P, p.id, 'loan'), null);
+  const l = P.loans[P.loans.length - 1];
+  T.ok(P.loans.length === n0 + 1 && l.kind === 'plane' && l.pl[0] === p.id, 'lånet hör till planet');
+  T.ok(Math.abs(l.amt - (price - Math.round(price * 0.2))) < 2 && Math.abs(P.cash - 10) < 2, 'insats 20 %');
+  T.ok(!p.lease && S.planeLoanPayoff(P, p.id) > 0, 'ägt med lån');
+});
 T.test('uppköp: skäl, spärrar och sammanslagning', () => {
   const g = game(1995, 2), P = g.al.P;
   for (let i = 0; i < 3; i++) S.stepMonth(g);
