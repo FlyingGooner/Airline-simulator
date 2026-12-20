@@ -284,7 +284,7 @@ export const ACTS = {
   },
   buyout: (t, c) => { const res = buyoutLease(S.g, me(), t.dataset.id, t.dataset.pay); if (res) { c.toast(fail[res] || 'Det gick inte'); return; } c.persist(); c.render(); c.toast('Planet är ert nu'); },
   buynew: (t, c) => { S.sheet = { kind: 'buy' }; c.render(); },
-  buyfor: (t, c) => { S.sheet = { kind: 'buy', r: t.dataset.r }; c.render(); },
+  buyfor: (t, c) => { S.sheet = { kind: 'buy', r: t.dataset.r, t: t.dataset.t || null }; c.render(); },
   buyused: (t, c) => { S.sheet = { kind: 'used' }; c.render(); },
   plane: (t, c) => { S.sheet = { kind: 'plane', id: t.dataset.id }; c.render(); },
   frepl: (t, c) => {   // ersätt plan av typen: förmarkera de gamla och slitna, annars alla på linje

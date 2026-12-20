@@ -1640,7 +1640,7 @@ export function adviceCost(g, me, a) {
   if (a.kind === 'hub') return a.amt || 0;
   if (a.kind === 'rival') return a.c === 'service' || a.c === 'conn' ? (a.amt || 0) * 3 : 0;
   if (a.kind === 'low' && a.c === 'aware' && a.cc) return campaignCost(g, a.cc, 3);
-  if (a.kind === 'more' && r) { const t = moreTypes(g, me, r)[0]; return t ? newPlanePrice(W.types[t]) : 0; }
+  if (a.kind === 'more' && r) { const t = a.t || moreTypes(g, me, r)[0]; return t ? newPlanePrice(W.types[t]) : 0; }
   if (a.kind === 'pay') { const p = (me.staff || []).find((x) => x.id === a.s); return p ? Math.max(0, a.amt - p.sal) : 0; }
   if (a.kind === 'inv' && a.d > 0) return Math.max(0, (invCost(me, a.k, Math.min(4, me.inv[a.k] + 1)) || 0) - (invCost(me, a.k, me.inv[a.k]) || 0));
   return 0;
@@ -1655,7 +1655,7 @@ function mandate(g, me) {
     if (!o || !o.md || sickNow(g, o)) continue;
     const cost = adviceCost(g, me, a), own = per.get(o.id) || 0;
     if (spent + cost > lim || own + cost > lim * TIER_MANDATE[tierOf(o)] || (cost > 0 && me.cash - cost < 0)) continue;   // nivån styr hur mycket chefen själv får använda
-    const pick = a.kind === 'more' && a.r ? moreTypes(g, me, me.routes.find((x) => x.id === a.r))[0] : undefined;
+    const pick = a.kind === 'more' && a.r ? a.t || moreTypes(g, me, me.routes.find((x) => x.id === a.r))[0] : undefined;
     if (applyAdvice(g, a.id, pick) === false) continue;
     spent += cost; per.set(o.id, own + cost); did.push(a.kind);
   }
@@ -2740,7 +2740,8 @@ export function orderFor(g, me, r, t, n, preset, pay) {
   return res;
 }
 export function orderMore(g, me, r, pick) {
-  const ts = moreTypes(g, me, r), tid = pick && ts.includes(pick) ? pick : ts[0];
+  const y = yearOf(g.m), okT = (id) => W.types[id] && typeAvail(W.types[id], y) && flyOk(W.types[id], W.airports[r.a], W.airports[r.b], y);
+  const tid = pick && okT(pick) ? pick : moreTypes(g, me, r)[0];   // planet i rådet gäller även efter omladdning (st.sp sparas inte)
   if (!tid) return 'notavail';
   const on = me.fleet.filter((p) => p.r === r.id && !(p.del > g.m)), p0 = on.find((p) => p.t === tid) || on[0];
   const same = !p0 ? 'loan' : p0.lease ? 'lease' : planeLoanPayoff(me, p0.id) > 0 ? 'loan' : 'cash';
@@ -2786,7 +2787,7 @@ function allocAdvice(g, me, y, c) {
     if (!by || sickNow(g, by) || rng(g) > 0.25 + 0.5 * staffQ(g, me, by)) continue;
     const p = free.filter((x) => allocOk(g, me, x, r)).sort((a, b) => Math.abs(W.types[a.t].seats - r.st.seats / Math.max(1, r.freq * 8.69)) - Math.abs(W.types[b.t].seats - r.st.seats / Math.max(1, r.freq * 8.69)))[0];
     if (!p) {   // inget ledigt plan: be om ett till av samma slag, om inget redan är på väg
-      if (r.st.load >= 0.93 && r.st.rev > 0 && r.st.profit > 0 && !me.fleet.some((x) => x.for === r.id) && moreTypes(g, me, r).length) { c.push({ kind: 'more', r: r.id, n: Math.round(r.st.load * 100), by: by.id, w: 3}); if (--left <= 0) return; }
+      if (r.st.load >= 0.93 && r.st.rev > 0 && r.st.profit > 0 && !me.fleet.some((x) => x.for === r.id) && moreTypes(g, me, r).length) { const mg = moreGain(g, me, r)[0]; c.push({ kind: 'more', r: r.id, n: Math.round(r.st.load * 100), by: by.id, w: 3, t: mg.t, pr: mg.gain, p: mg.pax }); if (--left <= 0) return; }   // planet sparas i rådet
       continue;
     }
     c.push({ kind: 'alloc', r: r.id, pl: p.id, n: Math.round(r.st.load * 100), by: by.id, w: 3 });

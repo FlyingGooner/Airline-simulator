@@ -31,7 +31,7 @@ const ADV = {
   low: ['Låg beläggning', ''],
   inv: ['', ''],
   alloc: ['Linjen är full och ett plan står ledigt', 'Får vi sätta in planet på linjen?'],
-  more: ['Linjen är full och behöver ett plan till', 'Beställa det plan som ger mest, räknat på kostnad och resenärerna som inte får plats? Samma inredning och betalning som linjens plan. Det sätts in på linjen direkt.'],
+  more: ['Linjen är full och behöver ett plan till', 'Beställa planet som ger mest, räknat på kostnad och resenärerna som inte får plats? Du väljer betalning i nästa steg. Planet sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
   shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''],
@@ -87,7 +87,7 @@ export function adviceList(g) {
     if (a.kind === 'match' && r && rv) rows.push(kv('Deras pris', fare(a.p)), kv('Vårt pris', fare(r.p.E)), kv('Deras resenärer', int((rv.routes.find((z) => z.st && ((z.a === r.a && z.b === r.b) || (z.a === r.b && z.b === r.a))) || { st: { pax: 0 } }).st.pax)),
       kv('Våra resenärer', int(r.st ? r.st.pax : 0)), kv('Deras service', LEVEL[a.n]), kv('Vår service', LEVEL[P.inv.service]));
     if (a.kind === 'low' && r && r.st) rows.push(kv('Beläggning', pct(r.st.load)), kv('Främsta orsaken', CAUSE[a.c][0]));
-    let iq = null, gain = null, picks = null;
+    let iq = null, gain = null, picks = null, moreT = null;
     if (a.kind === 'raise' && r && lineChief(P, r.id)) {   // linjechefen: full i flera månader, planen räcker inte till fler turer
       iq = ['Linjen har varit full i flera månader', 'Höja priserna 10 % över strategin? Linjechefen sänker igen när planen inte längre är fulla. Du kan också beställa ett plan till under Flotta.'];
       if (r.pu) rows.push(kv('Över strategin nu', '+' + r.pu + ' %'));
@@ -116,8 +116,9 @@ export function adviceList(g) {
     if (a.kind === 'pay' && sp) rows.push(kv(ROLE[sp.role], STATE[staffState(g, P, sp)]), kv('Lön nu', money(sp.sal)), kv('Ny lön', money(a.amt)), kv('Kostnad per månad', money(a.amt - sp.sal, { sign: true }), 'neg'));
     if (a.kind === 'more' && r && r.st) {
       rows.push(kv('Beläggning', pct(r.st.load)), kv('Turer nu', r.freq + ' turer/v'), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'));
-      const best = moreGain(g, P, r)[0];   // bästa typen sett till kostnad och extra resenärer
-      if (best) rows.push(kv('Bästa plan', typeName(best.t)), kv('Fler resenärer', '+' + int(best.pax) + '/mån'), kv('Väntas ge', money(best.gain, { sign: true }) + '/mån', 'pos'));
+      const best = a.t ? { t: a.t, pax: a.p, gain: a.pr } : moreGain(g, P, r)[0];   // planet chefen räknade på (sparat i rådet)
+      if (best) rows.push(kv('Plan', typeName(best.t)), kv('Platser', int(W.types[best.t].seats)), best.pax ? kv('Fler resenärer', '+' + int(best.pax) + '/mån') : null, best.gain != null ? kv('Väntas ge', money(best.gain, { sign: true }) + '/mån', 'pos') : null);
+      moreT = best ? best.t : null;
     }
     if (a.kind === 'alloc' && r && r.st) {
       const pl = P.fleet.find((p) => p.id === a.pl);
@@ -191,7 +192,7 @@ export function adviceList(g) {
       sp ? el('small', { 'data-no-tr': '', text: sp.n }) : null,
       rows.length ? el('div', { class: 'est' }, rows.filter(Boolean)) : null, gain ? el('p', { class: 'muted', text: gain }) : null, el('p', { text: iq ? iq[1] : a.kind === 'low' ? LOW_Q[a.c] : q }),
       picks ? el('p', { class: 'muted', text: 'Linjen har flera typer. Välj vilken:' }) : null,
-      choice || el('div', { class: 'btn-row' }, picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
+      choice || el('div', { class: 'btn-row' }, a.kind === 'more' ? (moreT ? btn('Gör det', 'buyfor', { class: 'btn primary', 'data-r': a.r, 'data-t': moreT }) : null) : picks ? picks.map((tid) => btn(typeName(tid), 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': tid, 'data-no-tr': '' })) : btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id }),
         a.kind === 'more' && a.r ? btn('Välj annat plan', 'buyfor', { class: 'btn', 'data-r': a.r }) : null,
         self ? btn('Välj själv', 'hire', { class: 'btn', 'data-role': a.role || (sp && sp.role), 'data-at': a.kind === 'hire' ? (a.role === 'hub' ? a.ap : a.r) : sp && sp.at }) : null,
         btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id })));
