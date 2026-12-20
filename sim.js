@@ -517,7 +517,8 @@ export function sellPlane(g, al, pid) {
   const p = al.fleet.find((x) => x.id === pid);
   if (!p || p.del > g.m) return 0;
   // leasat plan lämnas tillbaka: tre månaders hyra om avtalet inte har gått ut
-  const v = p.lease ? -(p.lease.until > g.m ? p.lease.fee * 3 : 0) : Math.round(planeValue(p, W.types[p.t], g.m) * 0.95);
+  const bv = p.lease ? 0 : planeValue(p, W.types[p.t], g.m), v = p.lease ? -(p.lease.until > g.m ? p.lease.fee * 3 : 0) : Math.round(bv * 0.95);
+  if (!p.lease) al.xsale = (al.xsale || 0) + (v - bv);   // försäljningen mot bokfört värde (5 % under): bokförs i resultatet, kassan har redan fått priset
   detachPlane(g, al, p);
   al.fleet = al.fleet.filter((x) => x !== p);
   al.cash += v - planeLoanPayoff(al, p.id, true);
@@ -830,10 +831,11 @@ function closeMonth(g, al, a, y) {
   const ebitda = a.rev + other - opex;
   // avskrivning: planens värde minskar ca 7 % om året (samma kurva som planeValue)
   const dep = al.fleet.filter((p) => !(p.del > g.m) && !p.lease).reduce((s, p) => s + planeValue(p, W.types[p.t], g.m) * 0.006, 0);
-  const profit = ebitda - interest - dep;
+  const sale = al.xsale || 0; al.xsale = 0;   // resultat vid försäljning av plan (ingen kassaeffekt här)
+  const profit = ebitda - interest - dep + sale;
   al.cash += a.rev + other - opex - interest - amort;
   al.last = { m: g.m, rev: Math.round(a.rev), fuel: Math.round(a.fuel), crew: Math.round(a.crew), maint: Math.round(a.maint), fees: Math.round(a.fees), service: Math.round(a.service),
-    marketing: Math.round(marketing), ffp: Math.round(ffpCost), sales: Math.round(sales), admin: Math.round(admin), interest: Math.round(interest), dep: Math.round(dep), hub: Math.round(hub), lease: Math.round(lease), other: Math.round(other), ins: Math.round(ins), disr: Math.round(disr), xfer: Math.round(a.xfer || 0), amort: Math.round(amort), ebitda: Math.round(ebitda), profit: Math.round(profit),
+    marketing: Math.round(marketing), ffp: Math.round(ffpCost), sales: Math.round(sales), admin: Math.round(admin), interest: Math.round(interest), dep: Math.round(dep), ...(sale ? { sale: Math.round(sale) } : {}), hub: Math.round(hub), lease: Math.round(lease), other: Math.round(other), ins: Math.round(ins), disr: Math.round(disr), xfer: Math.round(a.xfer || 0), amort: Math.round(amort), ebitda: Math.round(ebitda), profit: Math.round(profit),
     pax: Math.round(a.pax), cash: Math.round(al.cash) };
   al.hist.push({ m: g.m, rev: al.last.rev, profit: al.last.profit, ebitda: al.last.ebitda, pax: al.last.pax, cash: al.last.cash, rep: Math.round(al.rep * 10) / 10 });
   if (al.hist.length > (al.ai ? 12 : 960)) al.hist.shift();

@@ -1301,3 +1301,16 @@ T.test('0.2.57: sparordern säger upp linjechefer i rimlig grad, och läget medd
   T.ok(b && b.p >= 6, 'lugnt igen: ' + JSON.stringify(b));
   T.ok(S.applyAdvice(g, b.id) && !h.sv && !h.hs, 'hubbchefen väljer per linje igen');
 });
+T.test('0.2.58: försäljning av ett ägt plan bokförs i resultatet (5 % under värdet), kassan räknas en gång', () => {
+  const g = game(1995, 4), P = g.al.P; S.stepMonth(g); g.pending = [];
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const p = S.newPlane(g, P, t, g.m - 60, 'std'); p.del = 0;
+  const bv = S.planeValue(p, t, g.m), c0 = P.cash;
+  const v = S.sellPlane(g, P, p.id);
+  T.ok(Math.abs(v - bv * 0.95) < 2 && Math.abs(P.cash - c0 - v) < 2, 'kassan får priset en gång');
+  T.ok(Math.abs(P.xsale - (v - bv)) < 2, 'förlusten väntar på bokslutet');
+  const v2 = ST.validate(JSON.parse(JSON.stringify(g))); T.ok(Math.abs(v2.al.P.xsale - P.xsale) < 2, 'sparas');
+  S.stepMonth(g);
+  T.ok(Math.abs(P.last.sale - Math.round(v - bv)) < 2 && !P.xsale, 'i månadens resultat: ' + P.last.sale);
+  S.stepMonth(g); T.ok(!P.last.sale, 'bara en gång');
+});

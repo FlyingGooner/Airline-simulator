@@ -103,6 +103,7 @@ function vAirline(a) {
   if (Array.isArray(a.accY)) o.accY = a.accY.slice(-10).map((m) => int(m, 0, 30000));
   if (Array.isArray(a.incT)) o.incT = a.incT.filter((z) => isObj(z) && typeId(z.t)).slice(-20).map((z) => ({ m: int(z.m, 0, 30000), t: z.t }));
   if (a.xcost) o.xcost = num(a.xcost, 0, BIG, 0);
+  if (a.xsale) o.xsale = num(a.xsale, -BIG, 0, 0);   // förlust vid försäljning av plan, bokförs vid månadens slut
   if (a.tfM) o.tfM = int(a.tfM, 0, 30000);
   if (a.flag) o.flag = 1;
   if (a.bidAt) o.bidAt = int(a.bidAt, 0, 30000);
