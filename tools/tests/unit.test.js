@@ -653,7 +653,7 @@ T.test('aggressiv linjechef går direkt 10 % under konkurrenterna i alla klasser
   const P = g.al.P, A = W.airports.LHR, B = W.airports.JFK;
   S.stepMonth(g);
   const t = W.typeList.find((x) => S.typeAvail(x, y) && S.flyOk(x, A, B, y) && x.wide);
-  const pl = S.buyNew(g, P, t, 2, 'std', 'cash'); for (const p of P.fleet) p.del = 0;
+  const pl = S.buyNew(g, P, t, 2, 'std', 'cash'); for (const p of P.fleet) { p.del = 0; p.preset = 'std'; p.cab = S.cabinSeats(t, 'std', y); }   // testet gäller strategin, inte inredningen
   const r = S.addRoute(g, P, 'LHR', 'JFK', pl.map((p) => p.id), 4, { E: 1200, B: 3000, F: 5000 });
   S.hireStaff(g, P, { ...S.candidates(g, P, 'line', r.id)[0], at: r.id }, 'agg'); r.mgr = 'agg';
   S.stepMonth(g); g.pending = []; S.stepMonth(g); g.pending = [];
@@ -777,7 +777,7 @@ T.test('chefen ber om ett ledigt plan till en full linje; ja sätter in det', ()
   T.ok(S.applyAdvice(g, a.id) && free.r === r.id && r.planes.includes(free.id), 'planet insatt');
   T.ok(r.freq > f0, 'fler turer');
 });
-T.test('chefen ber om ett plan till: ja beställer bästa typen med samma inredning och betalning och sätter in det', () => {
+T.test('chefen ber om ett plan till: ja beställer bästa typen med samma betalning och sätter in det', () => {
   const g = game(1995, 28), P = g.al.P;
   S.stepMonth(g);
   const z = Object.values(g.al).filter((a) => a.ai && !a.dead).flatMap((a) => a.routes).find((r) => r.st && (r.a === P.home || r.b === P.home));
@@ -790,14 +790,14 @@ T.test('chefen ber om ett plan till: ja beställer bästa typen med samma inredn
   S.stepMonth(g); g.pending = [];
   r.since = g.m - 12; r.freq = S.routeMaxFreq(g, P, r);
   let a = null;
-  for (let i = 0; i < 20 && !a; i++) { r.st = { ...(r.st || {}), load: 0.97, profit: 3e5, rev: 1e6, pax: 970, sp: 300, seats: 1000, m: g.m }; g.advice = []; S.advise(g, P, 1995); a = g.advice.find((x) => x.kind === 'more'); }
+  for (let i = 0; i < 20 && !a; i++) { r.st = { ...(r.st || {}), load: 0.97, profit: 3e5, rev: 1e6, pax: 970, sp: 2000, seats: 1000, m: g.m }; g.advice = []; S.advise(g, P, 1995); a = g.advice.find((x) => x.kind === 'more'); }
   T.ok(a && a.r === r.id && a.by === lc.id, 'linjechefen ber om ett plan till');
   T.ok(S.applyAdvice(g, a.id), 'beställt');
   const nw = P.fleet.filter((p) => p.r === r.id).slice(-1)[0];
   T.ok(nw && nw.t === S.moreTypes(g, P, r)[0] || nw && S.flyOk(W.types[nw.t], W.airports[r.a], W.airports[r.b], 1995), 'bästa typen som klarar sträckan');
-  T.ok(nw && nw.preset === 'prem' && nw.lease && !nw.for, 'samma inredning och leasing, insatt direkt');
+  T.ok(nw && nw.preset === S.autoCabin(W.types[nw.t]) && nw.lease && !nw.for, 'inredning efter plantypen, samma betalning (leasing), insatt direkt');
   S.stepMonth(g); g.pending = [];
-  r.st = { ...r.st, load: 0.97, profit: 3e5, rev: 1e6, pax: 970, sp: 300, m: g.m }; r.freq = S.routeMaxFreq(g, P, r); g.advice = [];
+  r.st = { ...r.st, load: 0.97, profit: 3e5, rev: 1e6, pax: 970, sp: 2000, m: g.m }; r.freq = S.routeMaxFreq(g, P, r); g.advice = [];
   let b = null; for (let i = 0; i < 20 && !b; i++) { S.advise(g, P, 1995); b = g.advice.find((x) => x.kind === 'more'); }
   T.ok(b, 'frågar igen när linjen är full');
   S.dismissAdvice(g, b.id); T.ok(r.nm > g.m && ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((x) => x.id === r.id).nm === r.nm, 'nej sparas');
@@ -1229,13 +1229,13 @@ T.test('0.2.51: full linje – bästa planet efter kostnad och extra resenärer,
   const g = game(1995, 7), P = g.al.P;
   const B = S.mainAirport('par', 1995), t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995 && S.flyOk(x, W.airports[P.home], W.airports[B], 1995));
   const r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 1, S.suggestPrices(P.home, B, 1995));
-  r.st = { pax: 9000, rev: 9000 * r.p.E, seats: 9300, load: 0.97, profit: 1e6, sp: 8000 };
+  r.st = { pax: 9000, rev: 9000 * r.p.E, seats: 9300, load: 0.97, profit: 1e6, sp: 14000 };
   const gs = S.moreGain(g, P, r);
   T.ok(gs.length > 0, 'minst en typ lönar sig ' + t.id + ' ' + r.p.E + ' ' + S.distKm(W.airports[r.a], W.airports[r.b]));
   T.ok(gs.every((x, i) => i === 0 || gs[i - 1].gain >= x.gain), 'bäst först');
-  T.ok(gs.every((x) => x.pax > 0 && x.pax <= 8000 + 9000), 'de som inte fick plats plus de som fler avgångar lockar');
-  r.st.sp = 300; const small = S.moreGain(g, P, r)[0];
-  T.ok(!small || W.types[small.t].seats <= W.types[gs[0].t].seats, `lite efterfrågan → inte större plan (${small && small.t} mot ${gs[0].t})`);
+  T.ok(gs.every((x) => x.pax > 0 && x.pax <= (14000 - 0.35 * 9000) * 0.8 + 1), 'kalibrerat: (ej plats − 35 % av resenärerna) × 0,8');
+  r.st.sp = 3000; T.eq(S.moreGain(g, P, r).length, 0, 'lite som inte får plats: inget plan till');
+  r.st.sp = 14000;
   g.advice = [{ id: 'x', kind: 'more', r: r.id }];
   const f0 = r.freq, n0 = P.fleet.filter((p) => p.r === r.id).length;
   const far = Object.values(W.types).find((x) => S.typeAvail(x, 1995) && !S.flyOk(x, W.airports[P.home], W.airports[B], 1995));

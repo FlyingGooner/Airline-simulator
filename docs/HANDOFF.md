@@ -270,3 +270,17 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Rådet `more` visar bästa plan, fler resenärer och vad det väntas ge. Chefen frågar bara om något plan ger plus.
   - "Välj annat plan" öppnar köpbladet för linjen (`orderFor`): bara typer som klarar sträckan, och planet sätts in direkt.
 - **Inte testat:** ett riktigt sparat spel med flera linjer där `more` kommer av sig själv. Skärmbilderna gjordes med injicerat råd på en sparfil med en linje.
+
+## 0.2.52 (2026-12-20) – rådet om ett plan till kalibrerat, inget kabinval
+- **Testat i balansspel** (kopia av `tools/balance.mjs` som anställer linjechefer). Vid varje `more`-råd kördes spelet två gånger från samma läge, med och utan planet, 4 månader: 109 fall i 3 spel.
+  - Den gamla uppskattningen lovade plus i nästan alla fall, men bara A35-fallen 2021–22 gav plus på riktigt.
+  - Resenärerna som inte fick plats en toppmånad (`st.sp`) blev bara 10–40 % extra på riktigt.
+  - Nu räknar `moreGain` med (`st.sp` − 35 % av linjens resenärer) × 0,8 och utan extra efterfrågan av tätare avgångar. Det stämmer med verkligheten i 102 av 109 fall.
+  - Utan `st.sp` (första månaden efter inläsning) ges inget råd.
+- **Kabinvalet borttaget** (köp och planbladet): `autoCabin(t)` för spelarens nya plan.
+  - Små plan: bara ekonomi.
+  - Smalkroppsjet: standard (några business, före 1979 första klass).
+  - Bredkropp: premium (premium ekonomi, business och några första klass).
+  - AI-bolagen är oförändrade.
+  - Linjechefens råd om inredning (`cabinWish`) finns kvar.
+- **Inte gjort:** ny balanskörning av 12 spel efter kabinändringen (den påverkar bara spelarens plan, och boten köper via `buyNew`).

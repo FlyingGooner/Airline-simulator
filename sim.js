@@ -175,6 +175,9 @@ export function cabinSeats(t, preset, y) {
   if (small && preset === 'std') { out.E = t.seats - 4; out[prem] = Math.round(4 / areaOf(prem, t, y)); }
   return out;
 }
+// Inredning väljs automatiskt efter plantyp (användaren 2026-12-20: "Ta bort kabinvalet"): små plan bara ekonomi,
+// smalkroppsjet ekonomi och några business, bredkropp även premium ekonomi och några första klass.
+export const autoCabin = (t) => (t.size === 'prop' || t.size === 'turbo' || t.size === 'region' ? 'eco' : t.wide ? 'prem' : 'std');
 export const seatsOf = (cab) => cab.E + (cab.W || 0) + cab.B + cab.F;
 export function blockHours(d, t) { return d / t.speed + 0.45; }
 export function maxTrips(d, t, y) {   // tur och retur per vecka för ett plan
@@ -437,6 +440,7 @@ export const LEASE_MONTHS = 96;
 export const leaseFee = (t, n = 1, y = 2000) => Math.round(newPlanePrice(t, n) * (0.065 + baseRate(y) / 100 * 0.9 + 0.015) / 12);
 export function buyNew(g, al, t, n, preset, pay, credit = 0) {
   const y = yearOf(g.m);
+  if (!al.ai) preset = autoCabin(t);   // spelaren väljer inte kabin
   if (!typeAvail(t, y)) return 'notavail';
   const price = newPlanePrice(t, n) * n;
   if (pay === 'lease') {
@@ -2703,22 +2707,20 @@ export function allocPlane(g, me, p, r) {
   r.freq = Math.min(routeMaxFreq(g, me, r), r.freq + add);
 }
 // Ett plan till på en full linje (användaren 2026-12-20): bästa typen sett till kostnad och extra resenärer, alla typer som
-// tillverkas nu och klarar sträckan. Extra resenärer = de som inte fick plats förra månaden (st.sp; annars 25 % av resenärerna)
-// plus de som tätare avgångar lockar,
-// högst 90 % av de nya platserna, med bara så många turer som behövs. Vinst = intäkt per resenär på linjen − turkostnader, avgifter, service, overhead och leasing.
-// Sorterat bäst först; bara typer med vinst. Inredning som linjens plan.
+// tillverkas nu och klarar sträckan. Extra resenärer = (de som inte fick plats förra månaden − 35 % av linjens resenärer) × 0,8:
+// kalibrerat mot 109 fall i balansspel där samma läge kördes med och utan planet (en toppmånad ger mycket färre resenärer
+// på riktigt än de som inte fick plats). Högst 90 % av de nya platserna, med bara så många turer som behövs.
+// Vinst = intäkt per resenär på linjen − turkostnader, avgifter, service, overhead och leasing. Bäst först; bara typer med vinst.
 export function moreGain(g, me, r) {
-  if (!r || !r.st || !r.st.pax) return [];
+  if (!r || !r.st || !r.st.pax || !r.st.sp) return [];
   const y = yearOf(g.m), A = W.airports[r.a], B = W.airports[r.b], d = distKm(A, B);
-  const p0 = me.fleet.find((p) => p.r === r.id), preset = (p0 && p0.preset) || 'std';
-  const spill = r.st.sp != null ? r.st.sp : r.st.pax * 0.25, yld = r.st.rev / r.st.pax, oh = ohShare(me, y);
+  const spill = Math.max(0, ((r.st.sp || 0) - 0.35 * r.st.pax) * 0.8), yld = r.st.rev / r.st.pax, oh = ohShare(me, y);
   const out = [];
   for (const t of W.typeList) {
     if (!typeAvail(t, y) || !flyOk(t, A, B, y)) continue;
-    const per = seatsOf(cabinSeats(t, preset, y)) * 4.345 * 2;   // platser per månad för en tur i veckan
+    const per = seatsOf(cabinSeats(t, autoCabin(t), y)) * 4.345 * 2;   // platser per månad för en tur i veckan
     const f = Math.max(1, Math.min(Math.round(maxTrips(d, t, y) * 0.8), Math.ceil(spill / (per * 0.6)))), k = f * 4.345;   // bara de turer som behövs
-    const F = r.st.f || r.freq, ff = (x) => 1 - Math.exp(-x / 2.5), more = r.st.pax * (ff(F + f) / ff(F) - 1);   // tätare avgångar lockar fler (som allocate)
-    const pax = Math.min(spill + more, per * f * 0.9);
+    const pax = Math.min(spill, per * f * 0.9);
     const c = costPerTrip(t, d, A, B, y, me, 0), rev = pax * yld;
     const cost = (c.fuel + c.crew + c.maint + c.fees) * k + pax / 2 * (paxFee(A, y) + paxFee(B, y)) + pax * SERVICE_PAX[me.inv.service] * 0.7 + rev * oh + leaseFee(t, 1, y);
     const gain = Math.round(rev - cost);

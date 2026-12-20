@@ -1,9 +1,8 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, saleNet, planeLoanPayoff, setCabin, planeValue, fuelPrice, rating, CABINS, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, orderFor, flyOk, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
+import { distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, saleNet, planeLoanPayoff, planeValue, fuelPrice, rating, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, orderFor, flyOk, autoCabin, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName, haulTag, fitNote } from '../ui.js';
 
-const CAB_NAME = { max: 'Tät, bara ekonomi', eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
 const cabText = (cab) => [cab.F ? cab.F + ' F' : null, cab.B ? cab.B + ' B' : null, cab.W ? cab.W + ' PE' : null, cab.E + ' E'].filter(Boolean).join(' · ');
 const SIZE = { prop: 'propeller', turbo: 'turboprop', region: 'regionaljet', jet: 'jetplan', wide: 'bredkropp', jumbo: 'jumbo' };
 
@@ -117,7 +116,7 @@ function buySheet(sh) {
   if (!cand.length) sh.rep = 'no'; else if (!sh.rep) { sh.rep = 'sell'; sh.n = cand.length; }
   const repl = sh.rep !== 'no';
   if (repl) sh.n = Math.min(sh.n || cand.length, cand.length);
-  sh.n = sh.n || 1; sh.preset = sh.preset || 'std'; sh.pay = sh.pay || 'loan';
+  sh.n = sh.n || 1; sh.preset = autoCabin(t); sh.pay = sh.pay || 'loan';
   const nOpts = repl ? [...new Set([1, 2, 3, 5, cand.length].filter((v) => v <= cand.length))].sort((a, b) => a - b).map((v) => [String(v), v === cand.length && v > 1 ? 'Alla ' + v : String(v)]) : [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5']];
   const ageOf = (p) => Math.round((g.m - p.built) / 12), where = (p) => { const r = p.r && P.routes.find((x) => x.id === p.r); return r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : 'ledigt'; };
   const price = newPlanePrice(t, sh.n) * sh.n, down = sh.pay === 'loan' ? price * 0.2 : price, cab = cabinSeats(t, sh.preset, y);
@@ -129,8 +128,8 @@ function buySheet(sh) {
     repl ? el('ul', { class: 'rows' }, cand.slice(0, sh.n).map((p) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main' },
       el('b', { 'data-no-tr': p.r ? '' : null, text: where(p) }), el('small', { text: typeName(p.t) + ' · ' + ageOf(p) + ' år · skick ' + pct(p.cond) })))))) : null,
     el('h3', { class: 'sub-h', text: 'Antal' }), seg('bn', nOpts, String(sh.n)),
-    repl ? el('p', { class: 'muted', text: 'Samma kabin som de gamla planen.' }) : el('h3', { class: 'sub-h', text: 'Kabin' }), repl ? null : seg('bcab', CABINS.map((c) => [c, CAB_NAME[c]]), sh.preset),
-    repl ? null : el('p', { class: 'muted', text: cabText(cab) + (y < BUSINESS_YEAR && cab.F ? ' (F = första klass; business class kommer 1979)' : cab.W ? ' (PE = premium ekonomi)' : '') }),
+    el('div', { class: 'est' }, kv('Kabin', cabText(cab))),
+    el('p', { class: 'muted', text: y < BUSINESS_YEAR && cab.F ? 'Inredningen följer plantypen. F = första klass; business class kommer 1979.' : cab.W ? 'Inredningen följer plantypen. PE = premium ekonomi.' : 'Inredningen följer plantypen.' }),
     el('h3', { class: 'sub-h', text: 'Betalning' }), seg('bpay', [['loan', 'Lån 80 %'], ['lease', 'Leasa'], ['cash', 'Kontant']], sh.pay),
     sh.pay === 'lease' ? el('div', { class: 'est' }, kv('Avtal', '8 år')) :
     el('div', { class: 'est' }, kv('Pris', money(price)), sh.pay === 'loan' ? kv('Lån på 15 år', money(price - down)) : null),
@@ -249,8 +248,6 @@ function planeSheet(sh) {
       r ? fitNote(t, distKm(W.airports[r.a], W.airports[r.b])) : null)),
     el('div', { class: 'est' }, kv('Ålder', Math.max(0, Math.round((g.m - p.built) / 12)) + ' år'), kv('Skick', pct(p.cond)), p.lease ? kv('Leasat', money(p.lease.fee) + '/mån till ' + monthName(p.lease.until)) : kv('Värde', money(v)), kv('Kabin', cabText(p.cab)),
       kv('Linje', r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : p.del > g.m ? 'levereras om ' + (p.del - g.m) + ' mån' : 'ledigt'))];
-  out.push(el('h3', { class: 'sub-h', text: 'Byt kabin' }), seg('pcab', CABINS.map((c) => [c, CAB_NAME[c]]), p.preset),
-    el('p', { class: 'muted', text: 'Ombyggnad kostar ' + money(t.price * 0.01) + '.' }));
   if (p.lease && !(p.del > g.m)) {
     const bp = buyoutPrice(g, p);
     out.push(el('h3', { class: 'sub-h', text: 'Köpa loss planet' }),
@@ -317,7 +314,6 @@ export const ACTS = {
   pickt: (t, c) => { S.sheet.t = t.dataset.id || null; S.sheet.n = 1; S.sheet.rep = null; S.sheet.from = null; c.render(); document.querySelector('#sheet .sheet-body')?.scrollTo(0, 0); },
   seg_bn: (t, c) => { S.sheet.n = +t.dataset.v; c.render(); },
   seg_brep: (t, c) => { S.sheet.rep = t.dataset.v; if (t.dataset.v === 'no') S.sheet.n = 1; c.render(); },
-  seg_bcab: (t, c) => { S.sheet.preset = t.dataset.v; c.render(); },
   seg_bpay: (t, c) => { S.sheet.pay = t.dataset.v; c.render(); },
   seg_upay: (t, c) => { S.sheet.pay = t.dataset.v; c.render(); },
   buyok: (t, c) => {
@@ -334,7 +330,6 @@ export const ACTS = {
     if (typeof res === 'string') { c.toast(fail[res] || 'Det gick inte'); return; }
     S.sheet = { kind: 'plane', id: res.id }; c.persist(); c.render(); c.toast('Planet är ditt');
   },
-  seg_pcab: (t, c) => { if (setCabin(S.g, me(), S.sheet.id, t.dataset.v)) c.render(); },
   sellq: (t, c) => { S.sheet2 = { kind: 'sellq', id: S.sheet.id }; c.render(); },
   sellok: (t, c) => { const v = sellPlane(S.g, me(), t.dataset.id); S.sheet2 = null; S.sheet = null; c.persist(); c.render(); c.toast(v < 0 ? 'Planet är tillbakalämnat (' + money(-v) + ')' : v === 0 ? 'Planet är tillbakalämnat' : 'Sålt för ' + money(v)); },
 };
