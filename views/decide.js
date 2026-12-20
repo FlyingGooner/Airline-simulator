@@ -107,6 +107,11 @@ function body(d) {
 function decide() {
   const g = S.g, P = me(), d = (g.pending || [])[0];
   if (!d) return [el('p', { text: 'Inget beslut väntar.' }), btn('Stäng', 'close', { class: 'btn' })];
+  // sälja hela bolaget (eller begära mer, som kan bli en försäljning) bekräftas först (användaren 2026-12-20: såldes av misstag)
+  const sh = S.sheet2 || {};
+  if (d.kind === 'bidme' && sh.conf) return [el('h2', { class: 'sheet-title', text: sh.conf === 'A' ? 'Sälja hela bolaget?' : 'Begära 20 % mer?' }),
+    el('p', { text: sh.conf === 'A' ? 'Spelet tar slut och budet blir er poäng. Det går bara att ångra samma månad.' : 'Går de med på det säljs bolaget direkt och spelet tar slut. Annars drar de sig ur.' }),
+    el('div', { class: 'dlg-actions' }, btn(sh.conf === 'A' ? 'Ja, sälj bolaget' : 'Ja, begär mer', 'decide', { class: 'btn danger', 'data-k': sh.conf, 'data-ok': '1' }), btn('Avbryt', 'decnoconf', { class: 'btn' }))];
   const c = choices(g, P, d), t = d.kind === 'accident' ? ACC_TITLE[d.sev || 'hull'] : TITLE[d.kind], title = typeof t === 'string' ? t : t[d.cause] || t.tech;
   return [el('h2', { class: 'sheet-title', text: title }), ...body(d),
     el('div', { class: 'choices' }, ['A', 'B', 'C'].map((k, i) => el('button', { type: 'button', class: 'choice', 'data-act': 'decide', 'data-k': k },
@@ -117,8 +122,10 @@ function decide() {
 }
 export const SHEETS = { decide };
 export const ACTS = {
+  decnoconf: (t, c) => { S.sheet2 = { kind: 'decide' }; c.render(); },
   decide: (t, c) => {
     const d = (S.g.pending || [])[0];
+    if (d && d.kind === 'bidme' && (t.dataset.k === 'A' || t.dataset.k === 'C') && !t.dataset.ok) { S.sheet2 = { kind: 'decide', conf: t.dataset.k }; c.render(); return; }
     if (!resolve(S.g, t.dataset.k)) return;
     S.sheet2 = S.g.pending.length && !S.g.over ? { kind: 'decide' } : null; c.persist(); c.render();
     if (d && d.kind === 'salary' && d.res) c.toast(d.res === 1 ? 'En chef sa upp sig' : d.res + ' chefer sa upp sig');

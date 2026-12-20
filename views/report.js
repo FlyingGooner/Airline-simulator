@@ -11,7 +11,8 @@ const subsValue = (g) => Object.values(g.al).filter((a) => !a.dead && a.owner ==
 // Knappraden ovanför menyn: datum, kassa och Nästa månad. En månad i taget (användaren 2026-12-19: planen kommer direkt).
 export function playbar() {
   const g = S.g, P = me();
-  if (g.over) return [el('span', { class: 'play-date', text: g.over.why === 'end' ? 'Spelet är slut' : g.over.why === 'sold' ? 'Bolaget är sålt' : 'Konkurs' }), btn('Till start', 'quitbar', { class: 'btn primary play' })];
+  if (g.over) return [el('span', { class: 'play-date', text: g.over.why === 'end' ? 'Spelet är slut' : g.over.why === 'sold' ? 'Bolaget är sålt' : 'Konkurs' }),
+    g.over.why === 'sold' && g.over.m === g.m && g.over.value ? btn('Ångra', 'unsell', { class: 'btn play' }) : null, btn('Till start', 'quitbar', { class: 'btn primary play' })];
   return [el('div', { class: 'play-info' }, el('span', { class: 'play-date', text: monthName(g.m) }), el('b', { class: 'play-cash ' + (P.cash < 0 ? 'neg' : ''), text: money(P.cash) })),
     btn('Nästa månad', 'play', { class: 'btn primary play' })];
 }
@@ -123,4 +124,6 @@ export const ACTS = {
   repcost: (t, c) => { S.repCost = !S.repCost; c.render(); },
   play: (t, c) => c.play(1),
   quitbar: (t, c) => c.quit(),
+  // ångra försäljningen av bolaget samma månad (användaren 2026-12-20): budet tas tillbaka ur kassan och spelet fortsätter
+  unsell: (t, c) => { const g = S.g, o = g.over; if (!o || o.why !== 'sold' || o.m !== g.m) return; me().cash -= o.value; delete g.over; c.persist(); c.render(); c.toast('Försäljningen är ångrad'); },
 };
