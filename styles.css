@@ -421,3 +421,17 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: var(--frame); 
 .haul-long { background: var(--h-long); color: var(--h-long-t); }
 .fit-no { color: var(--neg); }
 :root[data-theme="dark"] { --h-short: #1d3b28; --h-short-t: #8fe0ab; --h-mid: #1c2f4d; --h-mid-t: #9cc8ff; --h-long: #33244a; --h-long-t: #d4b6ff; }
+
+/* Markera leasade plan (0.2.60): kryssruta till vänster om raden, summan står kvar överst när listan skrollas. */
+.sel-row { display: flex; align-items: stretch; }
+.sel-row > .row { flex: 1; min-width: 0; }
+.sel-box { display: flex; align-items: center; padding: 0 4px 0 0; min-width: 44px; cursor: pointer; }
+.sel-box input { width: 24px; height: 24px; margin: 0 auto; accent-color: var(--primary); }
+.sel-sum { position: sticky; top: calc(env(safe-area-inset-top) + 8px); z-index: 5; }
+.sel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sel-head h2, .sel-head p { margin: 0; }
+.sel-tools { display: flex; gap: 6px; flex: none; }
+.sel-sum .est { margin: 6px 0; }
+.pay2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay2 .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; padding: 8px; min-height: 56px; }
+.pay2 .btn span { font-size: .85rem; font-weight: 500; }

@@ -507,6 +507,16 @@ export function buyoutLease(g, al, pid, pay) {
   delete p.lease;
   return null;
 }
+// Köpa loss flera leasade plan på en gång (användaren 2026-12-20): allt eller inget. Kontant: hela priset; lån: 20 % nu, ett flygplanslån per plan.
+export function buyoutMany(g, al, ids, pay) {
+  const list = ids.map((id) => al.fleet.find((x) => x.id === id)).filter((p) => p && p.lease && !(p.del > g.m));
+  if (!list.length) return 'gone';
+  const need = list.reduce((t, p) => { const pr = buyoutPrice(g, p); return t + (pay === 'loan' ? Math.round(pr * 0.2) : pr); }, 0);
+  if (al.cash < need) return 'cash';
+  if (pay === 'loan' && rating(g, al) === 'CCC') return 'credit';
+  for (const p of list) { const r = buyoutLease(g, al, p.id, pay); if (r) return r; }
+  return null;
+}
 // Vad en försäljning ger i kassan: värdet (leasat: avgiften för att lämna tillbaka) minus planets del av lånet.
 export function saleNet(g, al, p) {
   if (!p || p.del > g.m) return 0;

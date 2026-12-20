@@ -175,6 +175,22 @@ T.test('leasing: köpa loss kostar marknadsvärdet plus 8 % under avtalet', () =
   T.ok(!p.lease && P.cash < 2, 'ägt och betalt');
   T.eq(S.buyoutLease(g, P, p.id, 'cash'), 'gone');
 });
+T.test('leasing: köpa loss flera på en gång, allt eller inget', () => {
+  const g = game(1990, 2), P = g.al.P, t = W.typeList.find((x) => S.typeAvail(x, 1990) && x.size === 'jet');
+  const ps = S.buyNew(g, P, t, 3, 'std', 'lease');
+  while (ps[0].del > g.m) S.stepMonth(g);
+  const ids = ps.map((p) => p.id), price = ps.reduce((s2, p) => s2 + S.buyoutPrice(g, p), 0);
+  P.cash = price - 100;
+  T.eq(S.buyoutMany(g, P, ids, 'cash'), 'cash');
+  T.ok(ps.every((p) => p.lease), 'inget köpt när kassan inte räcker');
+  const n0 = P.loans.length;
+  T.eq(S.buyoutMany(g, P, ids.slice(0, 2), 'loan'), null);
+  T.ok(!ps[0].lease && !ps[1].lease && ps[2].lease && P.loans.length === n0 + 2, 'två köpta med var sitt lån');
+  P.cash = 1e12;
+  T.eq(S.buyoutMany(g, P, ids, 'cash'), null);
+  T.ok(ps.every((p) => !p.lease), 'resten köpt kontant');
+  T.eq(S.buyoutMany(g, P, ids, 'cash'), 'gone');
+});
 T.test('leasing: köpa loss med flygplanslån 80 %', () => {
   const g = game(1990, 2), P = g.al.P, t = W.typeList.find((x) => S.typeAvail(x, 1990) && x.size === 'jet');
   const [p] = S.buyNew(g, P, t, 1, 'std', 'lease');

@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, saleNet, planeLoanPayoff, planeValue, fuelPrice, rating, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, orderFor, flyOk, autoCabin, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
+import { distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, buyoutMany, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, saleNet, planeLoanPayoff, planeValue, fuelPrice, rating, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, orderFor, flyOk, autoCabin, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName, haulTag, fitNote } from '../ui.js';
 
@@ -40,11 +40,13 @@ export function render() {
     leased.length && S.fleetSort !== 'lease' ? btn(`Leasade plan (${leased.length})`, 'flease', { class: 'btn' }) : null));
   if (sw.length) out.push(card('', el('p', { class: 'muted', text: 'Lediga plan kan ta över linjen från äldre motsvarande plan, som säljs direkt.' }),
     el('div', { class: 'btn-row' }, btn(`Byt in lediga plan (${sw.length})`, 'swapq', { class: 'btn primary' }))));
+  if (!S.leaseSel) S.leaseSel = [];
   const sort = S.fleetSort || 'type', age = (p) => Math.max(0, Math.round((g.m - p.built) / 12)), repl = new Set(P.fleet.filter((p) => p.rep).map((p) => p.rep));
   const row = (p, flat) => {
     const r = p.r && P.routes.find((x) => x.id === p.r), worn = !(p.del > g.m) && (age(p) >= 22 || p.cond < 0.6);
     const where = p.del > g.m ? 'levereras om ' + (p.del - g.m) + ' mån' : r ? cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) : 'ledigt';
-    return el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'plane', 'data-id': p.id },
+    const pick = sort === 'lease' && p.lease ? el('label', { class: 'sel-box' }, el('input', { type: 'checkbox', 'data-on': 'lsel', 'data-id': p.id, 'aria-label': 'Markera', checked: S.leaseSel.includes(p.id) ? true : null })) : null;
+    return el('li', { class: pick ? 'sel-row' : null }, pick, el('button', { type: 'button', class: 'row', 'data-act': 'plane', 'data-id': p.id },
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': r ? '' : null, text: where }),
         flat ? el('small', { 'data-no-tr': '', text: typeName(p.t) }) : null,
         el('small', { class: worn ? 'neg' : null, text: age(p) + ' år · skick ' + pct(p.cond) + (flat ? '' : ' · ' + cabText(p.cab)) }),
@@ -60,7 +62,9 @@ export function render() {
     return out;
   }
   if (sort === 'lease') {
-    out.push(card('', el('h2', { text: 'Leasade plan' }), el('p', { class: 'muted', text: 'Billigast att köpa loss kontant först. Tryck på ett plan för att köpa loss det, kontant eller med flygplanslån på 80 %, eller lämna tillbaka det.' }),
+    S.leaseSel = S.leaseSel.filter((id) => leased.some((p) => p.id === id));
+    out.push(selCard(g, P, leased));
+    out.push(card('', el('h2', { text: 'Leasade plan' }), el('p', { class: 'muted', text: 'Billigast att köpa loss kontant först. Markera flera för att köpa loss dem på en gång, eller tryck på ett plan för att se det.' }),
       el('div', { class: 'est' }, kv('Leasade plan', String(leased.length)), kv('Hyra totalt', money(leased.reduce((t, p) => t + p.lease.fee, 0)) + '/mån'), kv('Köpa loss alla', money(leased.reduce((t, p) => t + buyoutPrice(g, p), 0))), kv('Sparar om alla köps loss', money(leased.reduce((t, p) => t + buyoutSave(g, P, p, 'cash'), 0), { sign: true }) + '/mån', 'pos')),
       el('ul', { class: 'rows' }, leased.sort((a, b) => buyoutPrice(g, a) - buyoutPrice(g, b)).map((p) => row(p, true)))));
     return out;
@@ -263,6 +267,21 @@ function buyoutSave(g, P, p, pay) {
   const interest = pay === 'loan' ? buyoutPrice(g, p) * 0.8 * loanRate(g, P, 'plane') / 1200 : 0;
   return Math.round(rent - dep - interest);
 }
+// Markerade leasade plan (användaren 2026-12-20): pris och besparing direkt, köp loss kontant eller med lån 80 %. Står kvar överst när listan skrollas.
+function selCard(g, P, leased) {
+  const sel = leased.filter((p) => S.leaseSel.includes(p.id)), all = sel.length === leased.length;
+  const tools = el('span', { class: 'sel-tools' }, sel.length && !all ? btn('Avmarkera', 'lnone', { class: 'btn small' }) : null, btn(all ? 'Avmarkera alla' : 'Markera alla', all ? 'lnone' : 'lall', { class: 'btn small' }));
+  const pay = (act, label, amount, extra) => el('button', { type: 'button', 'data-act': act, ...extra }, el('span', { text: label }), el('b', { 'data-no-tr': '', text: amount }));
+  if (!sel.length) return card('sel-sum', el('div', { class: 'sel-head' }, el('p', { class: 'muted', text: 'Markera plan för att köpa loss flera på en gång.' }), tools));
+  const price = sel.reduce((t, p) => t + buyoutPrice(g, p), 0), down = sel.reduce((t, p) => t + Math.round(buyoutPrice(g, p) * 0.2), 0);
+  const sc = sel.reduce((t, p) => t + buyoutSave(g, P, p, 'cash'), 0), sl = sel.reduce((t, p) => t + buyoutSave(g, P, p, 'loan'), 0), ccc = rating(g, P) === 'CCC';
+  return card('sel-sum', el('div', { class: 'sel-head' }, el('h2', { text: sel.length === 1 ? '1 plan markerat' : sel.length + ' plan markerade' }), tools),
+    el('div', { class: 'est' }, kv('Kostar kontant', money(price), P.cash < price ? 'neg' : null), kv('Sparar kontant', money(sc, { sign: true }) + '/mån', sc > 0 ? 'pos' : 'neg'),
+      ccc ? null : kv('Sparar med lån', money(sl, { sign: true }) + '/mån', sl > 0 ? 'pos' : 'neg')),
+    el('div', { class: 'pay2' }, pay('lbuy', 'Kontant', money(price), { class: 'btn primary', 'data-pay': 'cash', disabled: P.cash < price ? true : null }),
+      ccc ? null : pay('lbuy', 'Lån 80 %, nu', money(down), { class: 'btn', 'data-pay': 'loan', disabled: P.cash < down ? true : null })),
+    P.cash < down ? el('p', { class: 'muted neg', text: 'Kassan räcker inte. Markera färre plan.' }) : null);
+}
 function planeSheet(sh) {
   const g = S.g, P = me(), p = P.fleet.find((x) => x.id === sh.id);
   if (!p) return [el('p', { text: 'Planet finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
@@ -300,7 +319,11 @@ export const SHEETS = {
 const fail = { cash: 'Kassan räcker inte', credit: 'Banken lånar inte ut till dig just nu', notavail: 'Typen tillverkas inte längre', range: 'Planet klarar inte sträckan', gone: 'Planet är redan sålt' };
 export const ACTS = {
   fidle: (t, c) => { S.fleetSort = 'idle'; c.render(); window.scrollTo(0, 0); },
-  flease: (t, c) => { S.fleetSort = 'lease'; c.render(); window.scrollTo(0, 0); },
+  lsel: (t, c) => { const id = t.dataset.id; S.leaseSel = t.checked ? [...new Set([...S.leaseSel, id])] : S.leaseSel.filter((x) => x !== id); c.render(); },
+  lall: (t, c) => { S.leaseSel = me().fleet.filter((p) => p.lease && !(p.del > S.g.m)).map((p) => p.id); c.render(); },
+  lnone: (t, c) => { S.leaseSel = []; c.render(); },
+  lbuy: (t, c) => { const n = S.leaseSel.length, res = buyoutMany(S.g, me(), S.leaseSel, t.dataset.pay); if (res) { c.toast(fail[res] || 'Det gick inte'); return; } S.leaseSel = []; c.persist(); c.render(); c.toast(n === 1 ? 'Planet är ert nu' : n + ' plan är era nu'); },
+  flease: (t, c) => { S.leaseSel = []; S.fleetSort = 'lease'; c.render(); window.scrollTo(0, 0); },
   fall: (t, c) => { S.fleetSort = 'type'; c.render(); window.scrollTo(0, 0); },
   swapq: (t, c) => { S.sheet = { kind: 'swapq' }; c.render(); },
   swapok: (t, c) => { const res = doSwaps(S.g, me()); S.sheet = null; c.persist(); c.render(); c.toast(`${res.n} plan inbytta · ${money(res.cash, { sign: true })} till kassan`); },
