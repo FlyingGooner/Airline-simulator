@@ -34,9 +34,10 @@ export function render() {
   if (!idle.length && S.fleetSort === 'idle') S.fleetSort = 'type';
   if (!leased.length && S.fleetSort === 'lease') S.fleetSort = 'type';
   const list1 = S.fleetSort === 'idle' || S.fleetSort === 'lease';
-  if (idle.length || leased.length) out.push(el('div', { class: 'btn-row' },
+  // Lediga plan visas alltid (användaren 2026-12-20: syntes inte när det fanns noll), grå vid noll
+  out.push(el('div', { class: 'btn-row' },
     list1 ? btn('Visa alla plan', 'fall', { class: 'btn' }) : null,
-    idle.length && S.fleetSort !== 'idle' ? btn(`Lediga plan (${idle.length})`, 'fidle', { class: 'btn' + (list1 ? '' : ' primary') }) : null,
+    S.fleetSort !== 'idle' ? btn(`Lediga plan (${idle.length})`, 'fidle', { class: 'btn' + (list1 || !idle.length ? '' : ' primary'), disabled: idle.length ? null : true }) : null,
     leased.length && S.fleetSort !== 'lease' ? btn(`Leasade plan (${leased.length})`, 'flease', { class: 'btn' }) : null));
   if (sw.length) out.push(card('', el('p', { class: 'muted', text: 'Lediga plan kan ta över linjen från äldre motsvarande plan, som säljs direkt.' }),
     el('div', { class: 'btn-row' }, btn(`Byt in lediga plan (${sw.length})`, 'swapq', { class: 'btn primary' }))));
