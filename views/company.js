@@ -34,7 +34,7 @@ const ADV = {
   more: ['Linjen är full och behöver ett plan till', 'Beställa ett till? Samma typ, inredning och betalning som linjens plan. Det sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
-  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''],
+  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -132,6 +132,12 @@ export function adviceList(g) {
       iq = ['Ett plan står ledigt: öppna en ny linje med det', 'Hubbchefen öppnar linjen med planet direkt. Ingen kostnad för planet.'];
       rows.push(kv('Ny linje', cityName(W.airports[a.ap].city) + ' – ' + cityName(W.airports[a.b].city)), pl ? kv('Plan', typeName(pl.t)) : null,
         kv('Turer', a.f + ' turer/v'), a.n ? kv('Väntad beläggning', pct(a.n / 100)) : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
+    }
+    if (a.kind === 'sell') {   // hubbchefen: planet står still och ingen ny linje lönar sig (användaren 2026-12-20)
+      const pl = P.fleet.find((p) => p.id === a.pl);
+      iq = ['Ett plan står still och lönar sig inte', 'Sälja planet? Ingen ny linje går med vinst med det, bränsle och service per resenär kostar för mycket.'];
+      if (pl) rows.push(kv('Plan', typeName(pl.t)), kv('Ålder', int(Math.max(0, Math.round((g.m - pl.built) / 12))) + ' år'), kv('Stått still', int(pl.idle || 0) + ' mån'));
+      rows.push(kv(pl && pl.lease ? 'Lämna tillbaka, kostnad' : 'Ger i kassan', money(Math.abs(a.pr || 0)), (a.pr || 0) >= 0 ? 'pos' : 'neg'));
     }
     if (a.kind === 'camp' && r) {   // linjechefen: kampanj som passar linjen (användaren 2026-12-20)
       if (a.c === 'aware') {
@@ -447,11 +453,12 @@ export const ACTS = {
     if (a && a.kind === 'more') { if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast('Det nya planet flyger redan på linjen'); } else c.toast('Kassan räcker inte'); return; }
     if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : a.pl ? 'Den nya linjen är öppnad med planet' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'use') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Den nya linjen är öppnad med planet'); } else c.toast('Det går inte längre'); return; }
+    if (a && a.kind === 'sell') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet är sålt'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'camp') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); return; }
     if (a && a.kind === 'alloc') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet flyger på linjen från nästa månad'); } else c.toast('Planet kan inte sättas in längre'); return; }
     if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); }
   },
-  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['close', 'more', 'shift', 'use'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
+  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['close', 'more', 'shift', 'use', 'sell'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
   advnone: (t, c) => { S.g.advice = []; c.persist(); c.render(); },
   propok: (t, c) => { approveProps(S.g, [t.dataset.id]); c.persist(); c.render(); },
   propno: (t, c) => { dropProps(S.g, [t.dataset.id]); c.persist(); c.render(); },

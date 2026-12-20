@@ -171,10 +171,16 @@ Agenten stoppades av användningsgränsen. Dess diff ligger i `docs/balance-agen
   - Källan ber inte om planet tillbaka på sex månader (`r.nm`), och en linje med `nm` får inga plan via skiften.
 - **Efter rättningen:** 0–2 flyttar per 4 år och frö, ingen pendling. "Lägga om" och "Säsong igen" dök inte upp av sig själva i snabbtestet (kräver förlust i 3+ månader eller säsongslinjer); de är täckta av enhetstestet.
 
+## 0.2.47 (2026-12-20) – runda 3: prestanda, sälja plan, rättvis fördelning av förslag
+- Prestanda: `marketInfo` gick igenom alla bolags linjer vid varje anrop; nu ett index per stadspar (`pairIndex`, uppdateras stegvis i `addRoute`/`closeRoute`/`detachPlane`, byggs om vid månadsbyte, konkurs och uppköp). `shiftIdea` och `routeCandidates` slår upp planen/linjerna en gång. 500 linjer: 419 → ca 235 ms/månad (Node), samma resultat.
+- Nytt förslag `sell` (användaren): ett plan som stått still i tre månader (`p.idle`, sparas redan) och inte ger någon lönsam ny linje från något nav föreslås säljas av hubbchefen; ett gammalt plan kan ha blivit olönsamt av bränsle och service per resenär. `use` provar nu varje ledigt plan på alla nav.
+- Förslagen per månad fördelas i tur och ordning mellan slagen, först de viktiga (vikt 3: plan, linjer, förlust), sedan resten, så att inget slag tränger undan de andra (1000 linjer: lediga plan 93 → 5).
+- Rättat: `stratAdvice` kraschade när en linje saknade statistik för månaden (från 0.2.45).
+
 ## 0.2.46 (2026-12-20) – cheferna klarar 500 linjer, kampanjer, lediga plan
 - Optimering runda 1–2 med testbänk (500 linjer, 5 nav, "ja" till alla förslag, 36 månader). Före: andel linjer med minst 75 % beläggning m12 44 %, m24 70 %, m36 82 %; lediga plan återanvändes aldrig. Efter: m12 60 %, m18 75 %, m24 82 %, m36 88 % (snitt 89 %), alla linjer har linjechef efter 12 månader (förr 24).
 - Hubbchefen anställer upp till fem linjechefer i månaden (en till per tolv linjer utan chef), i stället för en.
-- Fler förslag i ett stort bolag: 2–3 + en per 40 linjer i månaden (högst 8 extra), listan rymmer 6 + en per 25 linjer (högst 24, även i `store.js`). Varje slag får först plats med sitt viktigaste förslag, så att "beställ plan" inte tränger undan resten. Flera linjer kan få ledigt plan eller beställa plan samma månad.
+- Fler förslag i ett stort bolag: 2–3 + en per 40 linjer i månaden (högst 10 extra), listan rymmer 6 + en per 25 linjer (högst 24, även i `store.js`). Varje slag får först plats med sitt viktigaste förslag, så att "beställ plan" inte tränger undan resten. Flera linjer kan få ledigt plan eller beställa plan samma månad.
 - Nytt förslag `use`: hubbchefen sätter ett ledigt plan på en ny linje från navet (planet ska klara sträckan); Gör det öppnar linjen direkt. Upp till tre per hubbchef och månad.
 - Nytt förslag `camp` (användaren): linjechefen föreslår kampanj när linjen är under 72 %: reklam i landet där kännedomen är under 40 % (`campaign('ad')`, tre månader), annars priskampanj −20 % i tre månader (`campaign('promo')`). Högst var sjätte månad per linje.
 - Lojalitet (svar till användaren): per stad, affärs- och fritidsresenärer, rör sig 5 % i månaden mot er andel × nöjdhet (service, rykte); bonusprogram förstärker. Affärsresenärer väger lojalitet tyngst.

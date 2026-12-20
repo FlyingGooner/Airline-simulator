@@ -1081,3 +1081,16 @@ T.test('hubbchefen anställer flera linjechefer i månaden när många linjer sa
   S.stepMonth(g);
   T.ok(P.staff.filter((p) => p.role === 'line').length >= 2, 'fler än en på en månad: ' + P.staff.filter((p) => p.role === 'line').length);
 });
+T.test('ett plan som står still utan lönsam linje: hubbchefen föreslår att sälja det', () => {
+  const g = game(1995, 19), P = g.al.P, y = S.yearOf(g.m);
+  S.stepMonth(g);
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm = g.m - 60;
+  const t = W.typeList.filter((x) => S.typeAvail(x, y)).sort((a, b) => a.seats - b.seats)[0];
+  const old = S.newPlane(g, P, t, g.m - 400, 'std'); old.cond = 0.3;
+  let a = null;
+  for (let i = 0; i < 12 && !a; i++) { g.advice = (g.advice || []).filter((x) => x.kind !== 'use'); S.advise(g, P, y); a = g.advice.find((x) => x.kind === 'sell' && x.pl === old.id); if (!a) { const u = g.advice.find((x) => x.kind === 'use' && x.pl === old.id); if (u) { T.ok(u.pr > 0, 'eller en lönsam linje'); return; } } }
+  T.ok(a && old.idle >= 3, 'förslag att sälja efter tre månader ' + JSON.stringify(a));
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'sell' && x.pl === old.id), 'sparas');
+  const c0 = P.cash; S.applyAdvice(g, a.id);
+  T.ok(!P.fleet.some((p) => p.id === old.id) && P.cash !== c0, 'sålt');
+});
