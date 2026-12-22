@@ -1,5 +1,5 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs, stratNow, tierOf, targetOf, chiefResult, TIER_NAME } from '../sim.js';
+import { setCompanyStrat, chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs, stratNow, tierOf, targetOf, chiefResult, TIER_NAME } from '../sim.js';
 import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
@@ -40,18 +40,23 @@ function tierRows(g, P, p) {
     res != null ? kv('Utfall', pct(res), res >= tg ? 'pos' : 'neg') : null);
 }
 function stratNote(P, r) {
+  if (P.cs && !r.ms) return el('p', { class: 'muted', text: 'Bolagets strategi från administrationen gäller. Väljer du här gäller ditt val för den här linjen.' });
   const h = hubChief(P, routeHub(P, r));
   if (!h || !h.lead) return null;
   if (r.ms) return el('div', { class: 'keep' }, el('p', { class: 'muted', text: 'Ditt val. Hubbchefen ändrar inte strategin på den här linjen.' }), el('div', { class: 'btn-row' }, btn('Låt hubbchefen välja', 'sauto', { class: 'btn small', 'data-r': r.id })));
   return el('p', { class: 'muted', text: h.hs ? 'Följer din riktning för navet. Väljer du här gäller ditt val för den här linjen.' : 'Hubbchefen väljer strategi varje kvartal efter beläggningen. Väljer du här gäller ditt val för den här linjen.' });
 }
 export function admOrders(g, P) {
-  const hubs = hubsOf(P), ac = admChief(P);
+  const ac = admChief(P);
   return el('div', { class: 'keep orders' },
     el('h3', { class: 'sub-h', text: ac ? 'Order till den administrativa chefen' : 'Order till administrationen' }),
+    el('h3', { class: 'sub-h', text: 'Bolagets strategi' }),
+    seg('cstrat', [['auto', 'Cheferna väljer'], ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], P.cs || 'auto'),
+    el('p', { class: 'muted', text: P.cs ? 'Gäller alla linjer, också nya. Varken hubb- eller linjechefer byter strategi.' : 'Hubb- och linjecheferna väljer strategi. Väljer du här gäller det hela bolaget.' }),
     el('h3', { class: 'sub-h', text: 'Hubbcheferna' }),
     seg('admauto', [['on', 'Administrationen sköter dem'], ['off', 'Jag sköter dem']], P.autoHub ? 'on' : 'off'),
-    el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }));
+    el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }),
+    el('p', { class: 'muted', text: 'Inställningarna hör till hubben: en ny hubbchef tar över dem.' }));
 }
 export function orders(g, P, h) {
   const nLines = P.routes.some((r) => routeHub(P, r) === h.at && !r.manual);   // riktningen gäller också linjechefer som anställs senare
@@ -64,8 +69,9 @@ export function orders(g, P, h) {
     el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, också när någon går i pension, fördelar linjer efter belastning, väljer strategi och höjer lönen för bra chefer under marknadslön.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
     nLines ? lcBox(g, P, h) : null,
     nLines ? el('h3', { class: 'sub-h', text: 'Riktning för linjecheferna' }) : null,
-    nLines ? seg('hstrat_all', [...(h.ah ? [['auto', 'Hubbchefen väljer']] : []), ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || (h.ah ? 'auto' : '')) : null,
-    nLines ? el('p', { class: 'muted', text: h.hs ? STRAT[h.hs] : h.ah ? 'Hubbchefen väljer strategi för varje linje efter beläggningen: aggressiv när planen är tomma, vinst när de är fulla.' : 'Välj en riktning för alla navets linjer, eller ändra en linje i taget.' }) : null,
+    nLines && P.cs ? el('p', { class: 'muted', text: 'Bolagets strategi från administrationen gäller. Ändra den under Administrationen.' }) : null,
+    nLines && !P.cs ? seg('hstrat_all', [...(h.ah ? [['auto', 'Hubbchefen väljer']] : []), ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || (h.ah ? 'auto' : '')) : null,
+    nLines && !P.cs ? el('p', { class: 'muted', text: h.hs ? STRAT[h.hs] : h.ah ? 'Hubbchefen väljer strategi för varje linje efter beläggningen: aggressiv när planen är tomma, vinst när de är fulla.' : 'Välj en riktning för alla navets linjer, eller ändra en linje i taget.' }) : null,
     nLines && h.hs ? el('p', { class: 'muted', text: 'Gäller alla navets linjer, också nya.' }) : null,
     !h.lc && h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
 }
@@ -190,6 +196,7 @@ export const ACTS = {
     c.toast(out.fired.length ? `${out.fired.length} linjechefer uppsagda, linjerna omfördelade` : `${out.hired.length} linjechefer anställda, linjerna omfördelade`);
   },
   seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
+  seg_cstrat: (t, c) => { const n = setCompanyStrat(S.g, me(), t.dataset.v); c.persist(); c.render(); if (n) c.toast('Bolagets strategi gäller ' + n + ' linjer'); },
   seg_admauto: (t, c) => { const P = me(); if (t.dataset.v === 'on') P.autoHub = true; else delete P.autoHub; c.persist(); c.render(); },
   sxadd: (t, c) => { if (assignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },
   sxdel: (t, c) => { if (unassignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },

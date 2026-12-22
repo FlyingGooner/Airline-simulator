@@ -142,6 +142,25 @@ function vAirline(a) {
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
   if (a.autoHub === true) o.autoHub = true;
+  if (['bal', 'agg', 'prof'].includes(a.cs)) o.cs = a.cs;   // bolagets strategi från administrationen
+  if (isObj(a.hset)) {   // hubbarnas och administrationens inställningar (följer platsen, inte chefen)
+    o.hset = {};
+    for (const [k, c] of Object.entries(a.hset).slice(0, 20)) {
+      if (!isObj(c) || !id(c.id) || (k !== 'adm' && !apId(k))) continue;
+      const x = { id: c.id };
+      if (c.md === 1) x.md = 1;
+      if (k !== 'adm') {
+        if (c.ah === true) x.ah = true;
+        if (c.lead === true) x.lead = true;
+        if (['bal', 'agg', 'prof'].includes(c.hs)) x.hs = c.hs;
+        if (c.sv === 1) x.sv = 1;
+        if (['m', 'n', 'h'].includes(c.hd)) x.hd = c.hd;
+        if ([4, 5, 6].includes(c.sp)) x.sp = c.sp;
+        if (Number.isInteger(c.lc) && c.lc >= 1 && c.lc <= 500) x.lc = c.lc;
+      }
+      o.hset[k] = x;
+    }
+  }
   if (Number.isInteger(a.lim) && a.lim >= 0 && a.lim <= 4) o.lim = a.lim;
   if (a.cw === 1) o.cw = 1;   // bytesservice: vänta på anslutande resenärer
   if (a.cb === 1) o.cb = 1;   // bytesservice: gratis ombokning vid försening   // chefernas gräns per månad (CHIEF_LIM)

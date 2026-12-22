@@ -3,6 +3,13 @@
 I18N.setKey('ab.lang');
 I18N.add({
   'Inga linjer från det här navet än.': 'No routes from this hub yet.', 'Alla': 'All',
+  'Lämna ifrån sig ett plan (blir ledigt)': 'Release one plane (it becomes idle)',
+  'Bolagets strategi': 'Company strategy', 'Cheferna väljer': 'Managers decide',
+  'Gäller alla linjer, också nya. Varken hubb- eller linjechefer byter strategi.': 'Applies to all routes, new ones too. Neither hub nor line managers change the strategy.',
+  'Hubb- och linjecheferna väljer strategi. Väljer du här gäller det hela bolaget.': 'Hub and line managers pick the strategy. If you choose here it applies to the whole company.',
+  'Inställningarna hör till hubben: en ny hubbchef tar över dem.': 'The settings belong to the hub: a new hub manager takes them over.',
+  'Bolagets strategi från administrationen gäller. Ändra den under Administrationen.': 'The company strategy from the administration applies. Change it under Administration.',
+  'Bolagets strategi från administrationen gäller. Väljer du här gäller ditt val för den här linjen.': 'The company strategy from the administration applies. If you choose here, your choice applies to this route.',
   'Bygg nytt nav': 'Build a new hub', 'Du kan också trycka på en flygplats på kartan och välja Bygg nav här.': 'You can also tap an airport on the map and choose Build hub here.',
   'Från ett nav kan du öppna linjer, och resenärer kan byta mellan dina linjer där. Före avregleringen bara i hemlandet, efter i hela världsdelen.': 'From a hub you can open routes, and passengers can change between your routes there. Before deregulation only in your home country, after that anywhere in your region.',
   'Det finns ingen flygplats där du kan bygga ett nav just nu.': 'There is no airport where you can build a hub right now.',
@@ -857,6 +864,8 @@ I18N.add({
   [/^Förslag att godkänna: (\d+)$/, 'Proposals to approve: $1'],
   [/^Ändringar gjorda: (\d+)$/, 'Changes made: $1'],
   [/^Linjer fördelade: (\d+)$/, 'Routes distributed: $1'],
+  [/^Lämna ifrån sig (\d+) plan \(blir lediga\)$/, 'Release $1 planes (they become idle)'],
+  [/^Bolagets strategi gäller (\d+) linjer$/, 'Company strategy applies to $1 routes'],
   [/^ny lön (.+)\/mån$/, (g) => 'new salary ' + g[1] + '/mo'],
   [/^Linjechefen (.+) är sjukskriven \((\d+) linjer blev för mycket\)$/, 'Route manager $1 is on sick leave ($2 routes were too much)'],
   [/^Hubbchefen (.+) sänkte priset på (.+) för att ta marknadsandelar$/, 'Hub manager $1 cut the price on $2 to win market share'],

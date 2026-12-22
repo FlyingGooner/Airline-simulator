@@ -46,6 +46,7 @@ const INV_ADV = {
 };
 // Vad assistenterna eller den linjeansvarige vill ändra (sim.js doAct).
 export function whatText(x) {
+  if (x.what === 'free') return x.n === 1 ? 'Lämna ifrån sig ett plan (blir ledigt)' : 'Lämna ifrån sig ' + x.n + ' plan (blir lediga)';
   if (x.what === 'cabin') return 'Ändra inredningen till ' + (CAB[x.cab] || '').toLowerCase();
   if (x.freq != null) { const n = x.freq; return x.what === 'freq-' ? 'Minska till ' + n + ' turer/v' : 'Öka till ' + n + ' turer/v'; }
   const n = Math.round(Math.abs((x.f || 1) - 1) * 100);

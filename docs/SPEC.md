@@ -705,6 +705,14 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - **Utveckling:** kompetensen växer med åren (mest före 35). Vid nästa nivå höjs lönen till 92 % av marknadslönen (`DEV_PAY`). Annars en liten real höjning, högst upp till 92 %. En senior som anställs direkt kostar 105–112 %. Att låta en junior växa blir därför billigare. Under 85 % av marknadslönen kan en bra chef lockas bort.
 - **Referenspriset** (`refFare`): penningvärdesindex för året × bränslets nivå × (30 + 0,085 USD/km upp till 2 000 km + 0,045 USD/km därutöver). Premium ekonomi ×1,45, business ×3 (×2,1 under 1 500 km), första klass ×5,5.
 
+### Plan, turer och strategi (2026-12-22)
+- Kostnaden för en linje räknas på de turer som flygs, fördelade exakt på planen (förut räknades varje plan för minst en tur, så 6 plan och 1 avgång kostade 6 turer och chefen såg aldrig fler avgångar som lönsamma).
+- Når ingen turtäthet linjechefens mål för beläggning väljer chefen turtätheten med mest vinst (förut föll linjen till en avgång).
+- Plan som turerna inte behöver (marginal för två turer till) lämnar linjechefen ifrån sig; de blir lediga och kan sättas in på andra linjer.
+- Hubbens och administrationens inställningar (gör själv, sköta linjecheferna, riktning, sparorder m.m.) hör till platsen (`me.hset`), inte chefen: en ny chef tar över dem.
+- Bolagets strategi (`me.cs`: balans, aggressiv, vinst) väljs under Administrationen och går före hubb- och linjechefer: de byter inte strategi och föreslår inga byten. Ditt eget val för en linje (`r.ms`) gäller fortfarande. "Cheferna väljer" tar bort den.
+- Begagnade plan är aldrig äldre än typen.
+
 ### Fler avgångar före högre pris (2026-12-20)
 - När planen är fulla lägger linjechefen först till turer (upp till vad planen hinner). Räcker inte planen ber hen om att **leasa** ett plan till (rådet `more`, planet som ger mest vinst efter kostnader, `moreGain`). Godkänner du (Leasa) leasas planet och flyger direkt med fler avgångar; Annat plan eller köp öppnar köpet.
 - Priset höjs över strategin (`raise`, `price+`) bara när linjen inte kan växa (`canGrow`: inget plan på väg, inget ledigt plan som passar, inget leasat plan som lönar sig) eller när du har sagt nej till fler plan på linjen (ett halvår).
