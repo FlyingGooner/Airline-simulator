@@ -692,8 +692,8 @@ T.test('aggressiv linjechef går direkt 10 % under konkurrenterna i alla klasser
   T.ok(Math.abs(r.p.E / (avgOf('E') * 0.9) - 1) < 0.06, 'ekonomi 10 % under snittet efter en månad: ' + r.p.E + ' mot ' + Math.round(avgOf('E')));
   if (r.p.B && avgOf('B')) T.ok(Math.abs(r.p.B / (avgOf('B') * 0.9) - 1) < 0.06, 'business också: ' + r.p.B + ' mot ' + Math.round(avgOf('B')));
   r.mgr = 'prof'; r.p.E = Math.round(minP() * 1.6); let a = null;
-  for (let i = 0; i < 12 && !a; i++) { g.advice = []; S.stepMonth(g); g.pending = []; a = (g.advice || []).find((x) => x.kind === 'strat' && x.r === r.id); if (!a) r.mgr = 'prof'; }
-  T.ok(a && S.MGR.includes(a.v) && a.v !== 'prof', 'förslag om annan strategi: ' + (a && a.v));
+  for (let i = 0; i < 12 && !a; i++) { g.advice = []; r.p.E = Math.round(minP() * 1.6); S.stepMonth(g); g.pending = []; a = (g.advice || []).find((x) => x.kind === 'strat' && x.r === r.id); if (!a) r.mgr = 'prof'; }
+  T.ok(a && S.MGR.includes(a.v) && a.v !== 'prof', 'förslag om annan strategi: ' + (a && a.v) + ' råd: ' + (g.advice || []).map((x) => x.kind).join());
   T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'strat' && x.v === a.v), 'förslaget sparas');
   T.ok(S.applyAdvice(g, a.id) !== false && r.mgr === a.v && r.ms === 1, 'ja: strategin byts och gäller som ditt val');
 });
@@ -1470,4 +1470,18 @@ T.test('0.2.71: svag chef: tre ersättare (lite, mellan, mycket erfarenhet), och
   P.autoRep = 6; n1.wk = 6; n1.hm = g.m - 60;
   const st0 = S.staffState; void st0;
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.autoRep, 6, 'sparas');
+});
+T.test('0.2.72: renovering: kabinens ålder, skicket höjs, planet står en månad; plan på linjen hittas via r.planes', () => {
+  const g = game(2010, 4), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1998 && x.to >= 2010);
+  const B = S.mainAirport('par', 2010);
+  const p = S.newPlane(g, P, t, g.m, 'std', { built: g.m - 12 * 13, cond: 0.5 });
+  const r = S.addRoute(g, P, P.home, B, [p.id], 4, S.suggestPrices(P.home, B, 2010));
+  T.eq(S.planesOn(P, r).length, 1, 'planet på linjen');
+  T.ok(S.refitOk(g, p) && S.cabinAge(g, p) === 156, 'kan renoveras');
+  const cash = P.cash, c = S.refitCost(g, p);
+  T.eq(S.refitPlane(g, P, p.id), true, 'renoverat');
+  T.ok(Math.abs(P.cash - (cash - c)) < 1 && p.cond > 0.74 && S.cabinAge(g, p) === 0 && !S.flying(g, P, p), 'kassan, skicket, ny kabin, på verkstad');
+  T.ok(S.refitName(2018).includes('LED'), 'namnet efter året');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.fleet.find((x) => x.id === p.id).rf, g.m, 'sparas');
 });

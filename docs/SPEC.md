@@ -717,6 +717,14 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - En plantyp säljs ny tills en rimlig ersättare finns: 0,7–1,6 gånger platserna och räckvidd nog (727 → 737, inte 727 → 747), högst 15 år extra. Luckorna fylldes 2026-12-22 med Meridian M-10, Atlas A20, Orion O-40, Atlas A75, Orion O-65, Meridian M-75 och Atlas A90.
 - Ersätt plan förmarkerar bara plan som är minst 15 år eller under 70 % skick. Flotta → Lediga plan har Sälj alla lediga (med bekräftelse).
 - Nya linjer (hubbchefen, också via Linjer → Nya linjer från navet): 3, 5, 10 eller 15 förslag; med fler än tre bara de som väntas gå med vinst efter plan och linjechef. Öppna alla öppnar dem med vald betalning; lediga plan som redan tagits ersätts av nya av samma typ.
+- Slitna plan (2026-12-22): med Administrationen → Slitna plan ersätter hubbcheferna plan på 20 % skick med ett leasat av samma typ eller nästa rimliga uppgradering (`me.autoRenew`, högst åtta per nav och månad). Simulerat 1960–2041: 129 byten, inget slitet plan kvar.
+- Renovering (2026-12-22): ny kabin med årets namn (`refitName`, 2016– "Modern kabin med LED-belysning"), 7 % av typens pris, planet står en månad, skicket +25 procentenheter. Resenärerna ser kabinens ålder (`cabinAge`), värdet räknas som om planet var yngre (12 % av åren före renoveringen). Underhåll och bränsle följer planets ålder. Administrationen kan låta hubbcheferna renovera (`me.autoRefit`).
+- Bränsle: slitna motorer drar 0,8 % mer per år efter åtta år, högst 20 %.
+- Satsningar (2026-12-22): bara du ändrar service, marknadsföring, underhåll och personal, om du inte lämnat dem till administrationen (`me.invAdm`).
+- Lös alla lån: saldot plus 1 % per lån, med bekräftelse.
+- Ersätt plan: val för linjernas längd (korta, medel, långa) så att den längsta linjen inte styr ersättaren för alla.
+- Ny typ Orion O-67 (1982–2010, bred tvåmotorig, 220 platser, 9 800 km).
+- Prestanda: planen på en linje hittas via `r.planes` (`planesOn`), en månad med 450 linjer och 1 500 plan gick från 0,8 till 0,45 s.
 - Svaga chefer (2026-12-22): efter tre svaga månader i rad föreslås byte av linjechef (hubbchefen, om hen inte själv sköter linjecheferna); hubbchefer via administrationen. Tre ersättare: lite, mellan och mycket erfarenhet med ålder och lön. Administrationen kan byta själv efter 6, 12 eller 24 svaga månader (`me.autoRep`, mot mellanerfarenhet; `p.wk` räknar månaderna).
 - Konkurrens (2026-12-22): regioner med få AI-linjer mot antalet städer får upp till tre gånger större chans till nya bolag och mer startkapital. Simulering seed 1 till 2010: Asien 281 → 371 AI-linjer, Latinamerika 27 → 51, marginal 1,3 → 1,1 %.
 - Månadsrapporten: råd och förslag först, linjerna med vinst och med förlust samt chefernas ändringar ihopfällda. Linjer: rullista för nav när de är fler än tre.

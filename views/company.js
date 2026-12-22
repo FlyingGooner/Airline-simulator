@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { replaceChoices, leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
+import { replaceChoices, leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, repayAll, repayAllCost, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
@@ -282,10 +282,14 @@ export function render() {
     P.loans.length ? el('ul', { class: 'rows' }, P.loans.map((l) => el('li', {}, el('div', { class: 'row static' },
       el('span', { class: 'row-main' }, el('b', { text: (l.kind === 'plane' ? 'Flygplanslån ' : 'Banklån ') + money(l.bal) }), el('small', { text: pct(l.rate / 100, 1) + ' · ' + Math.ceil(l.left / 12) + ' år kvar' })),
       btn('Lös', 'repay', { class: 'link', 'data-id': l.id }))))) : null,
-    el('div', { class: 'btn-row' }, btn('Ta banklån', 'loan', { class: 'btn' })),
+    el('div', { class: 'btn-row' }, btn('Ta banklån', 'loan', { class: 'btn' }),
+      P.loans.length > 1 && !S.repAllQ ? btn('Lös alla lån', 'repallq', { class: 'btn', disabled: P.cash < repayAllCost(P) ? true : null }) : null),
+    P.loans.length > 1 && S.repAllQ ? el('div', { class: 'est' }, kv('Lån', int(P.loans.length) + ' st'), kv('Att betala, med 1 % avgift', money(repayAllCost(P)), 'neg'), kv('Kassa efteråt', money(P.cash - repayAllCost(P)), P.cash - repayAllCost(P) < 0 ? 'neg' : ''),
+      el('div', { class: 'btn-row' }, btn('Lös alla', 'repall', { class: 'btn primary' }), btn('Avbryt', 'repallno', { class: 'btn' }))) : null,
+    P.loans.length > 1 && P.cash < repayAllCost(P) ? el('p', { class: 'muted', text: 'Kassan räcker inte för att lösa alla lån.' }) : null,
     el('p', { class: 'muted', text: 'Räntan följer årets ränteläge och ditt kreditbetyg. Inflationen gör gamla lån billigare med tiden. Kassan negativ i sex månader = konkurs.' })), ['Lån', money(debt)]));
   // Satsningar
-  out.push(fold('inv', card('', el('h2', { text: 'Satsningar' }), ...INV.filter(([k]) => k !== 'admin').map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
+  out.push(fold('inv', card('', el('h2', { text: 'Satsningar' }), el('p', { class: 'muted', text: P.invAdm ? 'Administrationen styr satsningarna (Personal → Administrationen).' : 'Du styr satsningarna. Cheferna ändrar dem aldrig själva.' }), ...INV.filter(([k]) => k !== 'admin').map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
     seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])), invCosts(P, k))),
     el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })), ['Service', LEVEL[P.inv.service]]));
   out.push(fold('fuel', fuelCard(g, P, y)), fold('ffp', ffpCard(g, P, y)), fold('graph', graphCard(P)), fold('ms', msCard(g), ['', Object.keys(g.ms || {}).length + ' av ' + MILESTONES.length]));
@@ -502,6 +506,9 @@ export const ACTS = {
   seg_lshare: (t, c) => { S.sheet.share = +t.dataset.v; c.render(); },
   seg_lyears: (t, c) => { S.sheet.years = +t.dataset.v; c.render(); },
   loanok: (t, c) => { const P = me(), amt = Math.round(bankLimit(S.g, P) * S.sheet.share); if (takeLoan(S.g, P, amt, 'bank', S.sheet.years)) { S.sheet = null; c.persist(); c.render(); c.toast('Lånet är utbetalt'); } },
+  repallq: (t, c) => { S.repAllQ = true; c.render(); },
+  repallno: (t, c) => { S.repAllQ = false; c.render(); },
+  repall: (t, c) => { S.repAllQ = false; if (repayAll(S.g, me())) { c.persist(); c.render(); c.toast('Alla lån är lösta'); } else { c.render(); c.toast('Kassan räcker inte'); } },
   repay: (t, c) => { if (repayLoan(S.g, me(), t.dataset.id)) { c.persist(); c.render(); c.toast('Lånet är löst'); } else c.toast('Kassan räcker inte'); },
   ad: (t, c) => { if (campaign(S.g, me(), 'ad', t.dataset.cc, 0, 3)) { c.persist(); c.render(); c.toast('Kampanjen startar'); } else c.toast('Kassan räcker inte'); },
   advok: (t, c) => {

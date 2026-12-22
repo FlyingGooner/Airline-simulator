@@ -195,7 +195,8 @@ export function maxTrips(d, t, y) {   // tur och retur per vecka för ett plan
   return Math.max(0, Math.floor((utilHours(y) * 7) / rt));
 }
 export function planeValue(p, t, m) {
-  const age = Math.max(0, (m - p.built) / 12);
+  // renovering (användaren 2026-12-22): en ny kabin gör planet värt mer, ungefär vad renoveringen kostade
+  const age = Math.max(0, (m - p.built) / 12 - (p.rf ? Math.min((p.rf - p.built) / 12, 20) * 0.12 : 0));
   return t.price * Math.pow(0.93, age) * (0.6 + 0.4 * p.cond);
 }
 export const MIN_RUNWAY = 2100;
@@ -234,7 +235,7 @@ export function invCost(al, k, level) {
 }
 export function costPerTrip(t, d, a, b, y, al, age) {   // en tur och retur, utan avgifter per resenär
   const bh = 2 * blockHours(d, t);
-  const fuel = t.burn * bh * fuelPrice(y) * (1 + Math.max(0, age - 10) * 0.004);   // slitna motorer drar mer
+  const fuel = t.burn * bh * fuelPrice(y) * (1 + Math.min(0.2, Math.max(0, age - 8) * 0.008));   // slitna motorer drar mer: 0,8 % per år efter åtta år, högst 20 % (2026-12-22)
   const crew = costLevel(al) * (120 + t.seats * 8.5) * bh * STAFF_MULT[al.inv.staff] * (al.wageF || 1) * (al.recruitM > 0 ? al.recruitF || 1 : 1) * (0.6 + 0.4 * Math.min(1.6, countryWealth(W.airports[al.home].cc, y) / 40));
   const ageF = 1 + Math.max(0, age - 10) * 0.05 + 0.012 * Math.max(0, age - 25) ** 2;   // efter 25 år blir underhållet snabbt dyrt (balans 2026-12-19: 60 år gamla plan flög med vinst)
   const maint = costLevel(al) * (200 + t.price / 1e6 * 13) * bh * ageF * MAINT_MULT[al.inv.maint];
@@ -292,7 +293,29 @@ export function suggestPrices(a, b, y) {
 }
 export function routeMaxFreq(g, al, r) {
   const a = W.airports[r.a], b = W.airports[r.b], d = distKm(a, b), y = yearOf(g.m);
-  return al.fleet.filter((p) => p.r === r.id && flying(g, al, p)).reduce((s, p) => s + maxTrips(d, W.types[p.t], y), 0);
+  return planesOn(al, r).filter((p) => flying(g, al, p)).reduce((s, p) => s + maxTrips(d, W.types[p.t], y), 0);
+}
+// Planen på en linje via r.planes och ett id-index i stället för att gå igenom hela flottan (prestanda 2026-12-22:
+// 450 linjer × 1 500 plan). Indexet byggs om när ett id saknas eller flottan bytts ut; p.r avgör.
+const FIDX = new WeakMap();
+export function planeById(al, id) {
+  let ix = FIDX.get(al);
+  if (!ix || ix.f !== al.fleet || ix.n !== al.fleet.length) { ix = { f: al.fleet, n: al.fleet.length, m: new Map(al.fleet.map((p) => [p.id, p])) }; FIDX.set(al, ix); }
+  let p = ix.m.get(id);
+  if (!p) { ix.m = new Map(al.fleet.map((x) => [x.id, x])); p = ix.m.get(id); }
+  return p;
+}
+export function planesOn(al, r) {
+  const out = [];
+  for (const id of r.planes) { const p = planeById(al, id); if (p && p.r === r.id && !out.includes(p)) out.push(p); }
+  return out;
+}
+// Plan som håller på att ersättas (har en beställd ersättare), per månad och flottans storlek.
+const RIDX = new WeakMap();
+export function replacedSet(g, me) {
+  let x = RIDX.get(me);
+  if (!x || x.m !== g.m || x.n !== me.fleet.length) { x = { m: g.m, n: me.fleet.length, s: new Set(me.fleet.filter((p) => p.rep).map((p) => p.rep)) }; RIDX.set(me, x); }
+  return x.s;
 }
 
 // Ett nytt spel. opts: { year, cur, diff, seed, me: {name, code, color, accent, logo, home}, pack, cash }
@@ -428,6 +451,14 @@ export function takeLoan(g, al, amount, kind = 'bank', years = 8, force = false)
   const l = { id: nid(g, 'l'), kind, bal: amount, amt: amount, rate, left: years * 12, fixed: true };
   al.loans.push(l); al.cash += amount;
   return l;
+}
+// Lös alla lån (användaren 2026-12-22): saldot plus 1 % avgift för varje lån; bara om kassan räcker för alla.
+export const repayAllCost = (al) => al.loans.reduce((t, l) => t + l.bal + Math.round(l.bal * 0.01), 0);
+export function repayAll(g, al) {
+  const c = repayAllCost(al);
+  if (!al.loans.length || al.cash < c) return false;
+  al.cash -= c; al.loans = [];
+  return true;
 }
 export function repayLoan(g, al, id) {
   const l = al.loans.find((x) => x.id === id);
@@ -602,7 +633,7 @@ export function stepMonth(g) {
   for (const al of live) for (const r of al.routes) {
     const A = W.airports[r.a], B = W.airports[r.b];
     if (!apOpen(A, y) || !apOpen(B, y) || offSeason(r, mo)) continue;
-    const planes = al.fleet.filter((p) => p.r === r.id && flying(g, al, p));
+    const planes = planesOn(al, r).filter((p) => flying(g, al, p));
     if (!planes.length) continue;
     const d = distKm(A, B), maxF = planes.reduce((s, p) => s + maxTrips(d, W.types[p.t], y), 0);
     const freq = Math.min(r.freq, maxF);
@@ -614,7 +645,7 @@ export function stepMonth(g) {
       const share = maxTrips(d, W.types[p.t], y) / totTrips, t = W.types[p.t];
       for (const c of CLS) cab[c] += (p.cab[c] || 0) * share;
       comfort += (p.preset === 'max' ? -0.4 : 0) * share + (t.wide ? 0.15 : 0) * share;
-      speed += t.speed * share; ageSum += ((g.m - p.built) / 12) * share;
+      speed += t.speed * share; ageSum += (cabinAge(g, p) / 12) * share;   // det resenärerna ser: kabinens ålder (renovering 2026-12-22)
     }
     const reliab = reliability(al, ageSum, planes, spr[al.id]);
     const promo = r.promo && r.promo.until > g.m ? r.promo.pct / 100 : 0;
@@ -639,7 +670,7 @@ export function stepMonth(g) {
     for (const r of al.routes) {
       const o = r._o; delete r._o;
       if (!o) { r.st = null; continue; }
-      const planes = al.fleet.filter((p) => p.r === r.id && flying(g, al, p));
+      const planes = planesOn(al, r).filter((p) => flying(g, al, p));
       const ff = (al.hedge && al.hedge.until > g.m ? al.hedge.p : fNow) / fuelPrice(y);
       let fuel = 0, crew = 0, maint = 0, fees = 0;
       for (const p of planes) {
@@ -709,7 +740,7 @@ export function spareShare(g, al) {
 export const sparesOf = (g, al) => al.fleet.filter((p) => p.r == null && !(p.del > g.m)).length;
 // Hur stor del av turerna som går på en linje (för analysen och hubbchefens råd).
 export function routeRel(g, al, r, sp = spareShare(g, al)) {
-  const planes = al.fleet.filter((p) => p.r === r.id && !(p.del > g.m));
+  const planes = planesOn(al, r).filter((p) => !(p.del > g.m));
   if (!planes.length) return 1;
   const age = planes.reduce((s, p) => s + (g.m - p.built) / 12, 0) / planes.length;
   return reliability(al, age, planes, sp);
@@ -1054,7 +1085,7 @@ function safety(g, al, y, mo) {
   for (const r of al.routes) {
     const n = r._trips || 0; delete r._trips;
     if (!n || !r.st) continue;
-    const ps = al.fleet.filter((p) => p.r === r.id && flying(g, al, p));
+    const ps = planesOn(al, r).filter((p) => flying(g, al, p));
     for (const p of ps) {
       const f = riskFactor(g, al, p, y, mo), flights = n / ps.length;
       if (opt.acc !== false && rng(g) < 1 - Math.exp(-flights * accidentRate(y) * f)) { accident(g, al, r, p, y); return; }
@@ -1487,7 +1518,7 @@ export function supplyIndex(g) {
     const a = W.airports[r.a].city, b = W.airports[r.b].city, k = a < b ? a + '|' + b : b + '|' + a;
     // förra månadens platser, eller kapaciteten för en ny linje
     let seats = r.st ? r.st.seats : 0;
-    if (!r.st) { const ps = al.fleet.filter((p) => p.r === r.id); if (ps.length) seats = r.freq * ps.reduce((s, p) => s + seatsOf(p.cab), 0) / ps.length * 4.345 * 2; }
+    if (!r.st) { const ps = planesOn(al, r); if (ps.length) seats = r.freq * ps.reduce((s, p) => s + seatsOf(p.cab), 0) / ps.length * 4.345 * 2; }
     map.set(k, (map.get(k) || 0) + seats);
   }
   Object.defineProperty(g, '_sup', { value: { m: g.m, map }, enumerable: false, configurable: true, writable: true });
@@ -1653,7 +1684,9 @@ export function advise(g, me, y) {
    direkt, inom bolagets gräns per månad (me.lim, CHIEF_LIM). Linjechefernas förslag går via deras hubbchef. Anställa och
    byta ut chefer, bonusprogram och bränslesäkring frågar alltid. Ger det som gjordes, för rapporten. */
 export const CHIEF_LIM = [0, 1e6, 1e7, 1e8, 1e12];
-const NO_MANDATE = ['hire', 'replace', 'ffp', 'hedge'];
+// satsningarna (service, marknadsföring, underhåll, personal) styr bara du (användaren 2026-12-22): cheferna föreslår, gör aldrig själva
+const NO_MANDATE = ['hire', 'replace', 'ffp', 'hedge', 'inv'];
+let AUTO = false;   // sant när cheferna själva utför råd
 export function adviceOwner(me, a) {
   const by = a.by && (me.staff || []).find((p) => p.id === a.by);
   if ((a.kind === 'more' || a.kind === 'sell') && admChief(me)) return admChief(me);   // flottan: administrationen köper och säljer
@@ -1680,13 +1713,14 @@ function mandate(g, me) {
   let spent = 0;
   const did = [], per = new Map();
   for (const a of (g.advice || []).slice()) {
-    if (NO_MANDATE.includes(a.kind)) continue;
+    if (NO_MANDATE.includes(a.kind) && !(a.kind === 'inv' && me.invAdm)) continue;   // satsningar bara om du lämnat dem till administrationen
     const o = adviceOwner(me, a);
     if (!o || !o.md || sickNow(g, o)) continue;
     const cost = adviceCost(g, me, a), own = per.get(o.id) || 0;
     if (spent + cost > lim || own + cost > lim * TIER_MANDATE[tierOf(o)] || (cost > 0 && me.cash - cost < 0)) continue;   // nivån styr hur mycket chefen själv får använda
     const pick = a.kind === 'more' && a.r ? a.t || moreTypes(g, me, me.routes.find((x) => x.id === a.r))[0] : undefined;
-    if (applyAdvice(g, a.id, pick) === false) continue;
+    AUTO = !me.invAdm; const okA = applyAdvice(g, a.id, pick); AUTO = false;
+    if (okA === false) continue;
     spent += cost; per.set(o.id, own + cost); did.push(a.kind);
   }
   return did.length ? { kind: 'did', n: did.length, cost: Math.round(spent), k: did.reduce((t, x) => ((t[x] = (t[x] || 0) + 1), t), {}), m: g.m } : null;
@@ -1729,7 +1763,7 @@ export function applyAdvice(g, id, pick) {
   const me = g.al[g.me], a = (g.advice || []).find((x) => x.id === id);
   if (!a) return false;
   const r = a.r && me.routes.find((x) => x.id === a.r), d = r ? distKm(W.airports[r.a], W.airports[r.b]) : 0;
-  if (a.kind === 'match' && r) { r.p.E = Math.round(a.p * 0.98); r.p.W = Math.round(r.p.E * CLASS_MULT.W); r.p.B = Math.round(r.p.E * classMult('B', d)); r.p.F = Math.round(r.p.E * CLASS_MULT.F); me.inv.service = Math.max(me.inv.service, a.n); }
+  if (a.kind === 'match' && r) { r.p.E = Math.round(a.p * 0.98); r.p.W = Math.round(r.p.E * CLASS_MULT.W); r.p.B = Math.round(r.p.E * classMult('B', d)); r.p.F = Math.round(r.p.E * CLASS_MULT.F); if (!AUTO) me.inv.service = Math.max(me.inv.service, a.n); }
   else if (a.kind === 'raise' && r && lineChief(me, r.id)) { r.pu = Math.min(40, (r.pu || 0) + 10); for (const c of CLS) { if (r.p[c]) r.p[c] = Math.round(r.p[c] * 1.1); } }   // linjechefen håller 10 % över strategin tills planen inte är fulla
   else if (a.kind === 'raise' && r) for (const c of CLS) { if (r.p[c]) r.p[c] = Math.round(r.p[c] * 1.08); }
   else if (a.kind === 'use') {   // hubbchefen öppnar linjen med det lediga planet
@@ -1751,7 +1785,7 @@ export function applyAdvice(g, id, pick) {
       if (rv.length && lineChief(me, r.id) && nx != null) { r.cr = nx; const avgP = rv.reduce((t, x) => t + x.r.p.E, 0) / rv.length, f = avgP * (1 + nx / 100) / r.p.E; for (const k of CLS) if (r.p[k]) r.p[k] = Math.round(r.p[k] * f); }
       else for (const k of CLS) if (r.p[k]) r.p[k] = Math.round(r.p[k] * 0.92);
     }
-    else if (a.c === 'service') { if ((me.inv.service ?? 2) >= 4) return false; me.inv.service = (me.inv.service ?? 2) + 1; }
+    else if (a.c === 'service') { if (AUTO || (me.inv.service ?? 2) >= 4) return false; me.inv.service = (me.inv.service ?? 2) + 1; }
     else if (a.c === 'conn') { if (me.cb === 1) me.cw = 1; else me.cb = 1; }
   }
   else if (a.kind === 'cut' && r) r.freq = Math.max(1, Math.round(r.freq * 0.7));
@@ -1760,7 +1794,7 @@ export function applyAdvice(g, id, pick) {
     if (a.c === 'price') { for (const c of CLS) if (r.p[c]) r.p[c] = Math.round(r.p[c] * 0.92); }
     else if (a.c === 'freq') r.freq = Math.min(routeMaxFreq(g, me, r), r.freq + 2);
     else if (a.c === 'aware' && a.cc) { if (!campaign(g, me, 'ad', a.cc, 0, 3)) return false; }
-    else if (a.c === 'rep' || a.c === 'service') me.inv.service = Math.min(4, me.inv.service + 1);
+    else if (a.c === 'rep' || a.c === 'service') { if (AUTO) return false; me.inv.service = Math.min(4, me.inv.service + 1); }
     else if (a.c === 'season' && (W.cities[W.airports[r.a].city].summer || W.cities[W.airports[r.b].city].summer)) r.sea = SEASONS.summer.slice();
     else r.freq = bestFreq(g, me, r);
   }
@@ -2036,8 +2070,8 @@ function manage(g, me, r, y, acts, q, force = false) {
   // plan som turerna inte behöver blir lediga (användaren 2026-12-22: en avgång men fem plan på linjen), med marginal för två turer till;
   // de lediga planen kan hubbchefen sedan be om att sätta in på andra linjer
   if (!me.ai && g.m - (r.since || 0) >= 3) {
-    const fl = me.fleet.filter((p) => p.r === r.id && !(p.del > g.m) && !(p.lent > g.m)).map((p) => ({ p, k: maxTrips(d, W.types[p.t], y) })).sort((a, b) => b.k - a.k || b.p.built - a.p.built);
-    const need = Math.max(f, r.freq) + 2, free = [];
+    const fl = planesOn(me, r).filter((p) => !(p.del > g.m) && !(p.lent > g.m)).map((p) => ({ p, k: maxTrips(d, W.types[p.t], y) })).sort((a, b) => b.k - a.k || b.p.built - a.p.built);
+    const need = Math.max(f, r.freq) + Math.max(1, Math.ceil(r.freq * 0.2)), free = [];   // marginal: en tur eller 20 %
     let sum = 0;
     for (const x of fl) { if (sum >= need) free.push(x.p.id); else sum += x.k; }
     if (free.length) act('free', { pl: free, n: free.length });
@@ -2045,7 +2079,7 @@ function manage(g, me, r, y, acts, q, force = false) {
 }
 // Vilken inredning linjechefen vill ha på ett av linjens plan, eller null.
 export function cabinWish(g, me, r, y) {
-  const st = r.st, planes = me.fleet.filter((p) => p.r === r.id && !(p.del > g.m) && p.preset !== 'max');
+  const st = r.st, planes = planesOn(me, r).filter((p) => !(p.del > g.m) && p.preset !== 'max');
   if (!st || !st.seats || !planes.length) return null;
   let prem = 0, all = 0;
   for (const p of planes) { prem += (p.cab.W || 0) + (p.cab.B || 0) + (p.cab.F || 0); all += (p.cab.E || 0) + (p.cab.W || 0) + (p.cab.B || 0) + (p.cab.F || 0); }
@@ -2872,7 +2906,7 @@ export function doSwaps(g, me) {
 }
 // Kan planet sättas in på linjen? Ledigt, levererat, inte utlånat och klarar sträckan.
 export function allocOk(g, me, p, r) {
-  return !!(p && r && !p.r && !(p.del > g.m) && !(p.lent > g.m) && !me.fleet.some((x) => x.rep === p.id) && flyOk(W.types[p.t], W.airports[r.a], W.airports[r.b], yearOf(g.m)));
+  return !!(p && r && !p.r && !(p.del > g.m) && !(p.lent > g.m) && !replacedSet(g, me).has(p.id) && flyOk(W.types[p.t], W.airports[r.a], W.airports[r.b], yearOf(g.m)));
 }
 // Sätt in ett ledigt plan på linjen och lägg till de turer det hinner.
 export function allocPlane(g, me, p, r) {
@@ -2917,7 +2951,7 @@ export function orderMore(g, me, r, pick) {
   const y = yearOf(g.m), okT = (id) => W.types[id] && typeAvail(W.types[id], y) && flyOk(W.types[id], W.airports[r.a], W.airports[r.b], y);
   const tid = pick && okT(pick) ? pick : moreTypes(g, me, r)[0];   // planet i rådet gäller även efter omladdning (st.sp sparas inte)
   if (!tid) return 'notavail';
-  const on = me.fleet.filter((p) => p.r === r.id && !(p.del > g.m)), p0 = on.find((p) => p.t === tid) || on[0];
+  const on = planesOn(me, r).filter((p) => !(p.del > g.m)), p0 = on.find((p) => p.t === tid) || on[0];
   const same = !p0 ? 'loan' : p0.lease ? 'lease' : planeLoanPayoff(me, p0.id) > 0 ? 'loan' : 'cash';
   let res = 'cash';
   for (const pay of [same, 'lease', 'loan', 'cash'].filter((x, i, l) => l.indexOf(x) === i)) {
@@ -2961,8 +2995,9 @@ function canGrow(g, me, r) {
 // Linjechefen (eller hubbchefen för linjer utan linjechef) ber om ett ledigt plan när linjen är full och lönsam.
 function allocAdvice(g, me, y, c) {
   let left = 1 + Math.floor(me.routes.length / 60);   // ett stort bolag: flera linjer kan få plan samma månad
-  const free = me.fleet.filter((p) => !p.r && !(p.del > g.m) && !(p.lent > g.m) && !me.fleet.some((x) => x.rep === p.id));
+  const rs = replacedSet(g, me), free = me.fleet.filter((p) => !p.r && !(p.del > g.m) && !(p.lent > g.m) && !rs.has(p.id));
   for (const r of me.routes) {
+    if (!r.st || r.st.load < 0.9 || r.st.profit <= 0) continue;
     const mx = routeMaxFreq(g, me, r);
     if (!r.st || r.st.load < 0.9 || r.st.profit <= 0 || r.freq < mx || r.since > g.m - 3 || r.nm > g.m) continue;
     const by = lineChief(me, r.id) || hubChief(me, routeHub(me, r));
@@ -2993,6 +3028,24 @@ function allocAdvice(g, me, y, c) {
   }
 }
 // Månaden för cheferna: humör, kompetens, lönerevision, klagomål, lockbud, uppsägningar, och sedan styrningen av linjerna.
+// Renovering (användaren 2026-12-22): ny kabin med det som är modernt det året. Resenärerna ser kabinens ålder i stället för planets,
+// skicket höjs (nya paneler, stolar, kablar), planet står en månad. Underhåll och slitage räknas fortfarande på planets ålder.
+export const cabinAge = (g, p) => g.m - Math.max(p.built, p.rf || 0);
+export function refitName(y) {
+  return y < 1975 ? 'Ny kabin' : y < 1990 ? 'Ny kabin med stängda bagagehyllor' : y < 2005 ? 'Ny kabin med skärm i stolsryggen' : y < 2016 ? 'Ny kabin med wifi och större hyllor' : 'Modern kabin med LED-belysning';
+}
+export const refitCost = (g, p) => Math.round(W.types[p.t].price * 0.07 * (p.cab && p.cab.F ? 1.25 : 1));
+export const refitOk = (g, p) => !(p.del > g.m) && !(p.fix > g.m) && cabinAge(g, p) >= 96 && (g.m - p.built) / 12 < 28;   // minst åtta år sedan kabinen var ny
+export function refitPlane(g, al, pid) {
+  const p = al.fleet.find((x) => x.id === pid);
+  if (!p || !refitOk(g, p)) return 'gone';
+  const c = refitCost(g, p);
+  if (al.cash < c) return 'cash';
+  al.cash -= c;   // en investering som ett köp: kassan direkt, inte månadens resultat
+  p.rf = g.m; p.cond = Math.min(0.95, p.cond + 0.25); p.fix = g.m + 1;
+  return true;
+}
+export const RENEW_COND = 0.205;   // skicket går aldrig under 20 %
 function staffMonth(g, me, y) {
   syncHubCfg(me);
   // månader i rad som svag; med administrationens tidsgräns (me.autoRep) byts chefen ut mot en med mellanerfarenhet
@@ -3007,6 +3060,40 @@ function staffMonth(g, me, y) {
     }
   }
   const mo = monthOf(g.m), ev = [...auto];
+  // slitna plan (användaren 2026-12-22): med administrationens inställning (me.autoRenew) ersätter hubbchefen plan som är nere på
+  // 20 % skick med ett leasat plan av samma typ eller nästa lämpliga uppgradering; det gamla lämnas eller säljs i samma köp
+  if (me.autoRenew) {
+    let n = 0;
+    const repl = new Set(me.fleet.filter((x) => x.rep).map((x) => x.rep));
+    for (const h of me.staff.filter((x) => x.role === 'hub' && !sickNow(g, x))) {
+      let k = 0;
+      for (const p of me.fleet.filter((x) => x.r && x.cond <= RENEW_COND && !(x.del > g.m) && !(x.lent > g.m) && !repl.has(x.id))) {
+        const r = me.routes.find((z) => z.id === p.r);
+        if (!r || routeHub(me, r) !== h.at) continue;
+        const res = orderReplacement(g, me, p.id, 'lease', true);
+        if (typeof res === 'string') break;   // kassan eller kreditbetyget räcker inte: försök nästa månad
+        n++; if (++k >= 8) break;   // högst åtta per nav och månad
+      }
+    }
+    if (n) ev.push({ kind: 'renew', k: n, m: g.m });
+  }
+  // renovering (2026-12-22): hubbcheferna renoverar plan vars kabin är minst tolv år och planet under 22 år, högst fyra per nav och månad,
+  // bara om kassan räcker för tre månaders kostnader efteråt
+  if (me.autoRefit) {
+    let n = 0, sum = 0;
+    for (const h of me.staff.filter((x) => x.role === 'hub' && !sickNow(g, x))) {
+      let k = 0;
+      for (const p of me.fleet.filter((x) => x.r && refitOk(g, x) && cabinAge(g, x) >= 144 && (g.m - x.built) / 12 < 22 && !(x.lent > g.m)).sort((a, b) => a.rf - b.rf || a.built - b.built)) {
+        const r = me.routes.find((z) => z.id === p.r);
+        if (!r || routeHub(me, r) !== h.at) continue;
+        const c = refitCost(g, p);
+        if (me.cash - c < 3 * Math.max(0, me.last ? me.last.rev - me.last.profit : 0)) break;
+        if (refitPlane(g, me, p.id) === true) { n++; sum += c; }
+        if (++k >= 4) break;
+      }
+    }
+    if (n) ev.push({ kind: 'refit', k: n, c: sum, m: g.m });
+  }
   me.staff = (me.staff || []).filter((p) => {
     if (p.role === 'adm') p.at = me.home;   // huvudkontoret följer med om hemmabasen flyttas
     if (p.xr) { p.xr = p.xr.filter((id) => me.routes.some((r) => r.id === id)); if (!me.routes.some((r) => r.id === p.at) && p.xr.length) p.at = p.xr.shift(); if (!p.xr.length) delete p.xr; }

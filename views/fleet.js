@@ -1,5 +1,5 @@
 // views/fleet.js – fliken Flotta: dina plan, köp nya och begagnade, byt kabin, sälj.
-import { distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, buyoutMany, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, saleNet, planeLoanPayoff, planeValue, fuelPrice, rating, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, orderFor, flyOk, autoCabin, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
+import { cabinAge, refitName, refitCost, refitOk, refitPlane, distKm, minDist, W, yearOf, leaseFee, loanRate, inflation, buyoutPrice, buyoutLease, buyoutMany, typeAvail, cabinSeats, newPlanePrice, buyNew, usedMarket, usedPrice, buyUsed, sellPlane, saleNet, planeLoanPayoff, planeValue, fuelPrice, rating, BUSINESS_YEAR, replacementType, orderReplacement, renewSaving, swapPlan, doSwaps, replaceable, orderReplacements, orderFor, flyOk, autoCabin, commonTypes, replaceablePlanes, replaceMany } from '../sim.js';
 import { launchCard } from './report.js';
 import { S, el, btn, card, money, int, pct, me, typeName, cityName, kv, seg, svg, monthName, haulTag, fitNote } from '../ui.js';
 
@@ -54,7 +54,8 @@ export function render() {
         p.lease ? el('small', { class: 'muted', text: 'Leasat · ' + money(p.lease.fee) + '/mån' }) : null,
         p.lease && sort === 'lease' ? el('small', { class: 'muted' }, el('span', { text: 'Köp loss kontant' }), el('span', { 'data-no-tr': '', text: ': ' + money(buyoutPrice(g, p)) })) : null,
         p.lease && sort === 'lease' ? (() => { const sv = buyoutSave(g, P, p, 'cash'); return el('small', { class: sv > 0 ? 'pos' : 'neg' }, el('span', { text: sv > 0 ? 'Sparar' : 'Kostar mer' }), el('span', { 'data-no-tr': '', text: ' ' + money(Math.abs(sv)) + '/' }), el('span', { text: 'mån' })); })() : null,
-        repl.has(p.id) ? el('small', { class: 'muted', text: 'Ersättare beställd' }) : null),
+        repl.has(p.id) ? el('small', { class: 'muted', text: 'Ersättare beställd' }) : null,
+        p.rf ? el('small', { class: 'muted', text: 'Renoverat ' + monthName(p.rf) }) : null),
       el('span', { class: 'chev', 'aria-hidden': 'true', text: '›' })));
   };
   if (sort === 'idle') {
@@ -208,7 +209,9 @@ function mrepSheet(sh) {
   const g = S.g, P = me(), y = yearOf(g.m), ps = replaceablePlanes(g, P).sort((a, b) => typeName(a.t).localeCompare(typeName(b.t)) || a.built - b.built);
   sh.ids = sh.ids.filter((id) => ps.some((p) => p.id === id));
   const on = new Set(sh.ids), ages = (p) => Math.round((g.m - p.built) / 12);
-  const where = (p) => { const r = P.routes.find((x) => x.id === p.r); return cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city); };
+  const where = (p) => { const r = P.routes.find((x) => x.id === p.r); return cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) + ' · ' + int(kmOf(P, p)) + ' km'; };
+  // distans (användaren 2026-12-22): annars blir den längsta linjen kravet för alla markerade
+  const base = on.size ? ps.filter((p) => on.has(p.id)) : ps, nb = (k) => base.filter((p) => bandOf(kmOf(P, p)) === k).length;
   const sizes = [...new Set(ps.map((p) => W.types[p.t].size))], nOld = ps.filter((p) => oldOrWorn(g, p)).length;
   // grupperat per typ (användaren 2026-12-19: snyggare): tryck på typen markerar alla, pilen visar planen ett och ett
   const groups = [...new Set(ps.map((p) => p.t))].map((t) => ({ t, list: ps.filter((p) => p.t === t) })), open = sh.open || (sh.open = []);
@@ -217,6 +220,8 @@ function mrepSheet(sh) {
     el('div', { class: 'chips mrep-chips' }, nOld ? btn(`Gamla och slitna (${nOld})`, 'mall', { class: 'chip', 'data-k': 'old' }) : null,
       sizes.map((z) => btn(`Alla ${SIZE[z]} (${ps.filter((p) => W.types[p.t].size === z).length})`, 'mall', { class: 'chip', 'data-k': z })),
       on.size ? btn('Avmarkera', 'mall', { class: 'chip', 'data-k': 'none' }) : null),
+    el('div', { class: 'chips mrep-chips' }, el('small', { class: 'muted', text: on.size ? 'Behåll bara:' : 'Linjer:' }),
+      DIST.map(([k, l]) => (nb(k) ? btn(`${l} (${nb(k)})`, 'mdist', { class: 'chip', 'data-k': k }) : null))),
     el('ul', { class: 'rows mrep-list' }, groups.flatMap(({ t, list }) => {
       const n = list.filter((p) => on.has(p.id)).length, all = n === list.length, isOpen = open.includes(t), A = list.map(ages), C = list.map((p) => Math.round(p.cond * 100));
       const head = el('li', { class: 'mrep-type' }, el('button', { type: 'button', class: 'row pick' + (all ? ' on' : n ? ' part' : ''), 'data-act': 'mtsel', 'data-t': t, 'aria-pressed': all ? 'true' : n ? 'mixed' : 'false' },
@@ -305,6 +310,15 @@ function planeSheet(sh) {
       el('div', { class: 'btn-row' }, btn('Kontant ' + money(bp), 'buyout', { class: 'btn' + (P.cash >= bp ? ' primary' : ''), 'data-id': p.id, 'data-pay': 'cash', disabled: P.cash < bp ? true : null }),
         ccc ? null : btn('Lån 80 %, ' + money(bp * 0.2) + ' nu', 'buyout', { class: 'btn', 'data-id': p.id, 'data-pay': 'loan', disabled: P.cash < bp * 0.2 ? true : null })));
   }
+  // renovering (användaren 2026-12-22): tid sedan kabinen var ny, och knappen när det är dags
+  if (!(p.del > g.m)) {
+    const ca = Math.floor(cabinAge(g, p) / 12), ok = refitOk(g, p), cost = refitCost(g, p);
+    out.push(el('div', { class: 'est' }, kv('Kabinen', p.rf ? 'renoverad ' + monthName(p.rf) : 'från ' + monthName(p.built)), kv('Sedan kabinen var ny', ca + ' år'),
+      p.fix > g.m && p.rf && p.rf >= g.m - 1 ? kv('På verkstad', 'flyger igen ' + monthName(p.fix)) : null));
+    if (ok) out.push(el('p', { class: 'muted', text: refitName(yearOf(g.m)) + ': resenärerna upplever planet som nytt, skicket höjs 25 procentenheter. Planet står en månad. Underhållet räknas fortfarande på planets ålder.' }),
+      el('div', { class: 'est' }, kv('Värde nu', money(planeValue(p, t, g.m))), kv('Värde efter renovering', money(planeValue({ ...p, rf: g.m, cond: Math.min(0.95, p.cond + 0.25) }, t, g.m)), 'pos')),
+      el('div', { class: 'btn-row' }, btn('Renovera ' + money(cost), 'refit', { class: 'btn' + (P.cash >= cost ? ' primary' : ''), 'data-id': p.id, disabled: P.cash < cost ? true : null })));
+  }
   // ersättare bara för gamla, slitna eller utgångna plan, eller om en redan är beställd (förenkling 2026-12-19)
   if (!(p.del > g.m) && ((g.m - p.built) / 12 >= 15 || p.cond < 0.7 || !typeAvail(W.types[p.t], yearOf(g.m)) || P.fleet.some((x) => x.rep === p.id))) out.push(...replBox(g, P, p, sh));
   if (r) out.push(btn('Visa linjen', 'route', { class: 'btn', 'data-id': r.id }));
@@ -350,6 +364,7 @@ export const ACTS = {
     if (sell) S.sheet = null;   // det gamla planet är sålt
     c.persist(); c.render(); c.toast(sell ? 'Ersättaren har tagit över, det gamla är sålt' : 'Ersättaren har tagit över');
   },
+  refit: (t, c) => { const res = refitPlane(S.g, me(), t.dataset.id); if (res === true) { c.persist(); c.render(); c.toast('Planet renoveras och flyger igen nästa månad'); } else c.toast(res === 'cash' ? 'Kassan räcker inte' : 'Det går inte längre'); },
   buyout: (t, c) => { const res = buyoutLease(S.g, me(), t.dataset.id, t.dataset.pay); if (res) { c.toast(fail[res] || 'Det gick inte'); return; } c.persist(); c.render(); c.toast('Planet är ert nu'); },
   buynew: (t, c) => { S.sheet = { kind: 'buy' }; c.render(); },
   buyfor: (t, c) => { S.sheet = { kind: 'buy', r: t.dataset.r, t: t.dataset.t || null }; c.render(); },
@@ -362,6 +377,11 @@ export const ACTS = {
   mrep: (t, c) => { S.sheet = { kind: 'mrep', ids: [] }; c.render(); },
   mtsel: (t, c) => { const sh = S.sheet, ids = replaceablePlanes(S.g, me()).filter((p) => p.t === t.dataset.t).map((p) => p.id), all = ids.every((id) => sh.ids.includes(id));
     sh.ids = all ? sh.ids.filter((id) => !ids.includes(id)) : [...new Set([...sh.ids, ...ids])]; sh.t = null; c.render(); },
+  mdist: (t, c) => {   // med markerade: behåll bara de på linjer av den längden; utan: markera alla på sådana linjer
+    const sh = S.sheet, P = me(), k = t.dataset.k, ps = replaceablePlanes(S.g, P), inB = (p) => bandOf(kmOf(P, p)) === k;
+    sh.ids = sh.ids.length ? sh.ids.filter((id) => { const p = ps.find((x) => x.id === id); return p && inB(p); }) : ps.filter(inB).map((p) => p.id);
+    sh.t = null; c.render();
+  },
   mtopen: (t, c) => { const o = S.sheet.open || (S.sheet.open = []), i = o.indexOf(t.dataset.t); if (i < 0) o.push(t.dataset.t); else o.splice(i, 1); c.render(); },
   msel: (t, c) => { const sh = S.sheet, id = t.dataset.id, i = sh.ids.indexOf(id); if (i < 0) sh.ids.push(id); else sh.ids.splice(i, 1); sh.t = null; c.render(); },
   mall: (t, c) => {   // snabbval: alla av en storlek, alla gamla och slitna, eller ingen
@@ -405,3 +425,7 @@ export const ACTS = {
 };
 // Lediga plan som går att sälja nu: levererade, utan linje, inte utlånade och inte på väg att ersättas.
 function idleList(g, P) { const repl = new Set(P.fleet.filter((p) => p.rep).map((p) => p.rep)); return P.fleet.filter((p) => !p.r && !(p.del > g.m) && !(p.lent > g.m) && !repl.has(p.id)); }
+// Linjens längd för ett plan, och distansbanden i Ersätt plan.
+function kmOf(P, p) { const r = p.r && P.routes.find((x) => x.id === p.r); return r ? distKm(W.airports[r.a], W.airports[r.b]) : 0; }
+const DIST = [['s', 'Korta, under 1 500 km'], ['m', 'Medel, 1 500–4 000 km'], ['l', 'Långa, över 4 000 km']];
+const bandOf = (km) => (km < 1500 ? 's' : km <= 4000 ? 'm' : 'l');

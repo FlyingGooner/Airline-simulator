@@ -33,6 +33,7 @@
     ['a75', 'Atlas A75', 'Atlas', 1988, 2010, 'jumbo', 440, 12500, 910, 10500, 300, 3000, 4, 'w', 1, 1],
     ['o65', 'Orion O-65', 'Orion', 2008, 2030, 'jet', 190, 6200, 840, 2400, 70, 2100, 2, 'w', 0, 0],
     ['m75', 'Meridian M-75', 'Meridian', 2010, 2030, 'region', 95, 3600, 820, 1500, 42, 1700, 2, 'r', 0, 0],
+    ['o67', 'Orion O-67', 'Orion', 1982, 2010, 'wide', 220, 9800, 860, 4800, 120, 2400, 2, 'w', 1, 0],   // bred tvåmotorig för långa linjer med medelstort underlag
     ['a90', 'Atlas A90', 'Atlas', 2028, 2040, 'jumbo', 500, 15000, 905, 9200, 400, 3000, 4, 'w', 1, 1],
   ].map((r) => ({ id: r[0], name: r[1], maker: r[2], from: r[3], to: r[4], size: r[5], seats: r[6], range: r[7], speed: r[8],
     burn: r[9], price: r[10] * 1e6, runway: r[11], engines: r[12], mount: r[13], wide: !!r[14], deck2: !!r[15] }));
