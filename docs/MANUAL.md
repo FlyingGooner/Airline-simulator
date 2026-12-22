@@ -35,7 +35,7 @@ Bygg ett flygbolag i hela världen från 1960 till 2040, en månad i taget. Allt
 - Styrelsen bestämmer hur många linjechefer bolaget har per linje.
 
 ## Styrelsens beslut
-Under Personal → Styrelsen bestämmer du vad cheferna sköter, i grupperna Flottan, Linjer, Ekonomi och Chefer. "Jag" betyder att du gör det själv. **Cheferna sköter allt** slår på allt på en gång (satsningarna och strategin ändras inte); **Jag sköter allt** slår av.
+Under Personal → Styrelsen bestämmer du vad cheferna sköter, i grupperna Flottan, Linjer, Ekonomi och Chefer. "Jag" betyder att du gör det själv. **Cheferna sköter allt** slår på allt på en gång (satsningarna och strategin ändras inte); **Jag sköter allt** slår av, och chefernas ändringar av turer och pris blir förslag som du godkänner. Valet visar vilket läge som gäller; har du ändrat var för sig står det Blandat.
 - **Planstorlek**: liten (turboprop, regionaljet), medel (smalkropp) eller stor (bredkropp, jumbo). Cheferna tar den storleken i den mån den klarar linjen, annars närmaste. Gäller nya linjer, fler plan och ersättare.
 - **Standardplan** för korta, medellånga och långa linjer går före storleken. Slutar typen tillverkas tas efterföljaren.
 - **Lediga plan**: sätts in på den fullaste lönsamma linjen, eller säljs efter tre månader.

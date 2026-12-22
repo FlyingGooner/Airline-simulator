@@ -93,8 +93,10 @@ function adminView(g, P) {
     el('h3', { class: 'sub-h', text: 'Bolagets strategi' }),
     seg('cstrat', [['auto', 'Cheferna väljer'], ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], P.cs || 'auto'),
     P.cs ? el('p', { class: 'muted', text: 'Gäller alla linjer, också nya. Varken hubb- eller linjechefer byter strategi.' }) : null,
-    el('div', { class: 'btn-row' }, btn('Cheferna sköter allt', 'boardall', { class: 'btn', 'data-v': 'on' }), btn('Jag sköter allt', 'boardall', { class: 'btn', 'data-v': 'off' })),
-    el('p', { class: 'muted', text: `Satsningarna (service, marknadsföring med mera) ändras inte av knapparna. Reserven är tre månaders kostnader: ${money(reserveCash(P))}.` })));
+    // ett val som visar läget (användaren 2026-12-22: knapparna gav bara en text, och "Jag sköter allt" lämnade turer och pris åt cheferna)
+    (() => { const n = boardOn(P), mode = n === BOARD_N ? 'on' : n === 0 ? 'off' : '';
+      return [seg('boardall', [['on', 'Cheferna sköter allt'], ['off', 'Jag sköter allt']], mode), mode ? null : el('p', { class: 'muted', text: `Blandat: cheferna sköter ${n} av ${BOARD_N} saker. Välj ovan eller ändra var för sig nedan.` })]; })(),
+    el('p', { class: 'muted', text: `Satsningarna (service, marknadsföring med mera) ändras inte av valet. Reserven är tre månaders kostnader: ${money(reserveCash(P))}.` })));
   const fp = P.fp || {};
   out.push(group('fleet', 'Flottan', [P.aIdle, P.autoRenew, P.autoRefit, P.aBuy].filter(Boolean).length, 4, [
     ...pick('Planstorlek på linjerna', seg('fpsize', [['', 'Cheferna väljer'], ['s', 'Liten'], ['m', 'Medel'], ['l', 'Stor']], fp.size || ''),
@@ -122,6 +124,9 @@ function adminView(g, P) {
   if (adv) out.push(card('', el('h2', { text: 'Råd' }), adv));
   return out;
 }
+// Hur många av styrelsens beslut som cheferna sköter (samma som grupperna räknar, utom satsningarna som knapparna inte ändrar)
+const BOARD_N = 10;
+const boardOn = (P) => [P.aIdle, P.autoRenew, P.autoRefit, P.aBuy, P.aOpen, P.aClose, !P.ask, P.aRepay, P.aHedge, P.autoHub && P.autoRep].filter(Boolean).length;
 // Mandat (användaren 2026-12-20): vilka chefer som genomför sina förslag själva, och bolagets gräns per månad.
 const LIM_LABEL = (i) => (i === 0 ? 'Inget' : i === 4 ? 'Ingen gräns' : money(CHIEF_LIM[i]));
 function mandateCard(g, P) {
@@ -266,11 +271,11 @@ export const ACTS = {
     c.persist(); c.render(); c.toast(x.use ? 'Linjen är öppnad med era lediga plan' : 'Linjen är öppnad med nya plan');
   },
   // Styrelsen: alla automatiseringar på eller av på en gång (satsningarna och strategin ändras inte)
-  boardall: (t, c) => {
+  seg_boardall: (t, c) => {
     const P = me(), on = t.dataset.v === 'on', set = { autoHub: true, autoRenew: 1, autoRefit: 12, autoRep: 12, aIdle: 2, aClose: 12, aOpen: 1, aBuy: 1, aRepay: 1, aHedge: 1 };
     for (const [k, v] of Object.entries(set)) { if (on) P[k] = v; else delete P[k]; }
     for (const p of P.staff || []) if (p.role !== 'line') { if (on) p.md = 1; else delete p.md; }
-    if (on) { delete P.ask; S.g.props = []; for (const p of P.staff || []) delete p.ask; }
+    if (on) { delete P.ask; S.g.props = []; for (const p of P.staff || []) delete p.ask; } else P.ask = 1;   // jag sköter allt: chefernas ändringar av turer och pris blir förslag
     c.persist(); c.render(); c.toast(on ? 'Cheferna sköter flottan, linjerna, lånen och cheferna' : 'Du sköter allt själv');
   },
   seg_fpsize: (t, c) => { const P = me(), v = t.dataset.v; P.fp = { ...(P.fp || {}) }; if (v) P.fp.size = v; else delete P.fp.size; if (!P.fp.size && !P.fp.std) delete P.fp; c.persist(); c.render(); },

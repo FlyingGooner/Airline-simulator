@@ -35,7 +35,7 @@ Build an airline across the world from 1960 to 2040, one month at a time. Everyt
 - The board decides how many route managers the company has per route.
 
 ## Board decisions
-Under Staff → Board you decide what the managers handle, in the groups Fleet, Routes, Finance and Managers. "Me" means you do it yourself. **Managers handle everything** turns everything on at once (investments and strategy are not changed); **I handle everything** turns it off.
+Under Staff → Board you decide what the managers handle, in the groups Fleet, Routes, Finance and Managers. "Me" means you do it yourself. **Managers handle everything** turns everything on at once (investments and strategy are not changed); **I handle everything** turns it off, and the managers' changes to flights and fares become proposals for you to approve. The choice shows which mode applies; if you have changed things one by one it says Mixed.
 - **Plane size**: small (turboprop, regional jet), medium (narrow-body) or large (wide-body, jumbo). The managers use that size as far as it can fly the route, otherwise the nearest. Applies to new routes, more planes and replacements.
 - **Standard plane** for short, medium and long routes takes precedence over the size. If the type goes out of production, its successor is used.
 - **Idle planes**: placed on the fullest profitable route, or sold after three months.

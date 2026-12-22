@@ -1581,7 +1581,9 @@ function movedAirports(g, al, y, ev) {
   const to = (ap) => { const A = W.airports[ap]; return !A || apOpen(A, y) ? ap : mainAirport(A.city, y); };
   let changed = false;
   if (to(al.home) !== al.home && to(al.home)) {
-    const n = to(al.home); if (ev) ev.push({ kind: 'apmove', o: al.home, n, m: g.m }); al.home = n; changed = true;
+    const n = to(al.home); if (ev) ev.push({ kind: 'apmove', o: al.home, n, m: g.m });
+    for (const p of al.staff || []) if (p.at === al.home) p.at = n;   // vd:n och hemmanavets hubbchef följer med
+    al.home = n; changed = true;
   }
   for (const h of al.hubs || []) { const n = to(h.ap); if (n && n !== h.ap) { if (ev) ev.push({ kind: 'apmove', o: h.ap, n, m: g.m }); for (const p of al.staff || []) if (p.at === h.ap) p.at = n; h.ap = n; changed = true; } }
   if (al.hubs) al.hubs = al.hubs.filter((h, i, l) => h.ap !== al.home && l.findIndex((x) => x.ap === h.ap) === i);

@@ -1666,3 +1666,13 @@ T.test('0.2.84: stängd flygplats – linjen flyttar till stadens öppna flygpla
   const r2 = S.addRoute(g2, P2, P2.home, far, [p2.id], 7, S.suggestPrices(P2.home, far, 2015));
   if (p2.cab.B > 0) { r2.p.B = 0; S.stepMonth(g2); T.ok(!(r2.st.paxC.B > 0) || r2.st.rev / r2.st.pax > r2.p.E * 0.9, 'business utan pris ger inte gratis resor'); }
 });
+
+T.test('0.2.85: hemmabas på en flygplats som stänger – bas, vd och hubbchef flyttar med', () => {
+  const g = S.newGame({ year: 2018, seed: 9, cur: 'EUR', diff: 'normal', cash: 5e8, me: { name: 'Test', code: 'ZZ', color: '#123456', accent: '#ffffff', logo: { sym: 'star', shape: 'circle' }, home: 'ISL' } }), P = g.al.P;
+  T.eq(P.home, 'ISL', 'startar på Atatürk');
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  while (S.yearOf(g.m) < 2019) { S.stepMonth(g); g.pending = []; }
+  S.stepMonth(g); g.pending = [];
+  T.ok(P.home !== 'ISL' && W.airports[P.home].city === 'ist', 'ny hemmabas i Istanbul: ' + P.home);
+  T.eq(S.hubChief(P, P.home) && S.hubChief(P, P.home).id, h.id, 'hubbchefen följer med');
+});
