@@ -47,8 +47,9 @@ export function render() {
     el('span', { class: 'amt ' + (x.st.profit >= 0 ? 'pos' : 'neg'), text: money(x.st.profit, { sign: true }) })));
   const pos = rs.filter((x) => x.st.profit >= 0), neg = rs.filter((x) => x.st.profit < 0).reverse();   // störst förlust först
   const tot = (l) => l.reduce((t, x) => t + x.st.profit, 0);
+  const short = !!me().repShort;   // kort rapport (användaren 2026-12-22): bara det som avviker
   for (const [l, label, cls] of [[pos, 'Linjer med vinst', 'pos'], [neg, 'Linjer med förlust', 'neg']]) {
-    if (!l.length) continue;
+    if (!l.length || (short && cls === 'pos')) continue;
     out.push(fold(el('span', {}, el('span', { text: label }), el('span', { 'data-no-tr': '', text: ' (' + int(l.length) + ') · ' }), el('span', { class: cls, text: money(tot(l), { sign: true }) })),
       el('ul', { class: 'rows' }, l.map(rrow))));
   }
@@ -58,13 +59,13 @@ export function render() {
   // Assistenterna: vad de ändrade
   const as = r.events.filter((e) => e.kind === 'asst').flatMap((e) => e.list);
   // hubbchefernas kvartalsrapport om linjecheferna
-  for (const e of r.events.filter((x) => x.kind === 'perf')) {
+  for (const e of r.events.filter((x) => x.kind === 'perf' && !short)) {
     const P = me(), h = (P.staff || []).find((p) => p.id === e.s);
     if (!h) continue;
     out.push(el('h3', { class: 'sub-h', text: 'Hubbchefen rapporterar' }), el('p', { class: 'muted', 'data-no-tr': '', text: h.n + ' · ' + placeOf(P, h) }),
       el('ul', { class: 'news' }, e.list.map((x) => { const p = (P.staff || []).find((z) => z.id === x.s); return p ? el('li', {}, el('span', { 'data-no-tr': '', text: p.n + ' (' + placeOf(P, p) + '): ' }), el('span', { class: x.st === 'top' || x.st === 'good' ? 'pos' : x.st === 'weak' || x.st === 'unhappy' ? 'neg' : '', text: STATE[x.st] })) : null; })));
   }
-  if (as.length) out.push(fold(el('span', {}, el('span', { text: 'Chefernas ändringar' }), el('span', { 'data-no-tr': '', text: ' (' + int(as.length) + ')' })), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
+  if (as.length && !short) out.push(fold(el('span', {}, el('span', { text: 'Chefernas ändringar' }), el('span', { 'data-no-tr': '', text: ' (' + int(as.length) + ')' })), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
     el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: whatText(x) }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
     as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null));
   const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'perf' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
@@ -119,6 +120,7 @@ function eventText(e) {
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
   if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
   if (e.kind === 'retire') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' går i pension';
+  if (e.kind === 'autoadm') return 'Administrationen: ' + [e.placed && `${e.placed} lediga plan insatta`, e.sold && `${e.sold} lediga plan sålda`, e.closed && `${e.closed} förlustlinjer nedlagda`, e.opened && `${e.opened} nya linjer`, e.bought && `${e.bought} leasade plan köpta loss`, e.repaid && `${e.repaid} lån lösta`, e.hedged && 'bränslet säkrat i 12 månader'].filter(Boolean).join(', ');
   if (e.kind === 'refit') return 'Hubbcheferna renoverade ' + e.k + ' plan för ' + money(e.c);
   if (e.kind === 'renew') return 'Hubbcheferna ersatte ' + e.k + ' slitna plan med leasade';
   if (e.kind === 'autorep') return e.n + ' ersätter ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef') + ' (svag i ' + e.k + ' månader)';

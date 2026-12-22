@@ -150,6 +150,10 @@ function vAirline(a) {
   if (a.autoRenew === 1) o.autoRenew = 1;
   if ([1, 8, 10, 12, 15].includes(a.autoRefit)) o.autoRefit = a.autoRefit === 1 ? 12 : a.autoRefit;   // renovera vart n:te år
   if (a.invAdm === 1) o.invAdm = 1;
+  if ([1, 2].includes(a.aIdle)) o.aIdle = a.aIdle;   // administrationen: lediga plan (1 sätt in, 2 sätt in eller sälj)
+  if ([6, 12].includes(a.aClose)) o.aClose = a.aClose;   // lägg ned förlustlinjer efter så många månader
+  if ([1, 3, 5].includes(a.aOpen)) o.aOpen = a.aOpen;   // nya linjer per nav och kvartal
+  if (a.aBuy === 1) o.aBuy = 1; if (a.aRepay === 1) o.aRepay = 1; if (a.aHedge === 1) o.aHedge = 1; if (a.repShort === 1) o.repShort = 1;
   if ([100, 50, 33, 25, 17].includes(a.lcPct)) o.lcPct = a.lcPct;   // linjechefer per linje, procent   // administrationen får ändra satsningarna   // hubbcheferna renoverar kabiner   // hubbcheferna ersätter slitna plan med leasade   // administrationen byter ut svaga chefer efter så många månader   // bolagets strategi från administrationen
   if (isObj(a.hset)) {   // hubbarnas och administrationens inställningar (följer platsen, inte chefen)
     o.hset = {};

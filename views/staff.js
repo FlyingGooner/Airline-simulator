@@ -1,6 +1,6 @@
 // views/staff.js – chefer: hubbchef per nav och linjechef per linje. Kort om en person, anställning (fem kandidater) och att locka en konkurrents hubbchef.
-import { setCompanyStrat, chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs, stratNow, tierOf, targetOf, chiefResult, TIER_NAME } from '../sim.js';
-import { S, el, btn, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
+import { reserveCash, setCompanyStrat, chiefKpi, W, yearOf, hubsOf, hubChief, lineChief, routeHub, candidates, hireStaff, fireStaff, praiseStaff, warnStaff, staffQ, staffState, rampMonths, retireAge, retireMonth, marketPay, ageOf, rivalChief, lureChance, lureStaff, staffCost, MGR, hubOrder, admChief, routesOf, lineWork, lineReach, routeWork, sickNow, assignRoute, unassignRoute, promoteTargets, promote, demoteTargets, demote, lineChiefPlan, setLineChiefs, stratNow, tierOf, targetOf, chiefResult, TIER_NAME } from '../sim.js';
+import { S, el, btn, card, money, pct, me, kv, seg, cityName, monthName, country } from '../ui.js';
 
 export const STATE = { new: 'Ny i jobbet', top: 'Mycket bra', good: 'Bra', weak: 'Svag', unhappy: 'Missnöjd' };
 const STATE_CLS = { new: 'mid', top: 'good', good: 'good', weak: 'low', comfy: 'mid', unhappy: 'low' };
@@ -94,6 +94,21 @@ export function orders(g, P, h) {
     !h.lc && h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
 }
 // Antal linjechefer (användaren 2026-12-19): reglaget visar vad ett annat antal ger; Verkställ säger upp de svagaste eller anställer nya.
+// Administrationen sköter (användaren 2026-12-22): det som annars tar tid varje månad.
+const AUTO = [
+  ['aIdle', 'Lediga plan', [['0', 'Jag'], ['1', 'Sätt in'], ['2', 'Sätt in eller sälj']], 'Sätts in på den fullaste lönsamma linjen de klarar. Med Sälj: säljs efter tre månader utan linje.'],
+  ['aClose', 'Förlustlinjer', [['0', 'Jag'], ['6', 'Efter 6 mån'], ['12', 'Efter 12 mån']], 'Läggs ned efter så många månader med förlust i rad (inte under säsongsvila). Planen blir lediga.'],
+  ['aOpen', 'Nya linjer', [['0', 'Jag'], ['1', '1 per nav'], ['3', '3 per nav'], ['5', '5 per nav']], 'Varje kvartal öppnar hubbcheferna så många lönsamma linjer, med leasade plan, när kassan är över reserven.'],
+  ['aBuy', 'Köpa loss leasade plan', [['0', 'Jag'], ['1', 'När det lönar sig']], 'Kontant, när det sparar varje månad och kassan stannar över reserven.'],
+  ['aRepay', 'Lösa lån', [['0', 'Jag'], ['1', 'När kassan räcker']], 'Dyraste lånet först, när kassan stannar över reserven.'],
+  ['aHedge', 'Bränslesäkring', [['0', 'Jag'], ['1', 'När priset är lågt']], 'Säkrar 12 månader när bränslet är minst 6 % billigare än normalt.'],
+  ['repShort', 'Månadsrapporten', [['0', 'Hela'], ['1', 'Bara avvikelser']], 'Kort: linjer med vinst, chefernas ändringar och hubbchefernas rapporter visas inte.'],
+];
+export function autoCard(P) {
+  return card('', el('h2', { text: 'Administrationen sköter' }),
+    el('p', { class: 'muted', text: `Reserven är tre månaders kostnader: ${money(reserveCash(P))}.` }),
+    ...AUTO.flatMap(([k, name, opts, text]) => [el('h3', { class: 'sub-h', text: name }), seg('auto', opts.map(([v, l]) => [k + ':' + v, l]), k + ':' + (P[k] || 0)), P[k] ? el('p', { class: 'muted', text }) : null]));
+}
 // Samlad kvalitet för en grupp chefer (användaren 2026-12-22): snittkompetens och hur många som är bra, svaga eller nya.
 export function teamRows(g, P, ls) {
   if (!ls.length) return [];
@@ -233,6 +248,7 @@ export const ACTS = {
   },
   seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
   seg_autorenew: (t, c) => { const P = me(); if (t.dataset.v === '1') P.autoRenew = 1; else delete P.autoRenew; c.persist(); c.render(); },
+  seg_auto: (t, c) => { const P = me(), [k, v] = t.dataset.v.split(':'), n = +v; if (!AUTO.some((x) => x[0] === k)) return; if (n) P[k] = n; else delete P[k]; c.persist(); c.render(); },
   seg_lcpct: (t, c) => { const P = me(), v = +t.dataset.v; if (v) P.lcPct = v; else delete P.lcPct; c.persist(); c.render(); },
   seg_invadm: (t, c) => { const P = me(); if (t.dataset.v === '1') P.invAdm = 1; else delete P.invAdm; c.persist(); c.render(); },
   seg_autorefit: (t, c) => { const P = me(), v = +t.dataset.v; if (v) P.autoRefit = v; else delete P.autoRefit; c.persist(); c.render(); },

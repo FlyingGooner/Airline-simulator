@@ -2,7 +2,7 @@
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
 import { CHIEF_LIM, W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, ideaTypes, ideaAs, launchIdea, launchIdeas, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
-import { teamRows, staffRow, stars, orders, admOrders, STATE } from './staff.js';
+import { autoCard, teamRows, staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
 
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
@@ -77,6 +77,7 @@ function adminView(g, P) {
     (() => { const hs = (P.staff || []).filter((p) => p.role === 'hub'); return hs.length ? card('', el('h2', { text: 'Hubbcheferna' }), el('div', { class: 'est' }, kv('Hubbchefer', `${hs.length} för ${hubsOf(P).length} nav`), kv('Löner', money(hs.reduce((t, p) => t + p.sal, 0)) + '/mån'), ...teamRows(g, P, hs))) : null; })(),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
+  out.push(autoCard(P));
   out.push(mandateCard(g, P));
   const adv = adviceList(g);
   if (adv) out.push(card('', el('h2', { text: 'Råd' }), adv));   // tomt kort visas inte (förenkling 2026-12-19)
