@@ -3077,13 +3077,14 @@ function staffMonth(g, me, y) {
     }
     if (n) ev.push({ kind: 'renew', k: n, m: g.m });
   }
-  // renovering (2026-12-22): hubbcheferna renoverar plan vars kabin är minst tolv år och planet under 22 år, högst fyra per nav och månad,
+  // renovering (2026-12-22): hubbcheferna renoverar plan vars kabin är äldre än administrationens intervall (me.autoRefit år) och planet under 22 år, högst fyra per nav och månad,
   // bara om kassan räcker för tre månaders kostnader efteråt
   if (me.autoRefit) {
     let n = 0, sum = 0;
+    const every = (me.autoRefit === 1 ? 12 : me.autoRefit) * 12;
     for (const h of me.staff.filter((x) => x.role === 'hub' && !sickNow(g, x))) {
       let k = 0;
-      for (const p of me.fleet.filter((x) => x.r && refitOk(g, x) && cabinAge(g, x) >= 144 && (g.m - x.built) / 12 < 22 && !(x.lent > g.m)).sort((a, b) => a.rf - b.rf || a.built - b.built)) {
+      for (const p of me.fleet.filter((x) => x.r && refitOk(g, x) && cabinAge(g, x) >= every && (g.m - x.built) / 12 < 22 && !(x.lent > g.m)).sort((a, b) => a.rf - b.rf || a.built - b.built)) {
         const r = me.routes.find((z) => z.id === p.r);
         if (!r || routeHub(me, r) !== h.at) continue;
         const c = refitCost(g, p);

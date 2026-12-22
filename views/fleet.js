@@ -314,6 +314,7 @@ function planeSheet(sh) {
   if (!(p.del > g.m)) {
     const ca = Math.floor(cabinAge(g, p) / 12), ok = refitOk(g, p), cost = refitCost(g, p);
     out.push(el('div', { class: 'est' }, kv('Kabinen', p.rf ? 'renoverad ' + monthName(p.rf) : 'från ' + monthName(p.built)), kv('Sedan kabinen var ny', ca + ' år'),
+      P.autoRefit && (g.m - p.built) / 12 < 22 ? kv('Nästa renovering', Math.max(0, (P.autoRefit === 1 ? 12 : P.autoRefit) - ca) ? 'om ' + Math.max(0, (P.autoRefit === 1 ? 12 : P.autoRefit) - ca) + ' år' : 'nu') : null,
       p.fix > g.m && p.rf && p.rf >= g.m - 1 ? kv('På verkstad', 'flyger igen ' + monthName(p.fix)) : null));
     if (ok) out.push(el('p', { class: 'muted', text: refitName(yearOf(g.m)) + ': resenärerna upplever planet som nytt, skicket höjs 25 procentenheter. Planet står en månad. Underhållet räknas fortfarande på planets ålder.' }),
       el('div', { class: 'est' }, kv('Värde nu', money(planeValue(p, t, g.m))), kv('Värde efter renovering', money(planeValue({ ...p, rf: g.m, cond: Math.min(0.95, p.cond + 0.25) }, t, g.m)), 'pos')),

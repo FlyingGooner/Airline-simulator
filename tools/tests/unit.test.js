@@ -1485,3 +1485,15 @@ T.test('0.2.72: renovering: kabinens ålder, skicket höjs, planet står en mån
   T.ok(S.refitName(2018).includes('LED'), 'namnet efter året');
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.fleet.find((x) => x.id === p.id).rf, g.m, 'sparas');
 });
+T.test('0.2.73: administrationen renoverar vart n:te år', () => {
+  const g = game(2012, 6), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 2000 && x.to >= 2012);
+  const B = S.mainAirport('par', 2012);
+  const a = S.newPlane(g, P, t, g.m, 'std', { built: g.m - 12 * 11 }), b = S.newPlane(g, P, t, g.m, 'std', { built: g.m - 12 * 7 });
+  S.addRoute(g, P, P.home, B, [a.id, b.id], 6, S.suggestPrices(P.home, B, 2012));
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  P.autoRefit = 10; P.cash = 5e9;
+  S.stepMonth(g);
+  T.ok(a.rf && !b.rf, 'det elva år gamla renoverat, det sju år gamla inte');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.autoRefit, 10, 'sparas');
+});
