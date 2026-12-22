@@ -126,6 +126,7 @@ function eventText(e) {
   if (e.kind === 'quit') return (e.role === 'adm' ? 'Vd:n ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
   if (e.kind === 'retire') return (e.role === 'adm' ? 'Vd:n ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' går i pension';
   if (e.kind === 'autoadm') return 'Vd:n: ' + [e.placed && `${e.placed} lediga plan insatta`, e.sold && `${e.sold} lediga plan sålda`, e.closed && `${e.closed} förlustlinjer nedlagda`, e.opened && `${e.opened} nya linjer`, e.bought && `${e.bought} leasade plan köpta loss`, e.repaid && `${e.repaid} lån lösta`, e.hedged && 'bränslet säkrat i 12 månader'].filter(Boolean).join(', ');
+  if (e.kind === 'refit' && e.worn) return `Hubbcheferna renoverade ${e.k} slitna plan i stället för att ersätta dem, för ${money(e.c)}.`;
   if (e.kind === 'refit') return 'Hubbcheferna renoverade ' + e.k + ' plan för ' + money(e.c);
   if (e.kind === 'renew') return 'Hubbcheferna ersatte ' + e.k + ' slitna plan med leasade';
   if (e.kind === 'autorep') return e.n + ' ersätter ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef') + ' (svag i ' + e.k + ' månader)';

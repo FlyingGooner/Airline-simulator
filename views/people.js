@@ -105,7 +105,7 @@ function adminView(g, P) {
     el('p', { class: 'muted', text: 'Går före storleken. Slutar typen tillverkas tas efterföljaren; klarar den inte linjen tas den som ligger närmast i platser.' }),
     ...BAND.map((b) => stdSelect(g, P, b)),
     ...autoSeg(P, 'aIdle'),
-    ...pick('Slitna plan', seg('autorenew', [['0', 'Jag'], ['1', 'Hubbcheferna ersätter']], P.autoRenew ? '1' : '0'), P.autoRenew ? 'Ett plan som är nere på 20 % skick ersätts med ett leasat, efter styrelsens planval. Det gamla säljs eller lämnas tillbaka.' : null),
+    ...pick('Slitna plan', seg('autorenew', [['0', 'Jag'], ['1', 'Hubbcheferna ersätter']], P.autoRenew ? '1' : '0'), P.autoRenew ? 'Ett plan som är nere på 20 % skick renoveras om det är under 20 år och inte redan renoverats (billigare). Annars ersätts det med ett leasat, efter styrelsens planval, och det gamla säljs eller lämnas tillbaka.' : null),
     ...pick('Renovering', seg('autorefit', [['0', 'Jag'], ['8', '8 år'], ['10', '10 år'], ['12', '12 år'], ['15', '15 år']], String(P.autoRefit === 1 ? 12 : P.autoRefit || 0)), P.autoRefit ? 'Plan yngre än 22 år får en ny kabin när den gamla nått den åldern, högst fyra per nav och månad, när kassan räcker.' : null),
     ...autoSeg(P, 'aBuy')]));
   out.push(group('lines', 'Linjer', [P.aOpen, P.aClose, !P.ask].filter(Boolean).length, 3, [

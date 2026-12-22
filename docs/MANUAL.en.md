@@ -42,7 +42,7 @@ Under Staff → Board you decide what the managers handle, in the groups Fleet, 
 - **Loss-making routes**: closed after 6 or 12 months of losses in a row.
 - **New routes**: 1, 3 or 5 per hub and quarter, with leased planes.
 - **Buying out leased planes**, **repaying loans** and **fuel hedging** when it pays and the cash allows. The reserve is three months of costs.
-- **Replacing worn planes** and **refitting cabins** at a chosen interval.
+- **Replacing worn planes** and **refitting cabins** at a chosen interval. A worn plane under 20 years old is refitted first, since that is cheaper; only older or already refitted planes are replaced.
 - **Short report**: only what stands out is shown.
 
 ## The report

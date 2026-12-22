@@ -1676,3 +1676,17 @@ T.test('0.2.85: hemmabas på en flygplats som stänger – bas, vd och hubbchef 
   T.ok(P.home !== 'ISL' && W.airports[P.home].city === 'ist', 'ny hemmabas i Istanbul: ' + P.home);
   T.eq(S.hubChief(P, P.home) && S.hubChief(P, P.home).id, h.id, 'hubbchefen följer med');
 });
+
+T.test('0.2.86: slitna plan – unga renoveras, gamla ersätts', () => {
+  const g = game(2015, 21), P = g.al.P, y = S.yearOf(g.m); P.cash = 5e9;
+  S.stepMonth(g); g.pending = [];
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  const B = S.mainAirport('hel', y), t = W.typeList.find((x) => x.size === 'jet' && S.typeAvail(x, y) && S.flyOk(x, W.airports[P.home], W.airports[B], y));
+  const young = S.newPlane(g, P, t, g.m - 144, 'std'), old = S.newPlane(g, P, t, g.m - 300, 'std');
+  S.addRoute(g, P, P.home, B, [young.id, old.id], 10, S.suggestPrices(P.home, B, y));
+  P.autoRenew = 1; young.cond = 0.2; old.cond = 0.2;
+  S.stepMonth(g); g.pending = [];
+  T.ok(young.rf >= g.m - 1 && young.cond > 0.3, 'det unga planet renoverat: skick ' + young.cond.toFixed(2));
+  T.ok(!P.fleet.some((p) => p.rep === young.id), 'det unga planet ersätts inte');
+  T.ok(P.fleet.some((p) => p.rep === old.id) || !P.fleet.includes(old), 'det gamla planet ersätts');
+});

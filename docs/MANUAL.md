@@ -42,7 +42,7 @@ Under Personal → Styrelsen bestämmer du vad cheferna sköter, i grupperna Flo
 - **Förlustlinjer**: läggs ned efter 6 eller 12 månader med förlust i rad.
 - **Nya linjer**: 1, 3 eller 5 per nav och kvartal, med leasade plan.
 - **Köpa loss leasade plan**, **lösa lån** och **bränslesäkring** när det lönar sig och kassan räcker. Reserven är tre månaders kostnader.
-- **Ersätta slitna plan** och **renovera kabinen** med ett valt intervall.
+- **Ersätta slitna plan** och **renovera kabinen** med ett valt intervall. Ett slitet plan under 20 år renoveras först, eftersom det är billigare; bara äldre eller redan renoverade plan ersätts.
 - **Kort rapport**: bara det som avviker visas.
 
 ## Rapporten

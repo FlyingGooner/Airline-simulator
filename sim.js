@@ -3306,19 +3306,25 @@ function staffMonth(g, me, y) {
   // slitna plan (användaren 2026-12-22): med administrationens inställning (me.autoRenew) ersätter hubbchefen plan som är nere på
   // 20 % skick med ett leasat plan av samma typ eller nästa lämpliga uppgradering; det gamla lämnas eller säljs i samma köp
   if (me.autoRenew) {
-    let n = 0;
+    let n = 0, nf = 0, fsum = 0;
     const repl = new Set(me.fleet.filter((x) => x.rep).map((x) => x.rep));
     for (const h of me.staff.filter((x) => x.role === 'hub' && !sickNow(g, x))) {
       let k = 0;
       for (const p of me.fleet.filter((x) => x.r && x.cond <= RENEW_COND && !(x.del > g.m) && !(x.lent > g.m) && !repl.has(x.id))) {
         const r = me.routes.find((z) => z.id === p.r);
         if (!r || routeHub(me, r) !== h.at) continue;
+        // renovera före ersätt (användaren 2026-12-22): ett slitet plan under 20 år får en ny kabin (7 % av nypriset, +25 % skick)
+        // i stället för att ersättas, om kassan räcker med reserven kvar; äldre plan, eller plan som redan renoverats, ersätts
+        if ((g.m - p.built) / 12 < 20 && refitOk(g, p) && me.cash - refitCost(g, p) >= reserveCash(me)) {
+          const c = refitCost(g, p); if (refitPlane(g, me, p.id) === true) { nf++; fsum += c; if (++k >= 8) break; continue; }
+        }
         const res = orderReplacement(g, me, p.id, 'lease', true);
         if (typeof res === 'string') break;   // kassan eller kreditbetyget räcker inte: försök nästa månad
         n++; if (++k >= 8) break;   // högst åtta per nav och månad
       }
     }
     if (n) ev.push({ kind: 'renew', k: n, m: g.m });
+    if (nf) ev.push({ kind: 'refit', k: nf, c: fsum, m: g.m, worn: 1 });
   }
   // renovering (2026-12-22): hubbcheferna renoverar plan vars kabin är äldre än administrationens intervall (me.autoRefit år) och planet under 22 år, högst fyra per nav och månad,
   // bara om kassan räcker för tre månaders kostnader efteråt
