@@ -14,14 +14,16 @@ const lerpSeries = (s, y) => {
 const PROPENSITY = [[1960, 0.121], [1970, 0.356], [1980, 0.54], [1990, 0.54], [2000, 0.69], [2010, 0.83], [2019, 1.14], [2020, 0.475], [2021, 0.665], [2023, 1.09], [2030, 1.28], [2040, 1.47]];
 // Biljettpris jämfört med 2010 (flyget var mycket dyrare förr).
 // biljettpriser i 2020 års penningvärde (kalibrerat 2026-12-22 mot branschens marginal: 1970-talet några procent, inte 35 %)
-const YIELD = [[1960, 1.65], [1970, 1.32], [1980, 1.4], [1990, 1.35], [2000, 1.2], [2010, 1.0], [2020, 0.86], [2030, 0.81], [2040, 0.77]];
+const YIELD = [[1960, 1.55], [1970, 1.22], [1980, 1.4], [1990, 1.35], [2000, 1.2], [2010, 1.0], [2020, 0.86], [2030, 0.81], [2040, 0.77]];
 // Bränsle USD per kg.
 const FUEL = [[1960, 0.32], [1972, 0.25], [1974, 0.6], [1979, 0.7], [1981, 0.95], [1986, 0.42], [1999, 0.3], [2005, 0.6], [2008, 1.0], [2009, 0.6], [2012, 0.95], [2015, 0.5], [2020, 0.35], [2022, 0.9], [2024, 0.7], [2030, 0.7], [2040, 0.75]];
 // Basränta (nominell, %) och inflation (%).
 const RATE = [[1960, 5], [1968, 6.5], [1974, 10], [1977, 7], [1980, 15], [1982, 14], [1985, 10], [1990, 9], [1993, 6], [2000, 8], [2003, 4], [2007, 7], [2009, 3.3], [2016, 3.5], [2020, 3.3], [2023, 8], [2030, 5], [2040, 4.5]];
 const INFL = [[1960, 2], [1969, 5], [1974, 10], [1977, 7], [1980, 13], [1983, 4], [1990, 5], [1993, 3], [2008, 3], [2015, 1], [2020, 1.5], [2022, 8], [2024, 3], [2030, 2], [2040, 2]];
 // Timmar per dygn ett plan kan flyga.
-const UTIL = [[1960, 7.5], [1980, 9.5], [2000, 11.5], [2030, 12.5], [2040, 13]];
+// Timmar per dygn ett plan kan användas, inklusive vändtid (0,75 h per sträcka). Kalibrerat 2026-12-22 mot verkliga blocktimmar:
+// ungefär 6–7 h på 1960-talet, 10–11 h för kortdistans och 13–15 h för långdistans i dag (förut 8,6 h i snitt 2005).
+const UTIL = [[1960, 9], [1980, 12], [2000, 14.5], [2020, 15.5], [2040, 16]];
 // Avreglering per världsdel (före: prisband och trafikrätter).
 export const DEREG = { NA: 1978, EU: 1993, LA: 1991, OC: 1990, AS: 1996, ME: 2000, AF: 2002 };
 // Höghastighetståg: [stad, stad, år, kvar av flyget]
@@ -1362,9 +1364,11 @@ function aiCompete(g, al, y, PP, skill) {
   if (al.persona === 'l' || al.persona === 'a') for (const c of ['E', 'B', 'F']) if (pr[c]) pr[c] = Math.round(Math.min(pr[c], (best.p[c] || pr[c]) * (al.persona === 'l' ? 0.88 : 0.97)));
   addRoute(g, al, from, other, [p.id], Math.max(1, Math.min(maxTrips(d, W.types[p.t], y), Math.ceil(best.freq / 2))), pr);
 }
-// Stora bolag bygger fler nav efter avregleringen, där underlaget är störst i världsdelen. Lågprisbolag flyger direkt.
+// Stora bolag bygger fler nav efter avregleringen, där underlaget är störst i världsdelen. Lågprisbolag öppnar baser
+// (kalibrering 2026-12-22: de flög bara från hemmabasen; verkliga lågprisbolag har många baser).
 function aiHub(g, al, y, skill) {
-  if (al.persona === 'l' || al.fleet.length < 18 || (al.hubs || []).length >= 2 || !deregulated(W.airports[al.home].cc, y) || rng(g) > 0.05 * skill) return;
+  const nh = (al.hubs || []).length, lcc = al.persona === 'l';
+  if (al.fleet.length < (lcc ? 12 : 18) * (nh + 1) || nh >= (lcc ? 4 : 3) || !deregulated(W.airports[al.home].cc, y) || rng(g) > 0.06 * skill) return;
   const reg = regionOf(W.airports[al.home].cc);
   const list = W.apList.filter((a) => a.size >= 3 && a.id !== al.home && regionOf(a.cc) === reg && !hubBlock(g, al, a.id));
   let best = null, bestV = 0;
@@ -1410,6 +1414,8 @@ function aiMonth(g, al, y) {
   if (!al.routes.length) { al.idleM = (al.idleM || 0) + 1; if (al.idleM >= 12) { bankrupt(g, al); g.news[g.news.length - 1].kind = 'closed'; return; } } else al.idleM = 0;
   const friend = relOf(g, al.id) >= 40, pk = friend ? new Set(g.al[g.me].routes.map((r) => mkKey(r.a, r.b))) : null;
   const band = (cc, d) => deregulated(cc, y) ? [al.persona === 'l' ? 0.45 : 0.6, 1.4] : [0.85, 1.25];
+  // var tredje månad (förskjutet per bolag): växa, förnya flottan
+  const tick = (g.m + hash(al.id)) % 3 === 0;
   // priser och turtäthet
   for (const r of al.routes.slice()) {
     if (!r.st) continue;
@@ -1424,16 +1430,20 @@ function aiMonth(g, al, y) {
     r.p.F = Math.round(r.p.E * CLASS_MULT.F);
     r.p.W = Math.round(r.p.E * CLASS_MULT.W);
     const maxF = routeMaxFreq(g, al, r);
+    // tillväxt (kalibrering 2026-12-22): lediga plan först, och två plan på en gång när linjen är mycket full och lönsam
     if (r.st.load > 0.9 && r.freq < Math.min(maxF, 70)) r.freq++;
-    else if (r.st.load > 0.88 && r.freq >= maxF && r.freq < 70 && r.st.profit > 0 && rng(g) < 0.5 * skill) growRoute(g, al, r, y);
+    else if (r.st.load > 0.86 && r.freq >= maxF && r.freq < 70 && r.st.profit > 0 && rng(g) < 0.5 * skill) growRoute(g, al, r, y);
     else if (r.st.load < 0.45 && r.freq > 1) r.freq--;
+    // ett plan för mycket på linjen (turerna klaras utan det): det blir ledigt och används till nya linjer (kalibrering 2026-12-22)
+    if (tick && r.planes.length > 1 && r.st.load > 0.6) {   // bara friska linjer: i en kris (2020) ska flottan finnas kvar
+      const ps = planesOn(al, r), q = ps[ps.length - 1];
+      if (q && maxF - maxTrips(distKm(A, B), W.types[q.t], y) >= r.freq) detachPlane(g, al, q);
+    }
     // lägg ned linjer som gått med förlust länge
     if (r.loss >= (mode === 'cash' ? 4 : al.persona === 'a' ? 9 : 6) && r.st.load < (mode === 'cash' ? 0.65 : 0.55) && !(r.a === al.home && al.routes.length < 3)) closeRoute(g, al, r.id);
   }
   // plan utan linje: sätt in dem på mest lönsamma linjen med full beläggning eller öppna ny
   const idle = al.fleet.filter((p) => !p.r && !(p.del > g.m));
-  // var tredje månad (förskjutet per bolag): växa, förnya flottan
-  const tick = (g.m + hash(al.id)) % 3 === 0;
   if (tick) {
     // förnya: plan äldre än 24 år ersätts
     for (const p of al.fleet.filter((p2) => !(p2.del > g.m) && (g.m - p2.built) / 12 > 24)) {
@@ -1450,7 +1460,7 @@ function aiMonth(g, al, y) {
     const reserve = reserveOf(al);
     // dotterbolag: Växa bygger ut med mindre buffert, Ta ut vinst bygger inte ut (bara lediga plan)
     const risk = mode === 'grow' ? Math.max(1, P.risk * 0.6) : P.risk;
-    if (idle.length || (mode !== 'cash' && al.cash > reserve * risk + 1e6)) expand(g, al, y, idle);
+    if (idle.length || (mode !== 'cash' && (al.cash > reserve * risk + 1e6))) expand(g, al, y, idle);
     aiTarget(g, al, y);
     aiCompete(g, al, y, P, skill);
     aiHub(g, al, y, skill);
@@ -1467,11 +1477,25 @@ function growRoute(g, al, r, y) {
   const A = W.airports[r.a], B = W.airports[r.b], d = distKm(A, B);
   const cur = al.fleet.find((p) => p.r === r.id);
   const t = bestType(d, A, B, y, cur ? W.types[cur.t].seats : 150);
-  if (!t || al.cash < t.price * 0.4 + reserveOf(al) || ['CCC', 'B'].includes(rating(g, al))) return;
-  const res = buyNew(g, al, t, 1, 'std', al.cash > t.price * 2 ? 'cash' : 'loan');
+  const free = al.fleet.find((p) => !p.r && !(p.del > g.m) && flyOk(W.types[p.t], A, B, y));
+  if (free) { free.r = r.id; free.idle = 0; r.planes.push(free.id); return; }
+  if (!t || ['CCC', 'B'].includes(rating(g, al))) return;
+  const pay = aiPay(al, t); if (!pay) return;
+  const res = buyNew(g, al, t, 1, 'std', pay);
   if (!Array.isArray(res)) return;
   res[0].r = r.id; r.planes.push(res[0].id);
+  if (r.st.load > 0.95 && r.st.profit > r.st.rev * 0.1 && aiMargin(al) > 0.05 && aiPay(al, t)) {   // mycket full och lönsam: ett plan till samma månad
+    const r2 = buyNew(g, al, t, 1, 'std', aiPay(al, t));
+    if (Array.isArray(r2)) { r2[0].r = r.id; r.planes.push(r2[0].id); }
+  }
 }
+// Hur ett dator-bolag betalar ett nytt plan: kontant med god marginal, lån med kassa för insatsen, annars leasing.
+const aiMargin = (al) => { const h = al.hist.slice(-12); let rv = 0, pf = 0; for (const x of h) { rv += x.rev; pf += x.profit; } return rv > 0 ? pf / rv : 0; };
+const aiPay = (al, t) => {
+  if (al.cash > t.price * 2 + reserveOf(al)) return 'cash';
+  if (al.cash > t.price * 0.4 + reserveOf(al)) return 'loan';
+  return null;   // dator-bolagen leasar inte: test 2026-12-22 gav överkapacitet och förluster i 1980-talets höga räntor
+};
 // Kassa bolaget vill ha kvar: tre månaders kostnader.
 const reserveOf = (al) => 2e6 + (al.last ? (al.last.rev - al.last.ebitda) * 3 : 0);
 function hash(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
@@ -1530,7 +1554,16 @@ export function supplyIndex(g) {
   return map;
 }
 function expand(g, al, y, idle) {
-  const hs = hubsOf(al), from = hs[Math.floor(rng(g) * hs.length)];
+  // större bolag öppnar fler linjer per kvartal, från alla sina nav (kalibrering 2026-12-22: förut en linje per kvartal från ett nav)
+  const hs = hubsOf(al), mg = aiMargin(al), want = mg > 0.04 ? Math.min(3, 1 + Math.floor(al.routes.length / 40)) : 1;
+  let opened = 0;
+  for (let k = 0; k < hs.length * 2 && opened < want; k++) {
+    const from = hs[(k + Math.floor(rng(g) * hs.length)) % hs.length];
+    if (expandFrom(g, al, y, idle, from)) opened++;
+    if (!idle.length && al.cash < reserveOf(al) * 0.5 && rating(g, al) === 'CCC') break;
+  }
+}
+function expandFrom(g, al, y, idle, from) {
   const cands = routeCandidates(g, al, from, 6);
   for (const c of cands) {
     if (c.gap < 120) break;
@@ -1538,16 +1571,18 @@ function expand(g, al, y, idle) {
     let p = idle.find((x) => flyOk(W.types[x.t], A, B, y));
     if (!p) {
       const t = bestType(d, A, B, y, Math.min(300, c.gap / 30));
-      if (!t || al.cash < t.price * 0.3 + reserveOf(al) * 0.5) continue;
-      const res = buyNew(g, al, t, 1, 'std', al.cash > t.price * 1.3 ? 'cash' : 'loan');
+      if (!t || ['CCC', 'B'].includes(rating(g, al))) continue;
+      const pay = aiPay(al, t); if (!pay) continue;
+      const res = buyNew(g, al, t, 1, 'std', pay);
       if (!Array.isArray(res)) continue;
       p = res[0];
     } else idle.splice(idle.indexOf(p), 1);
     const t = W.types[p.t];
     const freq = Math.max(1, Math.min(maxTrips(d, t, y), Math.round(c.gap / 4.345 / 2 / seatsOf(p.cab) / 0.8)));
     addRoute(g, al, from, c.ap, [p.id], freq, suggestPrices(from, c.ap, y));
-    return;
+    return true;
   }
+  return false;
 }
 // Nya bolag: en gång om året per världsdel där underlaget är stort och utbudet litet, oftare efter avregleringen.
 const NAME_A = ['Aurora', 'Mistral', 'Sirocco', 'Zephyr', 'Boreal', 'Coral', 'Amber', 'Cobalt', 'Juniper', 'Saffron', 'Willow', 'Tundra', 'Lagoon', 'Monsoon', 'Heron', 'Ibis', 'Petrel', 'Kestrel', 'Solano', 'Polaris', 'Vega', 'Lyra', 'Sable', 'Topaz', 'Indigo', 'Cedar', 'Mira', 'Nimbus'];

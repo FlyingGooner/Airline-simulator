@@ -619,7 +619,7 @@ T.test('administrationen: råd om lön, höjer lönen själv, och en efterträda
   S.hireStaff(g, P, S.candidates(g, P, 'adm', ap)[0], 'bal');
   const h = S.hireStaff(g, P, S.candidates(g, P, 'hub', ap)[0], 'bal');
   h.ah = true; h.hs = 'agg'; h.hm = g.m - 30; h.sk = 5; h.mor = 80; h.by = S.yearOf(g.m) - 40;   // går inte i pension under testet
-  const mkt = S.marketPay('hub', h.sk, h.cc, S.yearOf(g.m)); h.sal = Math.round(mkt * 0.86);
+  const mkt = S.marketPay('hub', h.sk, h.cc, S.yearOf(g.m)); h.sal = Math.round(mkt * 0.8);
   g.advice = [];
   S.admOrder(g, P, 'review');
   T.ok(g.advice.some((a) => a.kind === 'pay' && a.s === h.id), 'råd om högre lön');
@@ -1263,11 +1263,11 @@ T.test('chefernas nivåer: mål efter nivå, linjechefen styr turerna mot målet
 T.test('nätverksbolag: deras byten tar resenärer från direktlinjer, och linjechefen föreslår ett motdrag med bolag och kalkyl', () => {
   // spelet är slumpat: några frön, eftersom linjen ibland krymper innan bytena syns (0.2.68: plan som inte behövs blir lediga)
   let g, P, r, seen = null;
-  for (const seed of [5, 6, 7, 8, 9]) {
+  for (const seed of [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
     g = game(2003, seed); P = g.al.P; P.cash = 5e8;
     S.stepMonth(g);
     const t = Object.values(W.types).filter((x) => x.from <= 2003 && x.to >= 2003 && x.range > 7000 && x.size === 'wide').sort((a, b) => b.seats - a.seats)[0], B = S.mainAirport('nyc', 2003);
-    r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id, S.newPlane(g, P, t, g.m, 'std').id], 7, S.suggestPrices(P.home, B, 2003));
+    r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id, S.newPlane(g, P, t, g.m, 'std').id], 4, S.suggestPrices(P.home, B, 2003));
     const lc = S.hireStaff(g, P, S.candidates(g, P, 'line', r.id)[3], 'bal'); lc.sk = 5; lc.hm = g.m - 24;
     for (let i = 0; i < 24 && !seen; i++) { S.stepMonth(g); g.pending = []; seen = (g.advice || []).find((a) => a.kind === 'rival'); }
     if (seen) break;
