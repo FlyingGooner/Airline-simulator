@@ -1533,3 +1533,45 @@ T.test('0.2.75: administrationen sköter lediga plan, förlustlinjer, lån och b
   const v = ST.validate(JSON.parse(ST.pack(g))).al.P;
   T.ok(v.aIdle === 1 && v.aClose === 6 && v.aRepay === 1 && v.aHedge === 1, 'sparas');
 });
+
+T.test('0.2.77: hubbchefen föreslår en hel ny linje, administrationen granskar, och träffsäkerhet höjer kompetensen; kriser och nya städer', () => {
+  const g = game(2005, 21), P = g.al.P; P.cash = 2e9; S.stepMonth(g); g.pending = [];
+  S.hireStaff(g, P, S.candidates(g, P, 'adm', P.home)[0], 'bal');
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home)); h.sk = 4; h.hm = g.m - 24;
+  let a = null;
+  for (let i = 0; i < 9 && !a; i++) { S.stepMonth(g); g.pending = []; a = (g.advice || []).find((x) => x.kind === 'idea'); if (!a) g.advice = []; }
+  T.ok(a && a.ap === P.home && a.b && a.t && a.pr > 0, 'förslag på en ny linje: ' + JSON.stringify(a));
+  T.ok(ST.validate(JSON.parse(ST.pack(g))).advice.some((x) => x.kind === 'idea' && x.b === a.b), 'sparas');
+  const n0 = P.routes.length;
+  T.ok(S.applyAdvice(g, a.id), 'utfört');
+  const r = P.routes.find((x) => [x.a, x.b].sort().join() === [a.ap, a.b].sort().join());
+  T.ok(P.routes.length === n0 + 1 && r && S.lineChief(P, r.id), 'linjen och linjechefen finns');
+  // utfallet efter ett halvår: en träffsäker kalkyl höjer kompetensen
+  const sk0 = h.sk; r.fc = { at: g.m, p: 1, by: h.id };
+  r.st = { ...(r.st || {}), m: g.m + 1, profit: 1e6 };
+  S.stepMonth(g);
+  T.ok(h.sk >= sk0, 'kompetensen sjunker inte: ' + sk0 + ' → ' + h.sk);
+  // kriser och nya städer
+  T.ok(S.demandYear('nyc', 'lax', 2002) < S.demandYear('nyc', 'lax', 2000), '11 september minskar resandet');
+  T.ok(['ckg', 'hyd', 'ssa', 'clt'].every((c) => S.W.cities[c] && S.mainAirport(c, 2010)), 'nya städer har flygplatser');
+  T.ok(S.eraCost(1960) > S.eraCost(1990) && S.eraCost(1990) === 1, 'äldre tider kostar mer');
+});
+
+T.test('0.2.77: minoritetspost och förhandling i två omgångar', () => {
+  const g = game(2000, 9), P = g.al.P; P.cash = 5e10; for (let i = 0; i < 3; i++) { S.stepMonth(g); g.pending = []; }
+  const ai = Object.values(g.al).filter((a) => a.ai && !a.dead && a.last && !S.takeover(g, P, a).block).sort((a, b) => a.last.pax - b.last.pax)[0];
+  const v0 = S.takeover(g, P, ai).ask, c0 = P.cash, price = S.stakePrice(g, ai);
+  T.eq(S.buyStake(g, P, ai.id), null, 'köpt'); T.ok(Math.abs(c0 - P.cash - price) < 2 && ai.stake === 0.1, 'betalt och 10 %');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al[ai.id].stake, 0.1, 'sparas');
+  T.ok(S.takeover(g, P, ai).ask < v0, 'med en post kostar resten mindre');
+  for (let i = 0; i < 5; i++) S.buyStake(g, P, ai.id);
+  T.ok(ai.stake <= 0.49 + 1e-9, 'högst 49 %: ' + ai.stake);
+  const c1 = P.cash; T.ok(S.sellStake(g, P, ai.id) && P.cash > c1 && !ai.stake, 'sålt');
+  // motbud och sedan halvvägs
+  const tk = S.takeover(g, P, ai), r1 = S.placeBid(g, P, ai.id, Math.round(tk.ask * 0.92));
+  if (r1.ans === 'counter') {
+    T.ok(ai.bidLast > 0, 'första budet sparas');
+    const r2 = S.placeBid(g, P, ai.id, Math.round((ai.bidLast + r1.amount) / 2), false, true);
+    T.ok(['yes', 'no'].includes(r2.ans), 'andra omgången avgörs: ' + r2.ans);
+  } else T.ok(['no', 'yes'].includes(r1.ans), 'svar: ' + r1.ans);
+});

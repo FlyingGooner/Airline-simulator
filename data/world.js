@@ -97,6 +97,22 @@
     ['han', 'Hanoi', 'VN', 21.03, 105.85, 0.6, 4.8, 'c'],
     ['syd', 'Sydney', 'AU', -33.87, 151.21, 2.2, 5.3, 'fT'], ['mel', 'Melbourne', 'AU', -37.81, 144.96, 1.9, 5.1, ''], ['bne', 'Brisbane', 'AU', -27.47, 153.03, 0.6, 2.5, 't'],
     ['per', 'Perth', 'AU', -31.95, 115.86, 0.4, 2.1, ''], ['akl', 'Auckland', 'NZ', -36.85, 174.76, 0.4, 1.7, 'f'], ['chc', 'Christchurch', 'NZ', -43.53, 172.64, 0.2, 0.4, ''],
+    // fler städer i stora inrikesmarknader (2026-12-22: USA, Kina, Indien och Brasilien hade för få; sist i listan så att flygplatskoderna inte ändras)
+    ['clt', 'Charlotte', 'US', 35.23, -80.84, 0.3, 2.6, ''], ['san', 'San Diego', 'US', 32.72, -117.16, 1.0, 3.3, 't'], ['slc', 'Salt Lake City', 'US', 40.76, -111.89, 0.4, 1.2, 's'],
+    ['tpa', 'Tampa', 'US', 27.95, -82.46, 0.8, 3.2, 'w'], ['aus', 'Austin', 'US', 30.27, -97.74, 0.3, 2.3, ''], ['pdx', 'Portland', 'US', 45.52, -122.68, 0.8, 2.5, ''],
+    ['msy', 'New Orleans', 'US', 29.95, -90.07, 1.0, 1.3, 't'], ['stl', 'St. Louis', 'US', 38.63, -90.2, 2.1, 2.8, ''],
+    ['ckg', 'Chongqing', 'CN', 29.56, 106.55, 2.2, 9.0, ''], ['wuh', 'Wuhan', 'CN', 30.59, 114.31, 2.1, 8.4, ''], ['xiy', "Xi'an", 'CN', 34.34, 108.94, 1.3, 8.0, 't'],
+    ['hgh', 'Hangzhou', 'CN', 30.27, 120.16, 1.0, 7.6, 't'], ['kmg', 'Kunming', 'CN', 25.04, 102.71, 0.9, 4.4, 't'], ['xmn', 'Xiamen', 'CN', 24.48, 118.09, 0.3, 4.0, 't'],
+    ['nkg', 'Nanjing', 'CN', 32.06, 118.8, 1.4, 7.0, ''], ['tsn', 'Tianjin', 'CN', 39.34, 117.36, 3.0, 11.0, ''], ['tao', 'Qingdao', 'CN', 36.07, 120.38, 1.0, 5.6, ''],
+    ['syx', 'Sanya', 'CN', 18.25, 109.51, 0.05, 0.7, 'Tw'],
+    ['hyd', 'Hyderabad', 'IN', 17.39, 78.49, 1.2, 10.0, ''], ['pnq', 'Pune', 'IN', 18.52, 73.86, 0.8, 6.6, ''], ['amd', 'Ahmedabad', 'IN', 23.02, 72.57, 1.1, 8.0, ''],
+    ['cok', 'Kochi', 'IN', 9.93, 76.27, 0.4, 2.2, 't'], ['jai', 'Jaipur', 'IN', 26.91, 75.79, 0.4, 3.9, 't'],
+    ['ssa', 'Salvador', 'BR', -12.97, -38.5, 0.6, 3.9, 't'], ['fza', 'Fortaleza', 'BR', -3.73, -38.52, 0.5, 4.1, 'tw'], ['rec', 'Recife', 'BR', -8.05, -34.88, 0.8, 4.1, 't'],
+    ['bhz', 'Belo Horizonte', 'BR', -19.92, -43.94, 0.7, 6.0, ''], ['poa', 'Porto Alegre', 'BR', -30.03, -51.23, 0.6, 4.3, ''], ['cwb', 'Curitiba', 'BR', -25.43, -49.27, 0.4, 3.7, ''],
+    ['gdl', 'Guadalajara', 'MX', 20.67, -103.35, 0.9, 5.3, ''], ['mty', 'Monterrey', 'MX', 25.69, -100.32, 0.6, 5.3, ''], ['sub', 'Surabaya', 'ID', -7.25, 112.75, 1.0, 6.0, ''],
+    ['oka', 'Okinawa', 'JP', 26.21, 127.68, 0.3, 1.3, 'Tw'], ['ovb', 'Novosibirsk', 'RU', 55.03, 82.92, 0.9, 1.6, ''], ['aer', 'Sotji', 'RU', 43.6, 39.73, 0.1, 0.5, 'm'],
+    ['lhe', 'Lahore', 'PK', 31.55, 74.34, 1.3, 12.6, ''], ['mde', 'Medellín', 'CO', 6.24, -75.58, 0.8, 4.0, ''], ['ceb', 'Cebu', 'PH', 10.32, 123.89, 0.4, 3.0, 't'],
+    ['dad', 'Da Nang', 'VN', 16.05, 108.2, 0.2, 1.2, 't'], ['ool', 'Gold Coast', 'AU', -28.02, 153.4, 0.05, 0.7, 'T'],
   ];
   // Städer med flera flygplatser: [kod, namn, stad, lat, lon, storlek 1–4, banlängd m, öppnar, stänger]
   // Övriga städer får en flygplats som heter som staden (storlek efter folkmängd, se sim.js).

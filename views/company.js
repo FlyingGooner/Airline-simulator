@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { replaceChoices, leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, repayAll, repayAllCost, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
+import { buyStake, sellStake, stakePrice, STAKE_STEP, STAKE_MAX, companyValue, replaceChoices, leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, repayAll, repayAllCost, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
@@ -34,7 +34,7 @@ const ADV = {
   more: ['Linjen är full och behöver ett plan till', 'Beställa planet som ger mest, räknat på kostnad och resenärerna som inte får plats? Du väljer betalning i nästa steg. Planet sätts in på linjen direkt.'],
   pay: ['En bra chef har lägre lön än marknaden', 'Höja lönen så att hen stannar?'],
   hire: ['', ''], replace: ['', ''],
-  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''], rival: ['', ''], save: ['', ''], calm: ['', ''],
+  shift: ['', ''], strat: ['', ''], use: ['', ''], camp: ['', ''], sell: ['', ''], hub: ['', ''], rival: ['', ''], save: ['', ''], calm: ['', ''], idea: ['', ''],
   close: ['Linjen har gått med förlust länge', 'Lägga ned linjen? Planen blir lediga och står i reserv tills du använder dem.'],
 };
 const CAB = { eco: 'Bara ekonomi', std: 'Standard', prem: 'Premium' };
@@ -158,6 +158,14 @@ export function adviceList(g) {
       iq = ['Ett plan står ledigt: öppna en ny linje med det', 'Hubbchefen öppnar linjen med planet direkt. Ingen kostnad för planet.'];
       rows.push(kv('Ny linje', cityName(W.airports[a.ap].city) + ' – ' + cityName(W.airports[a.b].city)), pl ? kv('Plan', typeName(pl.t)) : null,
         kv('Turer', a.f + ' turer/v'), a.n ? kv('Väntad beläggning', pct(a.n / 100)) : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
+    }
+    if (a.kind === 'idea' && W.airports[a.ap] && W.airports[a.b]) {   // hubbchefen: en hel ny linje (2026-12-22)
+      iq = ['Hubbchefen föreslår en ny linje', 'Öppna linjen? Planen leasas (eller lediga plan används) och en linjechef anställs i samma beslut.'];
+      rows.push(kv('Ny linje', cityName(W.airports[a.ap].city) + ' – ' + cityName(W.airports[a.b].city)), W.types[a.t] ? kv('Plan', (a.n || 1) + ' × ' + typeName(a.t)) : null,
+        kv('Turer', (a.f || 1) + ' turer/v'), a.p ? kv('Väntad beläggning', pct(a.p / 100)) : null, a.amt ? kv('Leasing', money(a.amt) + '/mån', 'neg') : null,
+        kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
+      if (a.c === 'doubt') rows.push(kv('Administrationen', 'tror att vinsten blir lägre', 'neg'));
+      gain = 'Efter ett halvår rapporterar hubbchefen utfallet mot kalkylen. Går det som hen sa blir hen bättre.';
     }
     if (a.kind === 'hub' && W.airports[a.ap]) {   // administrationen: nytt nav (användaren 2026-12-20)
       const A = W.airports[a.ap], hc = hubCost(a.ap, yearOf(g.m));
@@ -378,8 +386,9 @@ function hubCloseQ(sh) {
     el('p', { text: 'Linjer som inte rör något annat nav läggs ned, och planen blir lediga. Byggkostnaden får du inte tillbaka.' }),
     el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'hubcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))];
 }
+const CRISIS_TEXT = { oil: 'Oljekrisen: bränslet blir mycket dyrare och färre reser', oil2: 'Den andra oljekrisen: dyrt bränsle och lågkonjunktur', gulf: 'Gulfkriget: färre reser och bränslet blir dyrare', sept: 'Terrorattackerna i USA: resandet faller kraftigt i två år', fin: 'Finanskrisen: affärsresorna minskar' };
 export function newsText(n) {
-  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name, acquired: n.by ? n.by + ' köper ' + n.name : n.name + ' har köpts upp', subsidiary: n.name + ' blir ert dotterbolag', subceo: n.name + ': vd:n går i pension – tillsätt en ny', crisisaid: 'Krisen: staterna garanterar lån till flygbolagen 2020–2021 (banken lånar ut mot 85 % av flottans värde)' }[n.kind] || n.name;
+  return { accident: n.name + ': allvarlig olycka', bankrupt: n.name + ' har gått i konkurs', new: 'Nytt flygbolag: ' + n.name, closed: n.name + ' har lagt ned', stateaid: 'Staten räddar ' + n.name, acquired: n.by ? n.by + ' köper ' + n.name : n.name + ' har köpts upp', subsidiary: n.name + ' blir ert dotterbolag', subceo: n.name + ': vd:n går i pension – tillsätt en ny', crisis: CRISIS_TEXT[n.name] || '', crisisaid: 'Krisen: staterna garanterar lån till flygbolagen 2020–2021 (banken lånar ut mot 85 % av flottans värde)' }[n.kind] || n.name;
 }
 function rivalSheet(sh) {
   const g = S.g, a = g.al[sh.id];
@@ -393,6 +402,10 @@ function rivalSheet(sh) {
       a.owner === 'P' ? kv('Ägare', 'Ert dotterbolag', 'pos') : null,
       kv('Service', LEVEL[a.inv.service]), kv('Relation', relWord(relOf(g, a.id)) + ' (' + Math.round(relOf(g, a.id)) + ')', relOf(g, a.id) >= 15 ? 'pos' : relOf(g, a.id) <= -15 ? 'neg' : '')),
     a.owner === 'P' ? subBox(g, a) : null,
+    a.owner !== 'P' && !a.dead ? el('div', { class: 'est' }, kv('Er ägarandel', a.stake ? pct(a.stake) : 'ingen'), a.stake ? kv('Värd nu', money(companyValue(g, a) * a.stake)) : null,
+      (a.stake || 0) < STAKE_MAX - 0.001 ? kv('Nästa post (10 %)', money(stakePrice(g, a, Math.min(STAKE_STEP, STAKE_MAX - (a.stake || 0)))), 'neg') : null) : null,
+    a.owner !== 'P' && !a.dead ? el('p', { class: 'muted', text: 'En minoritetspost (högst 49 %) ger er del av utdelningen, och vid ett bud på hela bolaget köper ni bara resten.' }) : null,
+    a.owner !== 'P' && !a.dead ? el('div', { class: 'btn-row' }, (a.stake || 0) < STAKE_MAX - 0.001 ? btn('Köp 10 %', 'stakebuy', { class: 'btn', 'data-id': a.id }) : null, a.stake ? btn('Sälj posten', 'stakesell', { class: 'btn', 'data-id': a.id }) : null) : null,
     el('p', { class: 'muted', text: 'Relationen byggs av hur ni behandlar varandra: hjälp när de ber om det höjer den, priskrig och att värva deras personal sänker den. Den påverkar uppköp, priskrig och om de hjälper er.' }),
     el('h3', { class: 'sub-h', text: 'Flotta' }), el('ul', { class: 'rows' }, Object.entries(byType).map(([t, n]) => el('li', {}, el('div', { class: 'row static' }, el('span', { class: 'row-main', 'data-no-tr': '', text: typeName(t) }), el('b', { text: n + ' st' }))))),
     el('h3', { class: 'sub-h', text: 'Linjer' }), el('p', { class: 'muted', 'data-no-tr': '', text: a.routes.slice(0, 30).map((r) => cityName(W.airports[r.b].city)).join(', ') || '–' }),
@@ -440,7 +453,8 @@ function bidSheet(sh) {
     const r = sh.res;
     if (r.ans === 'counter') return [...head, el('p', { class: 'bid-ans', text: 'De svarar med ett motbud: ' + money(r.amount) + '.' }),
       el('p', { class: 'muted', text: 'Lånen på ' + money(tk.debt) + ' följer med bolaget.' }),
-      el('div', { class: 'dlg-actions' }, btn('Acceptera ' + money(r.amount), 'bidaccept', { class: 'btn primary' }), btn('Dra er ur', 'close', { class: 'btn' }))];
+      a.bidLast ? el('p', { class: 'muted', text: `Eller föreslå att ni möts halvvägs: ${money(Math.round((a.bidLast + r.amount) / 2))}. Säger de nej avbryts förhandlingen.` }) : null,
+      el('div', { class: 'dlg-actions' }, btn('Acceptera ' + money(r.amount), 'bidaccept', { class: 'btn primary' }), a.bidLast ? btn('Mötas halvvägs', 'bidmid', { class: 'btn' }) : null, btn('Dra er ur', 'close', { class: 'btn' }))];
     const neg = tk.why.filter((w) => w[1] < 0).slice(0, 3);
     return [...head, el('p', { class: 'bid-ans', text: r.ans === 'cash' ? 'Kassan och lånen räcker inte till budet.' : r.ans === 'insult' ? 'De känner sig kränkta av budet och tar inte emot bud på ett år.' : 'De säger nej.' }),
       r.ans === 'no' && neg.length ? el('ul', { class: 'bid-why' }, neg.map((w) => el('li', { class: 'neg', text: w[0] }))) : null,
@@ -496,6 +510,9 @@ export const ACTS = {
   bidamt_set: (v) => { S.sheet.pct = v; const a = S.g.al[S.sheet.id], tk = takeover(S.g, me(), a); return bidText(tk, v); },
   bidgo: (t, c) => bidDone(placeBid(S.g, me(), S.sheet.id, +t.dataset.amt, !!S.sheet.keep), c),
   bidaccept: (t, c) => bidDone(placeBid(S.g, me(), S.sheet.id, S.sheet.res.amount, !!S.sheet.keep), c),
+  bidmid: (t, c) => { const a = S.g.al[S.sheet.id]; if (!a || !a.bidLast) return; bidDone(placeBid(S.g, me(), S.sheet.id, Math.round((a.bidLast + S.sheet.res.amount) / 2), !!S.sheet.keep, true), c); },
+  stakebuy: (t, c) => { const r = buyStake(S.g, me(), t.dataset.id); c.persist(); c.render(); c.toast(r === null ? 'Ni har köpt en post i bolaget' : r === 'cash' ? 'Kassan räcker inte' : r === 'max' ? 'Ni äger redan så mycket ni kan utan att lägga bud' : 'De säljer inte till er just nu'); },
+  stakesell: (t, c) => { if (sellStake(S.g, me(), t.dataset.id)) { c.persist(); c.render(); c.toast('Posten är såld'); } },
   seg_bkeep: (t, c) => { S.sheet.keep = t.dataset.v === 'keep'; c.render(); },
   seg_smode: (t, c) => { if (setSubMode(S.g, S.sheet.id, t.dataset.v)) { c.persist(); c.render(); } },
   subceo: (t, c) => { S.sheet2 = { kind: 'subceo', id: t.dataset.id }; c.render(); },
@@ -517,6 +534,7 @@ export const ACTS = {
     if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : a.pl ? 'Den nya linjen är öppnad med planet' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'replace' && t.dataset.t) { const sp = (me().staff || []).find((x) => x.id === a.s), role = sp && sp.role; if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast(role === 'hub' ? 'Ny hubbchef anställd' : 'Ny linjechef anställd'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'use') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Den nya linjen är öppnad med planet'); } else c.toast('Det går inte längre'); return; }
+    if (a && a.kind === 'idea') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Den nya linjen är öppnad'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'hub') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Navet är öppnat'); } else c.toast('Kassan räcker inte'); return; }
     if (a && a.kind === 'sell') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet är sålt'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'save') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Cheferna sparar: kampanjerna är avslutade och priserna följer den nya strategin'); } else c.toast('Det går inte längre'); return; }
@@ -526,7 +544,7 @@ export const ACTS = {
     if (a && a.kind === 'alloc') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet flyger på linjen från nästa månad'); } else c.toast('Planet kan inte sättas in längre'); return; }
     if (applyAdvice(S.g, t.dataset.id)) { c.persist(); c.render(); c.toast('Klart'); }
   },
-  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['close', 'more', 'shift', 'use', 'sell', 'hub'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
+  advall: (t, c) => { let n = 0; for (const a of (S.g.advice || []).slice()) if (!['close', 'more', 'shift', 'use', 'sell', 'hub', 'idea'].includes(a.kind) && applyAdvice(S.g, a.id)) n++; c.persist(); c.render(); if (n) c.toast('Klart'); },
   advnone: (t, c) => { S.g.advice = []; c.persist(); c.render(); },
   propok: (t, c) => { approveProps(S.g, [t.dataset.id]); c.persist(); c.render(); },
   propno: (t, c) => { dropProps(S.g, [t.dataset.id]); c.persist(); c.render(); },

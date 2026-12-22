@@ -69,7 +69,11 @@ export function render() {
     el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: whatText(x) }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
     as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null));
   const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'perf' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
-  if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
+  // det cheferna och administrationen gjort själva samlas i en hopfälld del (2026-12-22: med många nav blev händelserna långa)
+  const self = ev.filter((e) => SELF_EV.has(e.kind)), news = ev.filter((e) => !SELF_EV.has(e.kind));
+  const li = (e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) }));
+  if (news.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, news.slice(-20).map(li)));
+  if (self.length) out.push(fold(el('span', {}, el('span', { text: 'Cheferna har skött' }), el('span', { 'data-no-tr': '', text: ' (' + int(self.length) + ')' })), el('ul', { class: 'news' }, self.slice(-30).map(li))));
   out.push(el('div', { class: 'dlg-actions' }, btn('Fortsätt', 'close', { class: 'btn primary' })));
   return out;
 }
@@ -92,7 +96,7 @@ export function launchCard(t, heading = false) {
       row('Pris nytt', money(t.price) + diff(t.price, o && o.price, false))),
     heading ? el('p', { class: 'muted', text: 'Kan köpas under Flotta → Köp nytt plan.' }) : null);
 }
-const DID = { use: 'nya linjer med lediga plan', sell: 'sålda plan', camp: 'kampanjer', strat: 'strategibyten', raise: 'prishöjningar', more: 'beställda plan', alloc: 'insatta plan', shift: 'flyttade plan och linjer', close: 'nedlagda linjer', low: 'åtgärder vid låg beläggning', match: 'prisjusteringar', inv: 'satsningar', pay: 'lönehöjningar', season: 'säsongslinjer', cut: 'färre turer', hub: 'nya nav' };
+const DID = { use: 'nya linjer med lediga plan', sell: 'sålda plan', camp: 'kampanjer', strat: 'strategibyten', raise: 'prishöjningar', more: 'beställda plan', alloc: 'insatta plan', shift: 'flyttade plan och linjer', close: 'nedlagda linjer', low: 'åtgärder vid låg beläggning', match: 'prisjusteringar', inv: 'satsningar', pay: 'lönehöjningar', season: 'säsongslinjer', cut: 'färre turer', hub: 'nya nav', idea: 'nya linjer' };
 function eventText(e) {
   if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
@@ -141,4 +145,5 @@ export const ACTS = {
   unsell: (t, c) => { const g = S.g, o = g.over; if (!o || o.why !== 'sold' || o.m !== g.m) return; me().cash -= o.value; delete g.over; c.persist(); c.render(); c.toast('Försäljningen är ångrad'); },
 };
 // En ihopfälld rubrik (användaren 2026-12-22: långa listor i rapporten skymde besluten).
+const SELF_EV = new Set(['autoadm', 'autorep', 'renew', 'refit', 'succ', 'chiefup', 'did', 'replaced', 'hubhire', 'idearep']);
 function fold(head, ...body) { return el('details', { class: 'rep-fold' }, el('summary', { class: 'fold-h' }, head), ...body); }
