@@ -1015,7 +1015,7 @@ T.test('konkurrera, stanna eller skifta: hubbchefen flyttar plan till en full li
   const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal'); h.sk = 5; h.hm -= 36;
   f.freq = S.routeMaxFreq(g, P, f);
   w.st = { load: 0.6, profit: 1e4, rev: 5e5, seats: 4000, pax: 2400, m: g.m }; f.st = { load: 0.98, profit: 2e5, rev: 9e5, seats: 4000, pax: 3920, m: g.m };
-  const t1 = W.typeList.find((x) => x.id !== t0.id && S.typeAvail(x, 1995) && S.canFly(x, W.airports[f.a], W.airports[f.b], 1995) && S.canFly(x, W.airports[w.a], W.airports[w.b], 1995));
+  const t1 = W.typeList.find((x) => x.id !== t0.id && S.typeAvail(x, 1995) && x.to0 >= 1995 && S.canFly(x, W.airports[f.a], W.airports[f.b], 1995) && S.canFly(x, W.airports[w.a], W.airports[w.b], 1995));
   if (t1) { const o = S.newPlane(g, P, t1, g.m - 12, 'std'); w.planes.unshift(o.id); o.r = w.id; }
   const x = S.shiftIdea(g, P, h);
   T.eq(P.fleet.find((p) => p.id === x.pl).t, t0.id, 'helst samma typ som den fulla linjen flyger');
@@ -1264,7 +1264,7 @@ T.test('nätverksbolag: deras byten tar resenärer från direktlinjer, och linje
   for (const seed of [5, 6, 7, 8, 9]) {
     g = game(2003, seed); P = g.al.P; P.cash = 5e8;
     S.stepMonth(g);
-    const t = Object.values(W.types).filter((x) => x.from <= 2003 && x.to >= 2003 && x.range > 7000).sort((a, b) => a.seats - b.seats)[0], B = S.mainAirport('nyc', 2003);
+    const t = Object.values(W.types).filter((x) => x.from <= 2003 && x.to >= 2003 && x.range > 7000 && x.size === 'wide').sort((a, b) => b.seats - a.seats)[0], B = S.mainAirport('nyc', 2003);
     r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id, S.newPlane(g, P, t, g.m, 'std').id], 7, S.suggestPrices(P.home, B, 2003));
     const lc = S.hireStaff(g, P, S.candidates(g, P, 'line', r.id)[3], 'bal'); lc.sk = 5; lc.hm = g.m - 24;
     for (let i = 0; i < 24 && !seen; i++) { S.stepMonth(g); g.pending = []; seen = (g.advice || []).find((a) => a.kind === 'rival'); }
@@ -1398,4 +1398,46 @@ T.test('0.2.68: turtätheten faller inte till en avgång när målet inte nås; 
   T.ok(r.mgr === 'prof' && !g.advice.some((x) => x.kind === 'strat'), 'ingen chef byter: ' + r.mgr);
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.cs, 'prof', 'sparas');
   S.setCompanyStrat(g, P, 'auto'); T.ok(!P.cs, 'cheferna väljer igen');
+});
+T.test('0.2.69: en ny linjechef ärver linjens strategi; med bolagets strategi avviker ingen chef', () => {
+  const g = game(1995, 5), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const B = S.mainAirport('par', 1995);
+  const r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 6, S.suggestPrices(P.home, B, 1995));
+  const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'prof');
+  T.eq(r.mgr, 'prof', 'första chefen');
+  S.fireStaff(g, P, lc.id); T.eq(r.mgr, 'prof', 'strategin stannar på linjen');
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'bal');
+  T.eq(r.mgr, 'prof', 'den nya linjechefen ärver den');
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'agg', true);
+  T.eq(r.mgr, 'agg', 'ditt eget val vid anställningen gäller');
+  // hubbchefens riktning ärvs av nya linjechefer
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home)); h.ah = true; h.lead = true; h.hs = 'bal';
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'agg');
+  T.eq(r.mgr, 'bal', 'hubbens riktning');
+  // bolagets strategi: vinst
+  r.promo = { pct: 20, until: g.m + 3 }; r.cr = -15; r.pu = 10;
+  S.setCompanyStrat(g, P, 'prof');
+  T.ok(r.mgr === 'prof' && !r.promo && r.cr == null && r.pu === 10, 'kampanj och pris under konkurrenterna borta');
+  T.ok(S.rivalMoves(g, P, { ...r, st: { cxn: 50, pax: 1000, rev: 1e5, seats: 2000 } }).every((x) => x.c !== 'promo' && x.c !== 'price'), 'inga motdrag med priset');
+  S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'agg', true);
+  T.eq(r.mgr, 'prof', 'inte ens vid anställningen');
+  const h2 = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  T.ok(h2.ah && h2.lead && !h2.hs, 'ny hubbchef ärver att sköta linjecheferna; riktningen togs bort av bolagets strategi');
+  for (let i = 0; i < 12; i++) {
+    S.stepMonth(g); g.pending = [];
+    T.eq(r.mgr, 'prof', 'månad ' + i);
+    T.ok(!(g.advice || []).some((a) => a.kind === 'strat' || a.kind === 'raise' || (a.kind === 'camp' && a.c === 'promo') || (a.kind === 'rival' && ['promo', 'price'].includes(a.c))), 'inga avvikande råd');
+    T.ok(!(r.promo && r.promo.until > g.m), 'ingen kampanj');
+  }
+});
+T.test('0.2.69: en plantyp säljs tills en rimlig ersättare finns (727 → 737, inte 727 → 747)', () => {
+  for (const t of S.W.typeList) {
+    if (t.to >= 2040) continue;
+    const y = t.to + 1;
+    const fair = S.W.typeList.filter((x) => x !== t && S.typeAvail(x, y) && S.reasonableSucc(t, x));
+    T.ok(fair.length || t.to === t.to0 + 15, t.name + ' har en ersättare ' + y + ' eller säljs 15 år extra');
+  }
+  T.ok(!S.reasonableSucc({ seats: 150, range: 4000 }, { seats: 480, range: 9500 }), '727 → 747 är inte rimligt');
+  T.ok(S.reasonableSucc({ seats: 150, range: 4000 }, { seats: 186, range: 6000 }), '727 → 737 är rimligt');
 });

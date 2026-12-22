@@ -10,7 +10,10 @@ export function render() {
   const rs = P.routes.filter((r) => all || hs.length < 2 || r.a === cur || r.b === cur).sort((a, b) => (b.st ? b.st.load : -1) - (a.st ? a.st.load : -1) || (b.st ? b.st.profit : 0) - (a.st ? a.st.profit : 0));   // beläggning, fullast först (användaren 2026-12-20); nya och vilande sist
   const tot = rs.reduce((s, r) => s + (r.st ? r.st.profit : 0), 0), pax = rs.reduce((s, r) => s + (r.st ? r.st.pax : 0), 0);
   const out = [el('h1', { class: 'title', text: 'Linjer' })];
-  if (hs.length > 1) out.push(seg('rhub', [...hs.map((h) => [h, W.airports[h].name]), ['all', 'Alla']], all ? 'all' : cur));
+  // många nav (användaren 2026-12-22): en rullista i stället för knappar som inte får plats
+  if (hs.length > 3) out.push(el('label', { class: 'field' }, el('span', { text: 'Nav' }), el('select', { 'data-on': 'rhubsel', 'aria-label': 'Nav' },
+    [...hs.map((h) => [h, cityName(W.airports[h].city) + ' · ' + W.airports[h].name]), ['all', 'Alla nav']].map(([v, l]) => el('option', { value: v, 'data-no-tr': v === 'all' ? null : '', selected: v === (all ? 'all' : cur) ? true : null, text: l })))));
+  else if (hs.length > 1) out.push(seg('rhub', [...hs.map((h) => [h, W.airports[h].name]), ['all', 'Alla']], all ? 'all' : cur));
   out.push(el('div', { class: 'btn-row' }, btn('Bygg nytt nav', 'hubpick', { class: 'btn' })));
   if (!rs.length && P.routes.length) return [...out, card('g-empty', el('p', { text: 'Inga linjer från det här navet än.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
   if (!rs.length) return [...out, card('g-empty', el('p', { text: 'Du har inga linjer än.' }), el('p', { class: 'muted', text: 'Välj ett mål under Karta och öppna en linje med ett ledigt plan.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
@@ -160,6 +163,7 @@ export const ACTS = {
     if (!Array.isArray(res)) { c.toast(res === 'credit' ? 'Ingen leasar ut till er med kreditbetyg CCC' : res === 'range' ? 'Planet klarar inte sträckan' : 'Det gick inte att leasa planet'); return; } c.persist(); c.render(); c.toast('Planet är leasat och flyger redan på linjen'); },
   rcls: (t, c) => { S.sheet.cls = !S.sheet.cls; c.render(); },
   gomap: (t, c) => c.go('map'),
+  rhubsel: (t, c) => { const v = t.value; if (v === 'all') S.rhub = 'all'; else { S.rhub = null; S.hub = v; } c.render(); },
   seg_rhub: (t, c) => { const v = t.dataset.v; if (v === 'all') S.rhub = 'all'; else { S.rhub = null; S.hub = v; } c.render(); },
   route: (t, c) => { S.sheet = { kind: 'route', id: t.dataset.id }; S.sheet2 = null; c.render(); },
   rprice_set: (v, t) => { const r = cur(), k = t.dataset.c, d = distKm(W.airports[r.a], W.airports[r.b]), refC = refFare(d, yearOf(S.g.m)) * classMult(k, d); r.p[k] = Math.max(5, k === 'E' && r.floor && r.floor.until > S.g.m ? r.floor.p : 0, Math.round(refC * v / 100)); return priceText(r.p[k], refC); },

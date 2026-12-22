@@ -35,11 +35,23 @@ export function render() {
     kv('Kassa nu', money(last.cash), last.cash < 0 ? 'neg' : '')));
   else out.push(el('div', { class: 'est' }, kv('Kostnader', money(-(sum('rev') - sum('profit')))), kv('Kassa nu', money(last.cash), last.cash < 0 ? 'neg' : '')));
   out.push(el('div', { class: 'btn-row' }, btn(S.repCost ? 'Dölj kostnaderna' : 'Visa kostnaderna', 'repcost', { class: 'btn' })));
-  // Linjerna förra månaden
+  // besluten först (användaren 2026-12-22): råd och förslag direkt under resultatet, linjerna fällda under
+  const adv = adviceList(S.g);
+  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
+  const props = propsList(S.g);
+  if (props) out.push(el('h3', { class: 'sub-h', text: 'Förslag som väntar' }), props);
+  // Linjerna förra månaden: med vinst och med förlust, ihopfällda
   const rs = P.routes.filter((x) => x.st).sort((a, b) => b.st.profit - a.st.profit);
-  if (rs.length) out.push(el('h3', { class: 'sub-h', text: n === 1 ? 'Linjerna' : 'Linjerna sista månaden' }), el('ul', { class: 'rows' }, rs.map((x) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': x.id },
+  const rrow = (x) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': x.id },
     el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) }), el('small', { text: int(x.st.pax) + ' resenärer · ' + pct(x.st.load) })),
-    el('span', { class: 'amt ' + (x.st.profit >= 0 ? 'pos' : 'neg'), text: money(x.st.profit, { sign: true }) }))))));
+    el('span', { class: 'amt ' + (x.st.profit >= 0 ? 'pos' : 'neg'), text: money(x.st.profit, { sign: true }) })));
+  const pos = rs.filter((x) => x.st.profit >= 0), neg = rs.filter((x) => x.st.profit < 0).reverse();   // störst förlust först
+  const tot = (l) => l.reduce((t, x) => t + x.st.profit, 0);
+  for (const [l, label, cls] of [[pos, 'Linjer med vinst', 'pos'], [neg, 'Linjer med förlust', 'neg']]) {
+    if (!l.length) continue;
+    out.push(fold(el('span', {}, el('span', { text: label }), el('span', { 'data-no-tr': '', text: ' (' + int(l.length) + ') · ' }), el('span', { class: cls, text: money(tot(l), { sign: true }) })),
+      el('ul', { class: 'rows' }, l.map(rrow))));
+  }
   // Nya plantyper: jämförelse med föregångaren, så att fördelarna syns
   for (const e of r.events.filter((x) => x.kind === 'launch' && W.types[x.t])) out.push(launchCard(W.types[e.t], true));
   // Händelser
@@ -52,15 +64,11 @@ export function render() {
     out.push(el('h3', { class: 'sub-h', text: 'Hubbchefen rapporterar' }), el('p', { class: 'muted', 'data-no-tr': '', text: h.n + ' · ' + placeOf(P, h) }),
       el('ul', { class: 'news' }, e.list.map((x) => { const p = (P.staff || []).find((z) => z.id === x.s); return p ? el('li', {}, el('span', { 'data-no-tr': '', text: p.n + ' (' + placeOf(P, p) + '): ' }), el('span', { class: x.st === 'top' || x.st === 'good' ? 'pos' : x.st === 'weak' || x.st === 'unhappy' ? 'neg' : '', text: STATE[x.st] })) : null; })));
   }
-  if (as.length) out.push(el('h3', { class: 'sub-h', text: 'Chefernas ändringar' }), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
+  if (as.length) out.push(fold(el('span', {}, el('span', { text: 'Chefernas ändringar' }), el('span', { 'data-no-tr': '', text: ' (' + int(as.length) + ')' })), el('ul', { class: 'news' }, as.slice(-12).map((x) => el('li', {},
     el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: whatText(x) }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
-    as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null);
+    as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null));
   const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'perf' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
   if (ev.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, ev.slice(-20).map((e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) })))));
-  const adv = adviceList(S.g);
-  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
-  const props = propsList(S.g);
-  if (props) out.push(el('h3', { class: 'sub-h', text: 'Förslag som väntar' }), props);
   out.push(el('div', { class: 'dlg-actions' }, btn('Fortsätt', 'close', { class: 'btn primary' })));
   return out;
 }
@@ -127,3 +135,5 @@ export const ACTS = {
   // ångra försäljningen av bolaget samma månad (användaren 2026-12-20): budet tas tillbaka ur kassan och spelet fortsätter
   unsell: (t, c) => { const g = S.g, o = g.over; if (!o || o.why !== 'sold' || o.m !== g.m) return; me().cash -= o.value; delete g.over; c.persist(); c.render(); c.toast('Försäljningen är ångrad'); },
 };
+// En ihopfälld rubrik (användaren 2026-12-22: långa listor i rapporten skymde besluten).
+function fold(head, ...body) { return el('details', { class: 'rep-fold' }, el('summary', { class: 'fold-h' }, head), ...body); }

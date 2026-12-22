@@ -161,11 +161,13 @@ function hireSheet(sh) {
   if (!okAt) return [el('p', { text: 'Platsen finns inte längre.' }), btn('Stäng', 'close', { class: 'btn' })];
   const cs = candidates(g, P, sh.role, sh.at), old = sh.role === 'adm' ? admChief(P) : sh.role === 'hub' ? hubChief(P, sh.at) : lineChief(P, sh.at);
   const place = sh.role === 'adm' ? P.name + ' · ' + W.airports[sh.at].name : sh.role === 'hub' ? W.airports[sh.at].name : routeName(P.routes.find((r) => r.id === sh.at));
-  sh.strat = sh.strat || 'bal';
+  const hr = sh.role === 'line' && P.routes.find((r) => r.id === sh.at);
+  sh.strat = sh.strat || (hr && hr.mgr) || 'bal';   // linjens strategi: den nya chefen tar över den
   return [el('h2', { class: 'sheet-title', text: sh.role === 'adm' ? 'Anställ administrativ chef' : sh.role === 'hub' ? 'Anställ hubbchef' : 'Anställ linjechef' }), el('p', { class: 'muted', 'data-no-tr': '', text: place }),
     el('p', { class: 'muted', text: HIRE_TGT[sh.role] }), el('p', { class: 'muted', text: 'Yngre är billigare och växer till nästa nivå med åren, med en löneökning på vägen. Äldre når målet direkt men kostar mer. Rekryteringen kostar en månadslön.' }),
     old ? el('p', { class: 'neg' }, el('span', { text: 'Ersätter ' }), el('b', { 'data-no-tr': '', text: old.n }), el('span', { text: sevText(old) })) : null,
-    sh.role === 'line' ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, sh.role === 'line' ? seg('hstrat', STRAT_SEG, sh.strat) : null,
+    sh.role === 'line' ? el('h3', { class: 'sub-h', text: 'Strategi' }) : null, sh.role === 'line' && !P.cs ? seg('hstrat', STRAT_SEG, sh.strat) : null,
+    sh.role === 'line' && P.cs ? el('p', { class: 'muted', text: 'Bolagets strategi från administrationen gäller. Ändra den under Administrationen.' }) : null,
     el('ul', { class: 'cands' }, cs.map((c, i) => {
       const d = Math.round((c.sal / marketPay(sh.role, c.sk, c.cc, y) - 1) * 100), gr = growText(c);
       return el('li', { class: 'cand' }, el('div', { class: 'cand-head' }, el('b', { 'data-no-tr': '', text: c.n }), el('span', { class: 'stars', 'data-no-tr': '', 'aria-label': 'Kompetens ' + Math.round(c.sk) + ' av 5', text: stars(c.sk) })),
@@ -202,10 +204,10 @@ export const ACTS = {
   sxdel: (t, c) => { if (unassignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },
   staff: (t, c) => { const o = { kind: 'staff', id: t.dataset.id }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
   hire: (t, c) => { const o = { kind: 'hire', role: t.dataset.role, at: t.dataset.at }; if (S.sheet) S.sheet2 = o; else S.sheet = o; c.render(); },
-  seg_hstrat: (t, c) => { top().strat = t.dataset.v; c.render(); },
+  seg_hstrat: (t, c) => { top().strat = t.dataset.v; top().own = true; c.render(); },
   hireok: (t, c) => {
     const sh = top(), cand = candidates(S.g, me(), sh.role, sh.at)[+t.dataset.i];
-    const p = cand && hireStaff(S.g, me(), cand, sh.strat);
+    const p = cand && hireStaff(S.g, me(), cand, sh.strat, !!sh.own);
     if (!p) return;
     if (S.sheet2 === sh) S.sheet2 = null; else S.sheet = null;
     if (S.sheet && S.sheet.kind === 'staff' && !(me().staff || []).some((x) => x.id === S.sheet.id)) S.sheet = { kind: 'staff', id: p.id };

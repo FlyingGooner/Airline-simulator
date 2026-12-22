@@ -435,3 +435,9 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: var(--frame); 
 .pay2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pay2 .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; padding: 8px; min-height: 56px; }
 .pay2 .btn span { font-size: .85rem; font-weight: 500; }
+/* ihopfällda listor i rapporten (2026-12-22) */
+details.rep-fold { margin: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
+details.rep-fold > summary.fold-h { cursor: pointer; padding: 10px 0; list-style: none; display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 600; color: var(--on-surface); }
+details.rep-fold > summary::-webkit-details-marker { display: none; }
+details.rep-fold > summary::before { content: '›'; display: inline-block; transition: transform .15s; font-size: 1.2em; }
+details.rep-fold[open] > summary::before { transform: rotate(90deg); }

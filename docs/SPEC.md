@@ -712,6 +712,11 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - Hubbens och administrationens inställningar (gör själv, sköta linjecheferna, riktning, sparorder m.m.) hör till platsen (`me.hset`), inte chefen: en ny chef tar över dem.
 - Bolagets strategi (`me.cs`: balans, aggressiv, vinst) väljs under Administrationen och går före hubb- och linjechefer: de byter inte strategi och föreslår inga byten. Ditt eget val för en linje (`r.ms`) gäller fortfarande. "Cheferna väljer" tar bort den.
 - Begagnade plan är aldrig äldre än typen.
+- Linjens strategi stannar på linjen när chefen slutar; en ny linjechef ärver (bolagets strategi, ditt val, hubbens riktning, linjens strategi – i den ordningen).
+- Med bolagets strategi avviker ingen chef: inga byten eller förslag om byte, inga priskampanjer eller prissänkningar mot konkurrenter (utom med aggressiv), ingen höjning över strategin (utom med vinst), priset mot konkurrenterna (`r.cr`) gäller inte. Att välja den avslutar kampanjer som avviker.
+- En plantyp säljs ny tills en rimlig ersättare finns: 0,7–1,6 gånger platserna och räckvidd nog (727 → 737, inte 727 → 747), högst 15 år extra. Luckorna fylldes 2026-12-22 med Meridian M-10, Atlas A20, Orion O-40, Atlas A75, Orion O-65, Meridian M-75 och Atlas A90.
+- Ersätt plan förmarkerar bara plan som är minst 15 år eller under 70 % skick. Flotta → Lediga plan har Sälj alla lediga (med bekräftelse).
+- Månadsrapporten: råd och förslag först, linjerna med vinst och med förlust samt chefernas ändringar ihopfällda. Linjer: rullista för nav när de är fler än tre.
 
 ### Fler avgångar före högre pris (2026-12-20)
 - När planen är fulla lägger linjechefen först till turer (upp till vad planen hinner). Räcker inte planen ber hen om att **leasa** ett plan till (rådet `more`, planet som ger mest vinst efter kostnader, `moreGain`). Godkänner du (Leasa) leasas planet och flyger direkt med fler avgångar; Annat plan eller köp öppnar köpet.
