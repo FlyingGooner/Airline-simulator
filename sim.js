@@ -4,7 +4,14 @@
 // Speldata kommer från data/world.js och data/fleet.js (self.AB_WORLD, self.AB_FLEET) och skickas in med init().
 
 /* ---------- Tidsserier (egna avrundade uppskattningar av den ungefärliga historiska utvecklingen) ---------- */
+// värdena per serie och år sparas (prestanda 2026-12-22: anropades miljontals gånger per månad)
+const LMEMO = new WeakMap();
 const lerpSeries = (s, y) => {
+  let m = LMEMO.get(s); if (!m) LMEMO.set(s, (m = new Map()));
+  let v = m.get(y); if (v === undefined) { v = lerp0(s, y); if (m.size < 4000) m.set(y, v); }
+  return v;
+};
+const lerp0 = (s, y) => {
   if (y <= s[0][0]) return s[0][1];
   for (let i = 1; i < s.length; i++) if (y <= s[i][0]) { const [y0, v0] = s[i - 1], [y1, v1] = s[i]; return v0 + (v1 - v0) * (y - y0) / (y1 - y0); }
   return s[s.length - 1][1];
@@ -710,8 +717,9 @@ export function stepMonth(g) {
       const planes = planesOn(al, r).filter((p) => flying(g, al, p));
       const ff = (al.hedge && al.hedge.until > g.m ? al.hedge.p : fNow) / fuelPrice(y);
       let fuel = 0, crew = 0, maint = 0, fees = 0;
+      const totT = Math.max(1, planes.reduce((s, q) => s + maxTrips(o.d, W.types[q.t], y), 0));   // en gång per linje (prestanda 2026-12-22: förut per plan)
       for (const p of planes) {
-        const t = W.types[p.t], tripsP = Math.min(maxTrips(o.d, t, y), o.freq * maxTrips(o.d, t, y) / Math.max(1, planes.reduce((s, q) => s + maxTrips(o.d, W.types[q.t], y), 0)));   // exakt andel: förut räknades varje plan för minst en tur (6 plan och 1 avgång kostade 6 turer)
+        const t = W.types[p.t], mt = maxTrips(o.d, t, y), tripsP = Math.min(mt, o.freq * mt / totT);   // exakt andel: förut räknades varje plan för minst en tur (6 plan och 1 avgång kostade 6 turer)
         const c = costPerTrip(t, o.d, o.A, o.B, y, al, (g.m - p.built) / 12);
         const k = tripsP * 4.345;
         fuel += c.fuel * k * ff; crew += c.crew * k; maint += c.maint * k; fees += c.fees * k;
@@ -756,6 +764,9 @@ export function stepMonth(g) {
     fleetDeliver(g, me, y, sm.ev);
     if (sm.acts.length) g.events.push({ kind: 'asst', list: sm.acts, m: g.m });
     g.events.push(...sm.ev);
+    // råd som redan blivit gjorda eller inte går längre (användaren 2026-12-22: administrationen satte in planet samma månad,
+    // men rådet låg kvar) tas bort innan rapporten visas
+    if (g.advice && g.advice.length) g.advice = g.advice.filter((a) => adviceValid(g, me, a));
   }
   g.m++;
   if (me.dead) g.over = { m: g.m, why: 'bankrupt' };
@@ -988,7 +999,14 @@ function bankrupt(g, al) {
 // Ett plan flyger om det är levererat och dess typ inte har flygförbud.
 export const flying = (g, al, p) => !(p.del > g.m) && !(al.ground && al.ground[p.t] > g.m) && !(p.lent > g.m) && !(p.fix > g.m);
 // Bolagets nav: hemmabasen först, sedan de nav som byggts.
-export const hubsOf = (al) => [al.home, ...(al.hubs || []).map((h) => h.ap).filter((x) => x !== al.home)];
+const HMEMO = new WeakMap();   // naven per bolag, byggs om när al.hubs eller hemmabasen ändras (prestanda 2026-12-22)
+export const hubsOf = (al) => {
+  const c = HMEMO.get(al), hs = al.hubs || null, n = hs ? hs.length : 0;
+  if (c && c.hs === hs && c.n === n && c.home === al.home && (!n || c.last === hs[n - 1].ap)) return c.v.slice();
+  const v = [al.home, ...(hs || []).map((h) => h.ap).filter((x) => x !== al.home)];
+  HMEMO.set(al, { hs, n, home: al.home, last: n ? hs[n - 1].ap : null, v });
+  return v.slice();
+};
 const HUB_ONE = [0, 1.5e6, 5e6, 16e6, 40e6], HUB_MONTH = [0, 70e3, 200e3, 520e3, 1.25e6], XFER_FEE = [0, 4, 7, 10, 14];
 export const hubCost = (ap, y) => { const A = W.airports[ap]; return { one: HUB_ONE[A.size] * feeEra(y), month: HUB_MONTH[A.size] * feeEra(y) }; };
 // Varför ett nav inte får byggas här (eller null). Före avregleringen bara i hemlandet, efter i hela världsdelen.
@@ -1445,7 +1463,7 @@ function aiMonth(g, al, y) {
   const friend = relOf(g, al.id) >= 40, pk = friend ? new Set(g.al[g.me].routes.map((r) => mkKey(r.a, r.b))) : null;
   const band = (cc, d) => deregulated(cc, y) ? [al.persona === 'l' ? 0.45 : 0.6, 1.4] : [0.85, 1.25];
   // var tredje månad (förskjutet per bolag): växa, förnya flottan
-  const tick = (g.m + hash(al.id)) % 3 === 0;
+  const tick = (g.m + hash(al.id)) % 3 === 0, pidx = pairIndex(g);   // linjerna per stadspar en gång per bolag (prestanda)
   // priser och turtäthet
   for (const r of al.routes.slice()) {
     if (!r.st) continue;
@@ -1455,7 +1473,7 @@ function aiMonth(g, al, y) {
     let f = 1;
     if (r.st.load > 0.93) f = P.raise; else if (r.st.load < P.target - 0.12) f = P.cut;
     // priskrig (2026-12-22): ju fler bolag på samma linje, desto lägre pris de dras mot (−4 % per konkurrent, högst −12 %), och snabbare
-    const nc = deregulated(A.cc, y) ? Math.min(3, Math.max(0, (pairIndex(g).get(pairKey(r)) || []).length - 1)) : 0;
+    const nc = deregulated(A.cc, y) ? Math.min(3, Math.max(0, (pidx.get(pairKey(r)) || []).length - 1)) : 0;
     const base = (al.persona === 'l' ? 0.7 : al.persona === 'p' ? 1.12 : 1) * (1 - 0.04 * nc);
     r.p.E = Math.round(Math.max(lo * ref, Math.min(hi * ref, r.p.E * f + (base * ref - r.p.E) * (nc >= 2 ? 0.04 : 0.02))));
     r.p.B = Math.round(r.p.E * classMult('B', d) * (al.persona === 'p' ? 1.05 : 1));
@@ -1562,8 +1580,9 @@ function routesChanged(g, al, r, d) {
   x.v += d;
 }
 function pairIndex(g) {
+  // alla ändringar av linjer går via routesChanged (som håller räkningen eller markerar v = −1): ingen räkning per anrop (prestanda 2026-12-22)
+  if (g._pairs && g._pairs.m === g.m && g._pairs.v >= 0) return g._pairs.map;
   let n = 0; for (const al of Object.values(g.al)) n += al.routes.length;
-  if (g._pairs && g._pairs.m === g.m && g._pairs.v === n) return g._pairs.map;
   const map = new Map();
   for (const al of Object.values(g.al)) for (const r of al.routes) {
     const k = pairKey(r);
@@ -3177,6 +3196,7 @@ function autoAdmin(g, me, ev) {
 }
 export const RENEW_COND = 0.205;   // skicket går aldrig under 20 %
 function staffMonth(g, me, y) {
+  if (!Array.isArray(me.staff)) me.staff = [];   // nytt bolag utan chefer (genomspelning 2026-12-22: automatiken kraschade utan chefslista)
   syncHubCfg(me);
   // månader i rad som svag; med administrationens tidsgräns (me.autoRep) byts chefen ut mot en med mellanerfarenhet
   const auto = [];
@@ -3603,7 +3623,7 @@ export function buyStake(g, me, aid) {
   return null;
 }
 export function sellStake(g, me, aid) {
-  const al = g.al[aid]; if (!al || !(al.stake > 0)) return false;
+  const al = g.al[aid]; if (!al || !(al.stake > 0) || al.dead || al.owner === me.id) return false;
   me.cash += Math.round(companyValue(g, al) * al.stake * 0.95); delete al.stake; return true;
 }
 export const BID_WAIT = 3, BID_BAN = 12, INSULT = 0.7;   // vänta efter nej; ett kränkande bud (under 70 % av deras pris) stänger ett år

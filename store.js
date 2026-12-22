@@ -118,8 +118,8 @@ function vAirline(a) {
   if (a.recruitM) { o.recruitM = int(a.recruitM, 0, 12); o.recruitF = num(a.recruitF, 0.9, 1, 1); }
   if ([1, 2].includes(a.ffp)) o.ffp = a.ffp;
   if (a.owner === 'P' && a.id !== 'P') o.owner = 'P';
-  if (a.stake > 0 && a.id !== 'P') o.stake = num(a.stake, 0, STAKE_MAX_V, 0);
-  if (a.bidLast > 0) o.bidLast = num(a.bidLast, 0, 1e12, 0);
+  if (a.stake > 0 && a.id !== 'P' && a.owner !== 'P' && !a.dead) o.stake = num(a.stake, 0, STAKE_MAX_V, 0);
+  if (a.bidLast > 0 && a.id !== 'P' && a.owner !== 'P' && !a.dead) o.bidLast = num(a.bidLast, 0, 1e11, 0);
   if (o.owner && ['grow', 'bal', 'cash'].includes(a.sm)) o.sm = a.sm;
   if (o.owner && isObj(a.ceo)) { const c = a.ceo; o.ceo = { id: str(c.id, 40) || 'v', n: str(c.n, 40) || '?', f: c.f ? 1 : 0, cc: typeof c.cc === 'string' && /^[A-Z]{2}$/.test(c.cc) ? c.cc : 'GB', by: int(c.by, 1880, 2040, 1960), sk: num(c.sk, 1, 5, 2), sal: num(c.sal, 0, 1e8, 0), hm: int(c.hm, 0, 30000) }; }
   if (Array.isArray(a.staff)) o.staff = a.staff.filter(isObj).slice(0, 400).map((p) => {

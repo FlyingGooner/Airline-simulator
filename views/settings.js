@@ -1,11 +1,20 @@
 // views/settings.js – fliken Inställningar: spelet (valuta, framspolning, avsluta), allmänt (språk, glas), kortet Data
 // (okrypterad backup-fil enligt undantag U7, import med Ångra, radera all data sist), Alla mina appar och Om.
 import { CURRENCIES } from '../sim.js';
+import { HELP } from '../help.js';
 import { S, el, btn, card, fold, toast } from '../ui.js';
 import { exportText, importText, allSlots, restoreSlots, undoRestore, saveSettings, MAX_CHARS, SLOTS, deleteSlot, validate } from '../store.js';
 
 const sw = (act, on, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', role: 'switch', 'data-on': act, checked: on ? true : null }), el('span', { text: label }));
 const today = () => new Date().toISOString().slice(0, 10);
+// Hjälp (manualen, 2026-12-22): byggs från docs/MANUAL.md och docs/MANUAL.en.md med tools/build-help.mjs, på valt språk.
+function helpCard() {
+  const en = !!(self.I18N && self.I18N.lang && self.I18N.lang() === 'en'), secs = HELP[en ? 'en' : 'sv'];
+  const body = (items) => { const out = []; let ul = null;
+    for (const [k, t] of items) { if (k === 'li') { if (!ul) out.push((ul = el('ul', { class: 'help-list' }))); ul.append(el('li', { 'data-no-tr': '', text: t })); } else { ul = null; out.push(el('p', { 'data-no-tr': '', text: t })); } }
+    return out; };
+  return card('help', el('h2', { text: 'Hjälp' }), ...secs.map(([h, items]) => (h ? el('details', { class: 'rep-fold' }, el('summary', { class: 'fold-h', 'data-no-tr': '', text: h }), ...body(items)) : body(items))));
+}
 
 export function render() {
   const g = S.g, st = g.stop;
@@ -26,6 +35,7 @@ export function render() {
     document.querySelector('script[type="module"][src]') ? card('', el('h2', { text: 'Guide' }),
       el('p', { class: 'muted', text: 'Hur du spelar bäst, vad svårighetsgraderna innebär och hur alla funktioner fungerar.' }),
       btn('Öppna guiden', 'guide', { class: 'btn primary' })) : null,
+    fold('help', helpCard()),
     dataCard(),
     card('', el('h2', { text: 'Spelet' }), el('p', { class: 'muted', text: 'Spelet sparas efter varje spelad period och när appen stängs.' }),
       btn('Spara och gå till start', 'quit', { class: 'btn' })),

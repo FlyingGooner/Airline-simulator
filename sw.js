@@ -4,7 +4,7 @@ importScripts('version.js');
 const CACHE_VERSION = 'ab-' + self.APP_VERSION;
 const ASSETS = ['./', 'index.html', 'styles.css', 'motion.css', 'glass.css', 'boot-guard.js', 'i18n.js', 'install.js', 'i18n-en.js', 'version.js', 'motion.js', 'glass.js', 'apps.js', 'backup.js',
   'data/world.js', 'data/fleet.js', 'data/names.js', 'app.js', 'sim.js', 'store.js', 'ui.js', 'nav.js', 'scene.js', 'map.js',
-  'views/start.js', 'views/hub.js', 'views/routes.js', 'views/fleet.js', 'views/company.js', 'views/settings.js', 'views/report.js', 'views/decide.js', 'views/staff.js', 'views/people.js', 'packs.js',
+  'views/start.js', 'views/hub.js', 'views/routes.js', 'views/fleet.js', 'views/company.js', 'views/settings.js', 'views/report.js', 'views/decide.js', 'views/staff.js', 'views/people.js', 'packs.js', 'help.js',
   'guide.html', 'guide.css', 'guide.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -1575,3 +1575,23 @@ T.test('0.2.77: minoritetspost och förhandling i två omgångar', () => {
     T.ok(['yes', 'no'].includes(r2.ans), 'andra omgången avgörs: ' + r2.ans);
   } else T.ok(['no', 'yes'].includes(r1.ans), 'svar: ' + r1.ans);
 });
+
+T.test('0.2.78: råd som redan gjorts av administrationen samma månad tas bort före rapporten', () => {
+  const g = game(2005, 31), P = g.al.P; P.cash = 2e9; S.stepMonth(g); g.pending = [];
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 2000 && x.to >= 2005), B = S.mainAirport('par', 2005);
+  const r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 30, S.suggestPrices(P.home, B, 2005));
+  const idle = S.newPlane(g, P, t, g.m, 'std');
+  for (let i = 0; i < 2; i++) { S.stepMonth(g); g.pending = []; }
+  // ett gammalt råd om att sätta in planet, och administrationen sköter lediga plan
+  g.advice = [{ id: 'x1', kind: 'alloc', r: r.id, pl: idle.id, n: 99, m: g.m }];
+  idle.r = r.id; r.planes.push(idle.id);   // planet sattes in av någon annan
+  S.stepMonth(g); g.pending = [];
+  T.ok(!(g.advice || []).some((a) => a.id === 'x1'), 'det inaktuella rådet är borta');
+});
+
+T.test('0.2.78: automatiken utan anställda chefer kraschar inte', () => {
+  const g = game(1990, 41), P = g.al.P; delete P.staff;
+  Object.assign(P, { autoRefit: 10, autoRenew: 1, aIdle: 2, aClose: 6, aOpen: 3, aBuy: 1, aRepay: 1, aHedge: 1, autoRep: 6, lcPct: 50 });
+  for (let i = 0; i < 4; i++) { S.stepMonth(g); g.pending = []; }
+  T.ok(Array.isArray(P.staff), 'spelet går vidare');
+});
