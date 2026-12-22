@@ -37,7 +37,7 @@ export function render() {
   out.push(el('div', { class: 'btn-row' }, btn(S.repCost ? 'Dölj kostnaderna' : 'Visa kostnaderna', 'repcost', { class: 'btn' })));
   // besluten först (användaren 2026-12-22): råd och förslag direkt under resultatet, linjerna fällda under
   const adv = adviceList(S.g);
-  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från vd:n' }), adv);
+  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från cheferna' }), adv);
   const props = propsList(S.g);
   if (props) out.push(el('h3', { class: 'sub-h', text: 'Förslag som väntar' }), props);
   // Linjerna förra månaden: med vinst och med förlust, ihopfällda

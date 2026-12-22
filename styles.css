@@ -413,7 +413,7 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: var(--frame); 
 .fold-s b.pos { color: var(--pos, inherit); } .fold-s b.neg { color: var(--neg, inherit); }
 .fold-c { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 4px; opacity: .6; transition: transform .2s; flex: none; }
 .fold.open .fold-c { transform: rotate(-135deg); margin-bottom: -4px; }
-.fold:not(.open) > :not(.fold-h2):not(.keep) { display: none; }
+.fold:not(.open):not(.sfold) > :not(.fold-h2):not(.keep) { display: none; }
 /* Räckviddsklass på plantyper (användaren 2026-12-19) */
 .haul { display: inline-block; font-size: .6875rem; font-weight: 600; line-height: 1.5; padding: 0 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
 .haul-short { background: var(--h-short); color: var(--h-short-t); }
@@ -436,6 +436,9 @@ body .playbar { background: rgba(255, 255, 255, .93); box-shadow: var(--frame); 
 .pay2 .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; padding: 8px; min-height: 56px; }
 .pay2 .btn span { font-size: .85rem; font-weight: 500; }
 /* ihopfällda listor i rapporten (2026-12-22) */
+.sfold { margin: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); padding-top: 2px; }
+.sfold > .fold-h { font-size: 1rem; }
+.sfold-in { padding-bottom: 8px; }
 details.rep-fold { margin: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
 details.rep-fold > summary.fold-h { cursor: pointer; padding: 10px 0; list-style: none; display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 600; color: var(--on-surface); }
 details.rep-fold > summary::-webkit-details-marker { display: none; }

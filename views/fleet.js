@@ -96,7 +96,7 @@ export function render() {
         info ? el('p', { class: worn ? 'neg' : 'muted', text: info }) : null,
         flags ? el('p', { class: 'muted', text: flags }) : null),
       el('span', { class: 'chev', 'aria-hidden': 'true', text: isOpen ? '▾' : '›' })),
-      onRoute ? el('div', { class: 'btn-row' }, btn(worn ? `Ersätt slitna (${worn})` : 'Ersätt', 'frepl', { class: 'btn', 'data-id': x.tid })) : null,   // knapp per typ (användaren 2026-12-19)
+      onRoute ? el('div', { class: 'btn-row' }, btn(worn ? `Ersätt slitna (${worn})` : 'Ersätt', 'frepl', { class: 'btn small', 'data-id': x.tid })) : null,   // knapp per typ (användaren 2026-12-19)
       isOpen ? el('ul', { class: 'rows' }, x.list.map((p) => row(p, false))) : null));
   }
   return out;

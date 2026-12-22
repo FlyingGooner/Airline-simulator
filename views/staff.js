@@ -48,7 +48,7 @@ function stratNote(P, r) {
 }
 export function orders(g, P, h) {
   const nLines = P.routes.some((r) => routeHub(P, r) === h.at && !r.manual);   // riktningen gäller också linjechefer som anställs senare
-  return el('div', { class: 'keep orders', 'data-hub': h.id },
+  return el('div', { class: 'orders', 'data-hub': h.id },
     el('h3', { class: 'sub-h', text: 'Order till hubbchefen' }),
     el('div', { class: 'btn-row' }, btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
     el('p', { class: 'muted', text: 'Nya linjer: tre förslag med plan, kalkyl och linjechef; du väljer hur planen betalas.' }),

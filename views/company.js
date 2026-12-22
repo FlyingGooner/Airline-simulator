@@ -267,7 +267,7 @@ export function render() {
         el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(P.aware[homeCC] || 0) }), el('span', { text: 'kännedom hemma' })),
         el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(totalShare(g, 'P'), 2) }), el('span', { text: 'av världens resenärer' }))))];
   const adv = adviceList(g);
-  if (adv) out.push(card('', el('h2', { text: 'Råd från vd:n' }), adv));
+  if (adv) out.push(card('', el('h2', { text: 'Råd från cheferna' }), adv));
   const props = propsList(g);
   if (props) out.push(card('', el('h2', { text: 'Förslag som väntar' }), el('p', { class: 'muted', text: 'Assistenterna och de linjeansvariga frågar först. Förslag som inte besvaras försvinner efter två månader.' }), props));
   // Resultat

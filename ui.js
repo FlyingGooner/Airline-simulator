@@ -116,6 +116,16 @@ export function fold(id, c, sum) {
   c.classList.add('fold'); if (open) c.classList.add('open');
   return c;
 }
+// Fällbar del i ett lager (förenkling 2026-12-22): samma knapp som fold(), öppen/stängd sparas i S.fold och klarar omritning.
+// defOpen: öppen tills man fäller ihop den. sum = [etikett, värde, klass] som i fold().
+export function sfold(id, title, kids, sum, defOpen = false) {
+  const open = defOpen ? !S.fold.has(id) : S.fold.has(id);
+  return el('div', { class: 'fold sfold' + (open ? ' open' : '') },
+    el('button', { type: 'button', class: 'fold-h', 'data-act': 'fold', 'data-k': id, 'aria-expanded': String(open) }, el('span', { class: 'fold-t', text: title }),
+      sum ? el('span', { class: 'fold-s' }, sum[0] ? el('span', { text: sum[0] }) : null, el('b', { class: sum[2] || '', text: sum[1] })) : null,
+      el('span', { class: 'fold-c', 'aria-hidden': 'true' })),
+    open ? el('div', { class: 'sfold-in' }, ...kids.flat().filter(Boolean)) : null);
+}
 export const kv = (k, v, cls) => el('div', { class: 'kv' + (cls ? ' ' + cls : '') }, el('span', { text: k }), el('b', { text: v }));
 export const stat = (n, label, cls) => el('div', { class: 'stat' + (cls ? ' ' + cls : '') }, el('b', { class: 'stat-n', text: n }), el('span', { text: label }));
 export const tone = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');

@@ -1,6 +1,6 @@
 // views/hub.js – fliken Karta: basen med karta eller lista, utforska linjer och flygplatsens lager (underlag, konkurrenter, öppna linje).
 import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, flyOk, minDist, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
-import { S, el, btn, card, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
+import { S, el, btn, card, fold, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
 import { hubChief } from '../sim.js';
 import { stateChip } from './staff.js';
@@ -43,12 +43,13 @@ export function render() {
     out.push(card('map-card', seg('mapzoom', [['near', 'Nära'], ['world', 'Världen']], world ? 'world' : 'near'), mapSvg,
       el('p', { class: 'legend' }, el('span', { class: 'lg mine', text: 'Dina linjer' }), el('span', { class: 'lg rival', text: 'Konkurrenter' }), el('span', { class: 'lg lg-cand', text: 'Möjliga mål' }))));
   }
-  if (mine.length) out.push(card('', el('h2', { text: 'Dina linjer härifrån' }), el('ul', { class: 'rows' }, mine.map((r) => {
+  // hopfälld (förenkling 2026-12-22): samma linjer finns under Linjer; utforska nya linjer kommer först
+  const mineCard = !mine.length ? null : fold('hubmine', card('', el('h2', { text: 'Dina linjer härifrån' }), el('ul', { class: 'rows' }, mine.map((r) => {
     const other = r.a === hub ? r.b : r.a, st = r.st;
     return el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': r.id },
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[other].city) }), el('small', { text: st ? int(st.pax) + ' resenärer · ' + pct(st.load) : 'Ny linje' })),
       st ? el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }) : null));
-  }))));
+  }))), ['', String(mine.length)]);
   out.push(card('', el('h2', { text: 'Utforska nya linjer' }),
     el('p', { class: 'muted', text: 'Resenärer per månad mellan städerna och platser som redan finns. Störst outnyttjat underlag först.' }),
     el('ul', { class: 'rows' }, cands.map((c) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'airport', 'data-id': c.ap },
@@ -56,6 +57,7 @@ export function render() {
       el('span', { class: 'km', text: int(distKm(A, W.airports[c.ap])) + ' km' }))))),
     el('input', { type: 'search', class: 'search', placeholder: 'Sök flygplats eller stad', value: S.q || '', 'data-live': 'apsearch', autocomplete: 'off' }),
     el('ul', { class: 'rows', id: 'ap-search' }, searchHits(S.q, y))));
+  if (mineCard) out.push(mineCard);
   return out;
 }
 function searchHits(q, y) {

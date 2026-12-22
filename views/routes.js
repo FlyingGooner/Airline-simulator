@@ -1,6 +1,6 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
 import { hubChief, W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, flyOk, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief, targetOf, moreGain, allocPlane, allocOk, bestType, typeAvail, leaseFee, orderFor, autoCabin } from '../sim.js';
-import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country } from '../ui.js';
+import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country, sfold } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 import { routeStaff } from './staff.js';
 
@@ -96,60 +96,67 @@ function routeSheet(sh) {
   // Konkurrensmyndigheten: varning och lägsta pris
   if (r.floor && r.floor.until > g.m) out.push(el('div', { class: 'est' }, kv('Lägsta pris i ekonomi (konkurrensmyndigheten)', fare(r.floor.p), 'neg'), kv('Gäller till', monthLabel(r.floor.until))));
   else if (r.under >= 4) { const warn = 'Varning: ni säljer under kostnad med över 60 % av marknaden (' + r.under + ' mån). Efter 12 månader blir det böter.'; out.push(el('p', { class: 'neg', text: warn })); }
+  const pr = [], stf = [], sea = [], pl = [], riv = [];
   // Priser
-  out.push(el('h3', { class: 'sub-h', text: 'Priser (enkel resa)' }));
+  pr.push(el('h3', { class: 'sub-h', text: 'Priser (enkel resa)' }));
   // ekonomi syns alltid; övriga klasser fälls ut (förenkling 2026-12-19)
   const more = ['W', 'B', 'F'].filter((c) => cls[c]);
   for (const c of ['E', 'W', 'B', 'F']) {
     if (!cls[c]) continue;
     if (c !== 'E' && !sh.cls) continue;
     const refC = ref * classMult(c, d), name = { E: 'Ekonomi', W: 'Premium ekonomi', B: 'Business', F: 'Första klass' }[c];
-    out.push(slider({ label: name + ' · referens ' + fare(refC), act: 'rprice', value: Math.round(r.p[c] / refC * 100), min: 40, max: 200, text: priceText(r.p[c], refC),
+    pr.push(slider({ label: name + ' · referens ' + fare(refC), act: 'rprice', value: Math.round(r.p[c] / refC * 100), min: 40, max: 200, text: priceText(r.p[c], refC),
       marks: [[70, 'Lågt'], [100, 'Referens'], [130, 'Högt']], data: { c } }));
     const rp = rivalPrices(g, P, r, c);
     if (rp) { const dv = Math.round((r.p[c] / rp.avg - 1) * 100), line = 'Konkurrenterna i snitt ' + fare(rp.avg) + ' · du ' + (dv === 0 ? '±0' : (dv > 0 ? '+' : '−') + Math.abs(dv)) + ' %';
-      out.push(el('p', { class: 'rival-price ' + (dv > 10 ? 'neg' : dv < -10 ? 'pos' : 'muted'), text: line })); }
+      pr.push(el('p', { class: 'rival-price ' + (dv > 10 ? 'neg' : dv < -10 ? 'pos' : 'muted'), text: line })); }
   }
-  if (more.length) out.push(el('div', { class: 'btn-row' }, btn(sh.cls ? 'Dölj övriga klasser' : `Övriga klasser (${more.length})`, 'rcls', { class: 'btn' })));
-  out.push(slider({ label: 'Turer per vecka (högst ' + mx + ' med planen)', act: 'rfreq', value: r.freq, min: 1, max: Math.max(1, mx), text: String(r.freq) }));
-  out.push(...routeStaff(g, P, r));
-  if (lineChief(P, r.id)) out.push(el('h3', { class: 'sub-h', text: 'Pris mot konkurrenterna' }),
+  if (more.length) pr.push(el('div', { class: 'btn-row' }, btn(sh.cls ? 'Dölj övriga klasser' : `Övriga klasser (${more.length})`, 'rcls', { class: 'btn' })));
+  pr.push(slider({ label: 'Turer per vecka (högst ' + mx + ' med planen)', act: 'rfreq', value: r.freq, min: 1, max: Math.max(1, mx), text: String(r.freq) }));
+  stf.push(...routeStaff(g, P, r));
+  if (lineChief(P, r.id)) pr.push(el('h3', { class: 'sub-h', text: 'Pris mot konkurrenterna' }),
     seg('scomp', [['off', 'Fritt'], ['-15', '−15 %'], ['-5', '−5 %'], ['0', 'Lika'], ['5', '+5 %'], ['15', '+15 %']], r.cr == null ? 'off' : String(r.cr)),
     el('p', { class: 'muted', text: rivalPrices(g, P, r, 'E') ? 'Linjechefen håller ekonomipriset så här mot konkurrenternas snittpris. Fritt: strategin bestämmer.' : 'Inga konkurrenter på sträckan just nu. Linjechefen följer strategin.' }));
-  out.push(...analysis(g, P, r));
+  pr.push(...analysis(g, P, r));
   // Säsong (SPEC: Säsongslinjer): linjen går bara vissa månader, planen hyrs ut som charter resten av året
   const seaK = !r.sea ? 'all' : r.sea[0] === SEASONS.summer[0] && r.sea[1] === SEASONS.summer[1] ? 'summer' : 'winter';
-  out.push(el('h3', { class: 'sub-h', text: 'Säsong' }), seg('rsea', [['all', 'Hela året'], ['summer', 'Sommar'], ['winter', 'Vinter']], seaK),
-    el('p', { class: 'muted', text: 'Sommar = maj–september, vinter = november–mars. En säsongslinje flyger bara när efterfrågan är hög. Resten av året hyrs planen ut som charter till andra, vilket ger en mindre intäkt.' }));
+  sea.push(el('h3', { class: 'sub-h', text: 'Säsong' }), seg('rsea', [['all', 'Hela året'], ['summer', 'Sommar'], ['winter', 'Vinter']], seaK),
+    el('p', { class: 'muted', text: 'Sommar = maj–september, vinter = november–mars. Resten av året hyrs planen ut som charter.' }));
   // Plan
-  out.push(el('h3', { class: 'sub-h', text: 'Plan på linjen' }), el('ul', { class: 'rows' }, planes.map((p) => el('li', {}, el('div', { class: 'row static' },
+  pl.push(el('h3', { class: 'sub-h', text: 'Plan på linjen' }), el('ul', { class: 'rows' }, planes.map((p) => el('li', {}, el('div', { class: 'row static' },
     el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(p.t) }), el('small', { text: seatsOf(p.cab) + ' platser · ' + Math.round((g.m - p.built) / 12) + ' år' })),
     planes.length > 1 ? btn('Ta bort', 'rdetach', { class: 'link', 'data-id': p.id }) : null)))));
   // Leasa ett plan till direkt från linjen (användaren 2026-12-20): planet som ger mest vinst, eller samma typ som linjen har; Välj plan och betalning för annat
   const mg = moreGain(g, P, r)[0], same = planes.map((p) => W.types[p.t]).find((t) => typeAvail(t, y) && flyOk(t, A, B, y));
   const lt = mg ? W.types[mg.t] : same || bestType(d, A, B, y, planes.length ? seatsOf(planes[0].cab) : 150);
-  out.push(el('h3', { class: 'sub-h', text: 'Ett plan till' }));
+  pl.push(el('h3', { class: 'sub-h', text: 'Ett plan till' }));
   // lediga plan som klarar sträckan: sätts in direkt med fler turer (användaren 2026-12-20)
-  if (idle.length) out.push(el('p', { class: 'muted', text: 'Dina lediga plan som klarar sträckan:' }), el('ul', { class: 'rows' }, idle.slice(0, 8).map((p) => el('li', {}, el('div', { class: 'row static' },
+  if (idle.length) pl.push(el('p', { class: 'muted', text: 'Dina lediga plan som klarar sträckan:' }), el('ul', { class: 'rows' }, idle.slice(0, 8).map((p) => el('li', {}, el('div', { class: 'row static' },
     el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: typeName(p.t) }), el('small', { text: seatsOf(p.cab) + ' platser · ' + Math.round((g.m - p.built) / 12) + ' år' + (p.lease ? ' · leasat' : '') })),
     btn('Sätt in', 'rput', { class: 'btn small primary', 'data-id': p.id }))))), el('p', { class: 'muted', text: 'Eller leasa ett nytt:' }));
-  if (lt) out.push(el('div', { class: 'est' }, kv('Förslag', typeName(lt.id)), kv('Platser', int(lt.seats)), kv('Leasing', money(leaseFee(lt, 1, y)) + '/mån'),
+  if (lt) pl.push(el('div', { class: 'est' }, kv('Förslag', typeName(lt.id)), kv('Platser', int(lt.seats)), kv('Leasing', money(leaseFee(lt, 1, y)) + '/mån'),
     mg ? kv('Fler resenärer', '+' + int(mg.pax) + '/mån') : null, mg ? kv('Väntas ge', money(mg.gain, { sign: true }) + '/mån', 'pos') : null));
-  out.push(el('p', { class: 'muted', text: 'Planet sätts in på linjen direkt och turerna ökas.' }),
+  pl.push(el('p', { class: 'muted', text: 'Planet sätts in på linjen direkt och turerna ökas.' }),
     el('div', { class: 'btn-row' }, lt ? btn('Leasa', 'rlease', { class: 'btn primary', 'data-r': r.id, 'data-t': lt.id }) : null, btn('Välj plan och betalning', 'buyfor', { class: 'btn', 'data-r': r.id })));
   // Konkurrenter
-  out.push(el('h3', { class: 'sub-h', text: 'Bolag på sträckan' }), rivalTable(info.rivals, d),
-    el('p', { class: 'muted', text: 'Har en konkurrent samma klass behöver du lägre pris, bättre standard, fler turer eller mer reklam.' }));
+  riv.push(rivalTable(info.rivals, d));
   // Kampanj
-  out.push(el('h3', { class: 'sub-h', text: 'Introduktionspris' }));
-  if (promo) out.push(el('p', { text: '−' + promo.pct + ' % till ' + monthLabel(promo.until) }), btn('Avsluta kampanjen', 'rpromostop', { class: 'btn' }));
+  sea.push(el('h3', { class: 'sub-h', text: 'Introduktionspris' }));
+  if (promo) sea.push(el('p', { text: '−' + promo.pct + ' % till ' + monthLabel(promo.until) }), btn('Avsluta kampanjen', 'rpromostop', { class: 'btn' }));
   else {
     sh.pct = sh.pct || 50; sh.mo = sh.mo || 12;
-    out.push(el('p', { class: 'muted', text: 'Rabatt på alla klasser. Fler provar dig och lojaliteten växer, men intäkten per resenär sjunker under tiden.' }),
+    sea.push(el('p', { class: 'muted', text: 'Rabatt på alla klasser. Fler provar dig och lojaliteten växer, men intäkten per resenär sjunker under tiden.' }),
       seg('ppct', [[20, '−20 %'], [35, '−35 %'], [50, '−50 %']].map(([v, l]) => [String(v), l]), String(sh.pct)),
       seg('pmo', [[3, '3 mån'], [6, '6 mån'], [12, '1 år']].map(([v, l]) => [String(v), l]), String(sh.mo)),
       btn('Starta kampanjen', 'rpromo', { class: 'btn' }));
   }
+  // ordning (förenkling 2026-12-22): planen och vem som sköter linjen först; pris och turer fällda när en linjechef sköter dem
+  const lcNow = lineChief(P, r.id), nRiv = info.rivals.filter((x) => x.al.id !== P.id).length;
+  out.push(...pl, ...stf);
+  if (lcNow) out.push(sfold('r-price', 'Pris och turer', pr, ['', fare(r.p.E) + ' · ' + r.freq + ' turer/v']));
+  else out.push(...pr);
+  out.push(sfold('r-sea', 'Säsong och kampanj', sea, ['', promo ? '−' + promo.pct + ' %' : { all: 'Hela året', summer: 'Sommar', winter: 'Vinter' }[seaK]]),
+    sfold('r-riv', 'Bolag på sträckan', riv, ['', nRiv ? `${nRiv} konkurrenter` : 'Inga konkurrenter']));
   out.push(el('div', { class: 'dlg-actions' }, btn('Lägg ned linjen', 'rclose', { class: 'btn danger' }), btn('Stäng', 'close', { class: 'btn' })));
   return out;
 }
