@@ -1609,3 +1609,13 @@ T.test('0.2.79: turbopropplan ersätts med jet på långa eller fulla linjer, me
   const c1 = S.commonTypes(g, P, [P.fleet.find((p) => p.r === r1.id).id])[0];
   T.ok(['jet', 'region'].includes(c1.size), 'Ersätt plan föreslår också jet först: ' + c1.name);
 });
+
+T.test('0.2.81: en linje med en tur och vinst på varje tur får fler turer när marknaden inte är mättad', () => {
+  const g = game(2015, 9), P = g.al.P, y = 2015; P.cash = 5e9;
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && S.typeAvail(x, y)), B = S.mainAirport('ber', y);
+  const ids = [0, 1, 2].map(() => S.newPlane(g, P, t, g.m, 'std').id);
+  const r = S.addRoute(g, P, P.home, B, ids, 1, S.suggestPrices(P.home, B, y));
+  r.manual = true; S.stepMonth(g); g.pending = [];
+  T.ok(r.st && r.st.f === 1, 'en tur spelad');
+  T.ok(r.st.rev > r.st.cost, 'turen går med vinst'); T.ok(S.bestFreq(g, P, r) > 3, 'fler turer föreslås: ' + S.bestFreq(g, P, r));
+});

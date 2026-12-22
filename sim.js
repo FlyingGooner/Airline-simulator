@@ -3546,9 +3546,12 @@ export function bestFreq(g, al, r, w = FREQ_W.bal, aim = null) {
   const fc = c ? (c.fuel + c.crew + c.maint + c.fees) * 4.345 : st.cost * 0.8 / f;   // per tur och retur i veckan, per månad
   const ppc = Math.max(0, (st.cost - fc * f) / st.pax), yld = st.rev / st.pax;
   const D0 = st.pax * (st.load >= 0.95 ? 1.25 : 1);   // fullt: efterfrågan är större än det vi ser
+  // hur mycket fler turer ger (buggrättning 2026-12-22): när marknaden är långt ifrån mättad växer resenärerna i takt med turerna
+  // (förut alltid upphöjt till 0,6 – en linje med en tur och vinst på varje tur stannade på en tur fast planen stod still)
+  const mi = marketInfo(g, r.a, r.b), u = mi.monthly > 0 ? Math.max(0, Math.min(1, 1 - mi.pax / mi.monthly)) : 0, e = 0.6 + 0.4 * u;
   let best = f, bestV = -Infinity, bestA = 0, bestAV = -Infinity;
   for (let n = 1; n <= mx; n++) {
-    const pax = Math.min(D0 * Math.pow((1 + n) / (1 + f), 0.6), perFreq * n * 0.97);
+    const pax = Math.min(D0 * Math.pow(n / f, e), perFreq * n * 0.97);
     const v = pax * (yld - ppc) - n * fc + w * pax * yld;
     if (v > bestV + 1e-6) { bestV = v; best = n; }
     if (aim != null && pax / (perFreq * n) >= aim && v > bestAV + 1e-6) { bestAV = v; bestA = n; }   // mest vinst med minst målet i beläggning
