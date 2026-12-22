@@ -2948,8 +2948,13 @@ export function commonTypes(g, me, ids) {
   const y = yearOf(g.m), ps = ids.map((id) => me.fleet.find((p) => p.id === id)).filter(Boolean);
   if (!ps.length) return [];
   const rs = ps.map((p) => me.routes.find((r) => r.id === p.r)).filter(Boolean), seats = ps.reduce((s, p) => s + W.types[p.t].seats, 0) / ps.length;
-  return W.typeList.filter((t) => typeAvail(t, y) && rs.every((r) => flyOk(t, W.airports[r.a], W.airports[r.b], y)))
+  const list = W.typeList.filter((t) => typeAvail(t, y) && rs.every((r) => flyOk(t, W.airports[r.a], W.airports[r.b], y)))
     .sort((a, b) => Math.abs(a.seats - seats) - Math.abs(b.seats - seats) || b.from - a.from);
+  // först den ersättare som flest av planen skulle få en och en (2026-12-22: t.ex. jet för turboprop på långa eller fulla linjer)
+  const cnt = new Map(); for (const p of ps) { const t = replacementType(g, me, p); if (t) cnt.set(t.id, (cnt.get(t.id) || 0) + 1); }
+  const top = [...cnt].sort((a, b) => b[1] - a[1])[0], i = top ? list.findIndex((t) => t.id === top[0]) : -1;
+  if (i > 0) list.unshift(list.splice(i, 1)[0]);
+  return list;
 }
 // Plan som kan markeras för ersättning: på en linje, levererade, inte utlånade, ingen ersättare på väg.
 export function replaceablePlanes(g, me) {

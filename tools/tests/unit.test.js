@@ -1606,4 +1606,6 @@ T.test('0.2.79: turbopropplan ersätts med jet på långa eller fulla linjer, me
   const t1 = S.replacementType(g, P, P.fleet.find((p) => p.r === r1.id)), t2 = S.replacementType(g, P, P.fleet.find((p) => p.r === r2.id));
   T.ok(['jet', 'region'].includes(t1.size), 'full linje får jet: ' + t1.name);
   T.ok(t2.size === 'turbo', 'kort halvtom linje behåller turboprop: ' + t2.name);
+  const c1 = S.commonTypes(g, P, [P.fleet.find((p) => p.r === r1.id).id])[0];
+  T.ok(['jet', 'region'].includes(c1.size), 'Ersätt plan föreslår också jet först: ' + c1.name);
 });
