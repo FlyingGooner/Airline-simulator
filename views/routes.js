@@ -24,9 +24,22 @@ export function render() {
     el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: String(rs.length) }), el('span', { text: 'linjer' })),
     el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: int(pax) }), el('span', { text: 'resenärer/mån' })),
     el('div', { class: 'stat' }, el('b', { class: 'stat-n ' + (tot >= 0 ? 'pos' : 'neg'), text: money(tot) }), el('span', { text: 'linjernas resultat' })))));
+  // markera flera linjer och lägg ned dem på en gång (användaren 2026-12-22)
+  const sel = S.rsel ? S.rsel.filter((id) => rs.some((r) => r.id === id)) : null;
+  if (S.rsel) S.rsel = sel;
+  if (sel) {
+    const loss = rs.filter((r) => r.st && r.st.profit < 0), res = rs.filter((r) => sel.includes(r.id)).reduce((t, r) => t + (r.st ? r.st.profit : 0), 0);
+    out.push(card('sel-sum', el('div', { class: 'sel-head' }, el('h2', { text: sel.length === 1 ? '1 linje markerad' : `${sel.length} linjer markerade` }),
+      el('span', { class: 'sel-tools' }, btn('Klar', 'rselx', { class: 'btn small' }))),
+      sel.length ? el('div', { class: 'est' }, kv('Deras resultat förra månaden', money(res, { sign: true }), res >= 0 ? 'pos' : 'neg')) : null,
+      el('div', { class: 'btn-row' }, btn(sel.length === rs.length ? 'Avmarkera alla' : 'Markera alla', sel.length === rs.length ? 'rselnone' : 'rselall', { class: 'btn small' }),
+        loss.length ? btn(`Förlustlinjer (${loss.length})`, 'rselloss', { class: 'btn small' }) : null),
+      sel.length ? el('div', { class: 'btn-row' }, btn(sel.length === 1 ? 'Lägg ned 1 linje' : `Lägg ned ${sel.length} linjer`, 'rmcloseq', { class: 'btn danger' })) : null));
+  } else if (rs.length > 1) out.push(el('div', { class: 'btn-row' }, btn('Markera flera', 'rselon', { class: 'btn small' })));
   out.push(card('', el('ul', { class: 'rows' }, rs.map((r) => {
     const st = r.st, promo = r.promo && r.promo.until > S.g.m;
-    return el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'route', 'data-id': r.id },
+    const pick = sel ? el('label', { class: 'sel-box' }, el('input', { type: 'checkbox', 'data-on': 'rsel', 'data-id': r.id, 'aria-label': 'Markera', checked: sel.includes(r.id) ? true : null })) : null;
+    return el('li', { class: pick ? 'sel-row' : null }, pick, el('button', { type: 'button', class: 'row', 'data-act': sel ? 'rseltap' : 'route', 'data-id': r.id },
       el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) }),
         el('small', { text: (st ? int(st.pax) + ' resenärer · ' : '') + r.freq + ' turer/v · ' + fare(r.p.E) + (promo ? ' · kampanj' : '') })),
       st ? el('span', { class: 'row-end' }, el('span', { class: 'load ' + loadCls(st.load), text: pct(st.load) }), el('span', { class: 'amt ' + (st.profit >= 0 ? 'pos' : 'neg'), text: money(st.profit, { sign: true }) }))
@@ -165,6 +178,14 @@ const cur = () => me().routes.find((x) => x.id === S.sheet.id);
 
 export const SHEETS = {
   route: routeSheet,
+  rmcloseq: () => {
+    const P = me(), rs = P.routes.filter((r) => (S.rsel || []).includes(r.id)), pl = P.fleet.filter((p) => rs.some((r) => r.id === p.r)).length;
+    const res = rs.reduce((t, r) => t + (r.st ? r.st.profit : 0), 0);
+    return [el('h2', { text: rs.length === 1 ? 'Lägga ned 1 linje?' : `Lägga ned ${rs.length} linjer?` }),
+      el('div', { class: 'est' }, kv('Plan som blir lediga', int(pl)), kv('Linjernas resultat förra månaden', money(res, { sign: true }), res >= 0 ? 'pos' : 'neg')),
+      el('p', { text: 'Planen blir lediga och resenärerna går till konkurrenterna. Lojaliteten sjunker med tiden.' }),
+      el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'rmcloseok', { class: 'btn danger' }), btn('Avbryt', 'close', { class: 'btn' }))];
+  },
   rcloseq: (sh) => [el('h2', { text: 'Lägga ned linjen?' }), el('p', { text: 'Planen blir lediga och resenärerna går till konkurrenterna. Lojaliteten sjunker med tiden.' }),
     el('div', { class: 'dlg-actions' }, btn('Lägg ned', 'rcloseok', { class: 'btn danger', 'data-id': sh.id }), btn('Avbryt', 'close', { class: 'btn' }))],
 };
@@ -190,6 +211,15 @@ export const ACTS = {
   seg_pmo: (t, c) => { S.sheet.mo = +t.dataset.v; c.render(); },
   rpromo: (t, c) => { campaign(S.g, me(), 'promo', S.sheet.id, S.sheet.pct, S.sheet.mo); c.render(); },
   rpromostop: (t, c) => { cur().promo = null; c.render(); },
+  rselon: (t, c) => { S.rsel = []; c.render(); },
+  rselx: (t, c) => { S.rsel = null; c.render(); },
+  rselnone: (t, c) => { S.rsel = []; c.render(); },
+  rselall: (t, c) => { S.rsel = [...document.querySelectorAll('#app [data-on=rsel]')].map((x) => x.dataset.id); c.render(); },
+  rselloss: (t, c) => { const P = me(), vis = new Set([...document.querySelectorAll('#app [data-on=rsel]')].map((x) => x.dataset.id)); S.rsel = P.routes.filter((r) => vis.has(r.id) && r.st && r.st.profit < 0).map((r) => r.id); c.render(); },
+  rsel: (t, c) => { const id = t.dataset.id; S.rsel = t.checked ? [...new Set([...(S.rsel || []), id])] : (S.rsel || []).filter((x) => x !== id); c.render(); },
+  rseltap: (t, c) => { const id = t.dataset.id, s0 = S.rsel || []; S.rsel = s0.includes(id) ? s0.filter((x) => x !== id) : [...s0, id]; c.render(); },
+  rmcloseq: (t, c) => { S.sheet = { kind: 'rmcloseq' }; c.render(); },
+  rmcloseok: (t, c) => { const P = me(), ids = (S.rsel || []).filter((id) => P.routes.some((r) => r.id === id)); for (const id of ids) closeRoute(S.g, P, id); S.rsel = null; S.sheet = null; c.persist(); c.render(); c.toast(ids.length === 1 ? '1 linje nedlagd' : `${ids.length} linjer nedlagda`); },
   rclose: (t, c) => { S.sheet2 = { kind: 'rcloseq', id: S.sheet.id }; c.render(); },
   rcloseok: (t, c) => { closeRoute(S.g, me(), t.dataset.id); S.sheet2 = null; S.sheet = null; c.persist(); c.render(); },
 };

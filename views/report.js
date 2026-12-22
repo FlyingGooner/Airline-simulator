@@ -115,6 +115,7 @@ function eventText(e) {
   if (e.kind === 'sick') return 'Linjechefen ' + e.n + ' är sjukskriven (' + e.k + ' linjer blev för mycket)';
   if (e.kind === 'idearep') return 'Hubbchefen ' + e.n + ' om ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ': kalkyl ' + money(e.fc, { sign: true }) + ', utfall ' + money(e.act, { sign: true }) + ' per månad' + (e.act >= e.fc * 0.8 ? ' – som väntat' : ' – sämre än väntat');
   if (e.kind === 'added') return 'Nya ' + typeName(e.t) + ' har kommit och flyger på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med fler turer';
+  if (e.kind === 'apmove' && W.airports[e.o] && W.airports[e.n]) return `${W.airports[e.o].name} har stängt. Trafiken har flyttat till ${W.airports[e.n].name}.`;
   if (e.kind === 'replaced' && e.sold != null) return 'Nya ' + typeName(e.t) + ' har ersatt ' + typeName(e.o) + (e.a ? ' på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) : '') + '. Det gamla planet är sålt (' + money(e.sold) + ').';
   if (e.kind === 'replaced') return e.a ? 'Nya ' + typeName(e.t) + ' har ersatt ' + typeName(e.o) + ' på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Det gamla planet står ledigt under Flotta: sälj det eller sätt in det på en ny linje.'
     : 'Ersättaren ' + typeName(e.t) + ' har levererats och står ledig under Flotta, liksom planet den skulle ersätta';

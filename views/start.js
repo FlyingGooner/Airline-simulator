@@ -1,6 +1,6 @@
 // views/start.js – startskärmen (tre sparplatser) och Nytt spel (fyra steg: år och valuta, startpaket, bolaget, svårighet).
 import { W, apOpen, CURRENCIES, DIFFS } from '../sim.js';
-import { S, el, btn, card, money, monthName, logo, seg, country } from '../ui.js';
+import { S, el, btn, card, money, monthName, logo, seg, country, cityName, CITY_EN } from '../ui.js';
 import { SLOTS, slotInfo, deleteSlot, loadSlot } from '../store.js';
 import { PACKS, suggestHome, startGame } from '../packs.js';
 
@@ -55,7 +55,7 @@ export function wizard() {
   else if (w.step === 2) {
     const me = { color: w.color, accent: '#ffffff', logo: { sym: w.sym, shape: 'circle' } };
     const q = w.q.trim().toLowerCase();
-    const hits = q ? W.apList.filter((a) => apOpen(a, y) && (a.name.toLowerCase().includes(q) || W.cities[a.city].name.toLowerCase().includes(q) || a.id.toLowerCase() === q)).slice(0, 8) : [];
+    const hits = q ? W.apList.filter((a) => apOpen(a, y) && (a.name.toLowerCase().includes(q) || (W.cities[a.city].name + ' ' + (CITY_EN[W.cities[a.city].name] || '')).toLowerCase().includes(q) || a.id.toLowerCase() === q)).slice(0, 8) : [];
     const home = W.airports[w.home];
     body = [
       card('id-card', el('div', { class: 'id-preview' }, logo(me, 48), el('div', {}, el('b', { 'data-no-tr': '', text: w.name || '…' }), el('small', { 'data-no-tr': '', text: w.code }))),
@@ -63,7 +63,7 @@ export function wizard() {
         el('label', { class: 'field' }, el('span', { text: 'Kod (2 tecken)' }), el('input', { type: 'text', value: w.code, maxlength: 2, 'data-live': 'wcode', autocomplete: 'off', class: 'code-in' })),
         el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Färg' }, COLORS.map((c) => el('button', { type: 'button', class: 'swatch c' + c.slice(1) + (c === w.color ? ' on' : ''), 'data-act': 'wset', 'data-k': 'color', 'data-v': c, 'aria-label': 'Färg ' + c, 'aria-pressed': c === w.color ? 'true' : 'false' }))),
         el('div', { class: 'syms' }, SYMS.map((sy) => el('button', { type: 'button', class: 'sym-btn' + (sy === w.sym ? ' on' : ''), 'data-act': 'wset', 'data-k': 'sym', 'data-v': sy, 'aria-label': 'Symbol' }, logo({ color: '#8e8e93', accent: '#ffffff', logo: { sym: sy } }, 30))))),
-      card('', el('h2', { text: 'Hemmabas' }), el('p', {}, el('b', { 'data-no-tr': '', text: home.name }), el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' + W.cities[home.city].name + ', ' + country(home.cc) })),
+      card('', el('h2', { text: 'Hemmabas' }), el('p', {}, el('b', { 'data-no-tr': '', text: home.name }), el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' + cityName(home.city) + ', ' + country(home.cc) })),
         el('p', { class: 'muted', text: 'Alla flygplatser kan vara bas. En stor flygplats har fler resenärer men högre avgifter.' }),
         el('input', { type: 'search', class: 'search', placeholder: 'Sök flygplats eller stad', value: w.q, 'data-live': 'wq', autocomplete: 'off' }),
         el('ul', { class: 'pick-list', id: 'ap-hits' }, hits.map((a) => apHit(a)))),
@@ -81,7 +81,7 @@ export function wizard() {
   return [head, ...body, nav];
 }
 const apHit = (a) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'wset', 'data-k': 'home', 'data-v': a.id },
-  el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', { 'data-no-tr': '', text: W.cities[a.city].name + ', ' + country(a.cc) })),
+  el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', { 'data-no-tr': '', text: cityName(a.city) + ', ' + country(a.cc) })),
   el('span', { class: 'size-tag', text: ['', 'liten', 'mellan', 'stor', 'mycket stor'][a.size] })));
 function eraText(y) {
   if (y < 1970) return 'Propellerplan och de första jetplanen. Flyget är dyrt och priserna är reglerade.';
@@ -113,7 +113,7 @@ export const ACTS = {
   wq: (t) => {
     S.wiz.q = t.value;
     const q = t.value.trim().toLowerCase(), y = S.wiz.year;
-    const hits = q ? W.apList.filter((a) => apOpen(a, y) && (a.name.toLowerCase().includes(q) || W.cities[a.city].name.toLowerCase().includes(q) || a.id.toLowerCase() === q)).slice(0, 8) : [];
+    const hits = q ? W.apList.filter((a) => apOpen(a, y) && (a.name.toLowerCase().includes(q) || (W.cities[a.city].name + ' ' + (CITY_EN[W.cities[a.city].name] || '')).toLowerCase().includes(q) || a.id.toLowerCase() === q)).slice(0, 8) : [];
     document.getElementById('ap-hits')?.replaceChildren(...hits.map(apHit));
   },
   wstep: (t, c) => { const w = S.wiz; if (w.step === 2 && (!w.name.trim() || w.code.length < 2)) { document.querySelector('.field input')?.focus(); return; } w.step = Math.max(0, Math.min(3, w.step + +t.dataset.d)); c.render(); scrollTo(0, 0); },

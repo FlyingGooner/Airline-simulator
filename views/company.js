@@ -311,6 +311,17 @@ export function render() {
     })))));
   // Nav och säkerhet
   out.push(fold('hubs', hubCard(g, P, y), ['', String(hubsOf(P).length)]), fold('safety', safetyCard(g, P)));
+  // Ägarandelar (användaren 2026-12-22: "Vart kan jag se bolagen jag har ägarandel i?"): dotterbolag och poster samlade, största värdet först
+  const owned = Object.values(g.al).filter((a) => a.id !== 'P' && !a.dead && (a.owner === 'P' || a.stake > 0))
+    .map((a) => ({ a, share: a.owner === 'P' ? 1 : a.stake, v: companyValue(g, a) * (a.owner === 'P' ? 1 : a.stake) })).sort((x, z) => z.v - x.v);
+  if (owned.length) {
+    const tot = owned.reduce((t, x) => t + x.v, 0);
+    out.push(fold('stakes', card('', el('h2', { text: 'Ägarandelar' }), el('div', { class: 'est' }, kv('Värd nu', money(tot))),
+      el('ul', { class: 'rows' }, owned.map(({ a, share, v }) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'rival', 'data-id': a.id },
+        logo(a, 26), el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', { text: a.owner === 'P' ? 'Dotterbolag' : `${pct(share)} ägarandel` })),
+        el('span', { class: 'amt', text: money(v) }))))),
+      el('p', { class: 'muted', text: 'Tryck på ett bolag för att köpa eller sälja poster. Bolagen delar ut en del av vinsten efter er andel.' })), ['', money(tot)]));
+  }
   // Konkurrenterna
   const rivals = Object.values(g.al).filter((a) => a.id !== 'P' && !a.dead && a.last).sort((a, b) => b.last.pax - a.last.pax).slice(0, 25);
   const regSh = regionShare(g, ['P', ...ownedBy(g, 'P')], regionOf(homeCC));

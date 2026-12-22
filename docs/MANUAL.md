@@ -8,6 +8,7 @@ Bygg ett flygbolag i hela världen från 1960 till 2040, en månad i taget. Allt
 - Tryck **Nästa månad**. Rapporten visar resenärer, intäkter, resultat och de beslut som väntar.
 
 ## Linjer och priser
+- **Markera flera** i fliken Linjer: markera linjer (eller alla förlustlinjer på en gång) och lägg ned dem tillsammans. Planen blir lediga.
 - En linje går alltid från ett av dina nav. Turerna per vecka begränsas av hur många plan linjen har och hur länge de flyger.
 - Priset utgår från ett referenspris för sträckan och året. Ligger du långt över konkurrenterna tappar du resenärer.
 - Linjer sorteras efter beläggning. Under 60 % beläggning finns en analys av varför: pris, kännedom, rykte, service eller för många platser.
@@ -57,7 +58,7 @@ Under Personal → Styrelsen bestämmer du vad cheferna sköter, i grupperna Flo
 ## Konkurrenter och uppköp
 - Konkurrenterna växer när deras linjer är fulla och lönsamma, och fler bolag på samma linje pressar priserna.
 - Du kan lägga bud på ett bolag. Säger de nej med ett motbud kan du acceptera, mötas halvvägs eller dra dig ur.
-- **Minoritetspost**: köp 10 % åt gången, högst 49 %. Den ger din del av utdelningen, och vid ett bud på hela bolaget köper du bara resten.
+- **Minoritetspost**: köp 10 % åt gången, högst 49 %. Den ger din del av utdelningen, och vid ett bud på hela bolaget köper du bara resten. Dina poster och dotterbolag finns samlade under Bolaget → **Ägarandelar**.
 - Köpta bolag slås ihop med ditt eller blir dotterbolag med egen vd.
 - Konkurrensmyndigheten stoppar köp som ger över 40 % av resenärerna i en världsdel.
 

@@ -78,7 +78,12 @@ export const shortMonth = (m) => MONTHS[monthOf(m)].slice(0, 3) + ' ' + yearOf(m
 export const me = () => S.g.al[S.g.me];
 export const ap = (id) => W.airports[id];
 export const apName = (id) => { const a = W.airports[id]; return a ? a.name : id; };
-export const cityName = (id) => (W.cities[id] ? W.cities[id].name : id);
+// Engelska namn på städer som heter något annat på svenska (buggrättning 2026-12-22: "London – Rom" på engelska)
+export const CITY_EN = { 'Göteborg': 'Gothenburg', 'Köpenhamn': 'Copenhagen', 'Helsingfors': 'Helsinki', 'Tammerfors': 'Tampere', 'München': 'Munich', 'Köln': 'Cologne', 'Bryssel': 'Brussels',
+  'Genève': 'Geneva', 'Wien': 'Vienna', 'Teneriffa': 'Tenerife', 'Lissabon': 'Lisbon', 'Rom': 'Rome', 'Milano': 'Milan', 'Neapel': 'Naples', 'Venedig': 'Venice', 'Aten': 'Athens',
+  'Rhodos': 'Rhodes', 'Warszawa': 'Warsaw', 'Prag': 'Prague', 'Moskva': 'Moscow', 'S:t Petersburg': 'St Petersburg', 'Havanna': 'Havana', 'Kairo': 'Cairo', 'Kapstaden': 'Cape Town',
+  'Addis Abeba': 'Addis Ababa', 'Teheran': 'Tehran', 'Peking': 'Beijing', 'Hongkong': 'Hong Kong', 'Ho Chi Minh-staden': 'Ho Chi Minh City', 'Sotji': 'Sochi' };
+export const cityName = (id) => { const n = W.cities[id] ? W.cities[id].name : id; return self.I18N && self.I18N.lang && self.I18N.lang() === 'en' ? CITY_EN[n] || n : n; };
 export const country = (cc) => (W.countries[cc] ? W.countries[cc][self.I18N && self.I18N.lang && self.I18N.lang() === 'en' ? 'en' : 'sv'] : cc);
 export const typeName = (tid) => { const t = W.types[tid]; return (S.g && S.g.al.P.tn && S.g.al.P.tn[tid]) || (t ? t.name : tid); };
 export const routeName = (r) => apName(r.a) + ' – ' + apName(r.b);

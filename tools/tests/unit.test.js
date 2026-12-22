@@ -1647,3 +1647,22 @@ T.test('0.2.82: styrelsens planval – storlek och standardplan styr nya linjer,
   const ideas = S.routeIdeas(g, P, h, 6);
   T.ok(ideas.length && ideas.every((x) => S.prefTypes(g, P, A, S.W.airports[x.b], y, fly(S.W.airports[x.b])).includes(S.W.types[x.t])), 'nya linjer med största plan som klarar linjen');
 });
+
+T.test('0.2.84: stängd flygplats – linjen flyttar till stadens öppna flygplats; klass utan pris säljs inte gratis', () => {
+  const g = game(2018, 3), P = g.al.P; P.cash = 5e9;
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && S.typeAvail(x, 2018) && S.flyOk(x, W.airports[P.home], W.airports.ISL, 2018));
+  const pl = S.newPlane(g, P, t, g.m, 'std');
+  const r = S.addRoute(g, P, P.home, 'ISL', [pl.id], 4, S.suggestPrices(P.home, 'ISL', 2018));
+  while (S.yearOf(g.m) < 2019) { S.stepMonth(g); g.pending = []; }
+  S.stepMonth(g); g.pending = [];
+  T.ok(P.routes.includes(r), 'linjen finns kvar');
+  T.ok(r.b !== 'ISL' && W.airports[r.b].city === 'ist', 'flyttad till en annan flygplats i Istanbul: ' + r.b);
+  T.ok(r.st && r.st.pax > 0, 'linjen flyger igen');
+  T.eq(P.fleet.find((p) => p.id === pl.id).r, r.id, 'planet följer med');
+  // klass utan pris
+  const g2 = game(2015, 4), P2 = g2.al.P; P2.cash = 5e9;
+  const wide = Object.values(W.types).find((x) => x.size === 'wide' && S.typeAvail(x, 2015));
+  const far = S.mainAirport('nyc', 2015), p2 = S.newPlane(g2, P2, wide, g2.m, 'std');
+  const r2 = S.addRoute(g2, P2, P2.home, far, [p2.id], 7, S.suggestPrices(P2.home, far, 2015));
+  if (p2.cab.B > 0) { r2.p.B = 0; S.stepMonth(g2); T.ok(!(r2.st.paxC.B > 0) || r2.st.rev / r2.st.pax > r2.p.E * 0.9, 'business utan pris ger inte gratis resor'); }
+});

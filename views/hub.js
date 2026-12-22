@@ -1,6 +1,6 @@
 // views/hub.js – fliken Karta: basen med karta eller lista, utforska linjer och flygplatsens lager (underlag, konkurrenter, öppna linje).
 import { W, yearOf, distKm, hubsOf, hubCost, hubBlock, openHub, marketInfo, routeEstimate, routeCandidates, airportStats, suggestPrices, maxTrips, flyOk, minDist, addRoute, apOpen, mainAirport, campaign, campaignCost, classMult, CLASS_MULT, seatsOf } from '../sim.js';
-import { S, el, btn, card, fold, money, fare, int, pct, me, apName, cityName, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
+import { S, el, btn, card, fold, money, fare, int, pct, me, apName, cityName, CITY_EN, typeName, seg, logo, kv, svg, country, slider, priceZone } from '../ui.js';
 import { bounds, drawMap } from '../map.js';
 import { hubChief } from '../sim.js';
 import { stateChip } from './staff.js';
@@ -17,7 +17,7 @@ export function render() {
   const cands = routeCandidates(S.g, P, hub, 14);
   const mine = P.routes.filter((r) => r.a === hub || r.b === hub);
   const head = el('header', { class: 'hub-head' },
-    el('div', { class: 'hub-id' }, logo(P, 36), el('div', {}, el('b', { 'data-no-tr': '', text: P.name }), el('small', { 'data-no-tr': '', text: A.name + ' · ' + W.cities[A.city].name }))),
+    el('div', { class: 'hub-id' }, logo(P, 36), el('div', {}, el('b', { 'data-no-tr': '', text: P.name }), el('small', { 'data-no-tr': '', text: A.name + ' · ' + cityName(A.city) }))),
     seg('mapmode', [['map', 'Karta'], ['list', 'Lista']], S.set.view));
   const out = [head];
   const hs = hubsOf(P);
@@ -63,9 +63,9 @@ export function render() {
 function searchHits(q, y) {
   q = (q || '').trim().toLowerCase();
   if (!q) return [];
-  return W.apList.filter((a) => apOpen(a, y) && a.id !== hubOf() && (a.name.toLowerCase().includes(q) || W.cities[a.city].name.toLowerCase().includes(q) || a.id.toLowerCase() === q)).slice(0, 8)
+  return W.apList.filter((a) => apOpen(a, y) && a.id !== hubOf() && (a.name.toLowerCase().includes(q) || (W.cities[a.city].name + ' ' + (CITY_EN[W.cities[a.city].name] || '')).toLowerCase().includes(q) || a.id.toLowerCase() === q)).slice(0, 8)
     .map((a) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'airport', 'data-id': a.id },
-      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', { 'data-no-tr': '', text: W.cities[a.city].name + ', ' + country(a.cc) })))));
+      el('span', { class: 'row-main' }, el('b', { 'data-no-tr': '', text: a.name }), el('small', { 'data-no-tr': '', text: cityName(a.city) + ', ' + country(a.cc) })))));
 }
 
 /* ---------- Flygplatsens lager: underlag, konkurrenter och öppna linje ---------- */
@@ -75,7 +75,7 @@ function airportSheet(sh) {
   const mine = myRouteTo(P, hub, sh.id);
   const out = [
     el('h2', { class: 'sheet-title', 'data-no-tr': '', text: B.name }),
-    el('p', { class: 'muted', 'data-no-tr': '', text: W.cities[B.city].name + ', ' + country(B.cc) }),
+    el('p', { class: 'muted', 'data-no-tr': '', text: cityName(B.city) + ', ' + country(B.cc) }),
     el('p', { class: 'muted', text: ['', 'Liten flygplats', 'Mellanstor flygplats', 'Stor flygplats', 'Mycket stor flygplats'][B.size] + ' · bana ' + int(B.runway) + ' m · ' + int(info.d) + ' km' }),
     el('div', { class: 'stats3' },
       el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: int(info.monthly) }), el('span', { text: 'resenärer/mån' })),
@@ -135,7 +135,7 @@ function openForm(sh, A, B, y) {
   const idle = P.fleet.filter((p) => !p.r && !(p.del > S.g.m));
   const fit = idle.filter((p) => flyOk(W.types[p.t], A, B, y));
   const box = el('div', { class: 'open-form' }, el('h3', { class: 'sub-h', text: 'Öppna linje' }),
-    el('p', { class: 'muted' }, el('span', { text: 'Från ditt nav ' }), el('b', { 'data-no-tr': '', text: A.name + ' (' + W.cities[A.city].name + ')' }), el('span', { text: '. Linjer kan bara gå från ett nav; byt nav överst på kartan.' })));
+    el('p', { class: 'muted' }, el('span', { text: 'Från ditt nav ' }), el('b', { 'data-no-tr': '', text: A.name + ' (' + cityName(A.city) + ')' }), el('span', { text: '. Linjer kan bara gå från ett nav; byt nav överst på kartan.' })));
   if (!fit.length) {
     // varför (användaren 2026-12-19: A70 London–New York): en rad per typ med det som stoppar den
     const why = (t) => d > t.range ? `räcker ${int(t.range)} km, sträckan är ${int(d)} km`

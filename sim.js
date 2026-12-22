@@ -666,6 +666,7 @@ export function stepMonth(g) {
   if (y === 2020 && mo === 2) (g.news = g.news || []).push({ m: g.m, kind: 'crisisaid', id: g.me, name: '' });
   if (CRISES[y] && mo === 0) (g.news = g.news || []).push({ m: g.m, kind: 'crisis', id: g.me, name: CRISES[y] });
   const live = Object.values(g.al).filter((al) => !al.dead);
+  for (const al of live) movedAirports(g, al, yearOf(g.m), al.id === g.me ? g.events : null);
   // bränslepriset varierar från månad till månad runt trenden (bränslesäkring låser det)
   g.fx = Math.max(0.75, Math.min(1.35, (g.fx || 1) + (1 - (g.fx || 1)) * 0.08 + (rng(g) - 0.5) * 0.07));
   const fNow = fuelNow(g);
@@ -693,7 +694,8 @@ export function stepMonth(g) {
     }
     const reliab = reliability(al, ageSum, planes, spr[al.id]);
     const promo = r.promo && r.promo.until > g.m ? r.promo.pct / 100 : 0;
-    const price = {}; for (const c of CLS) price[c] = (r.p[c] || (c === 'W' ? r.p.E * CLASS_MULT.W : 0)) * (1 - promo);
+    // en klass utan pris (t.ex. ett plan med business på en linje som bara haft ekonomi) säljs från ekonomipriset × klassens faktor, aldrig gratis
+    const price = {}; for (const c of CLS) price[c] = (r.p[c] || (c === 'W' ? r.p.E * CLASS_MULT.W : c !== 'E' ? r.p.E * classMult(c, d) : 0)) * (1 - promo);
     if (r.floor && r.floor.until > g.m) price.E = Math.max(price.E, r.floor.p);
     const o = { al, r, d, freq: freq * reliab, cab, price, comfort, time: d / speed + 0.45, age: ageSum, A, B, seats: { E: 0, W: 0, B: 0, F: 0 }, pax: { E: 0, W: 0, B: 0, F: 0 }, rev: 0, promo };
     for (const c of CLS) o.seats[c] = cab[c] * freq * reliab * 4.345 * 2;   // båda riktningarna per månad
@@ -861,7 +863,8 @@ function allocate(g, mk, list, y, mo) {
     if (spill > 1) {
       const free = opts.filter((x) => x.o.seats[x.cls] - x.o.pax[x.cls] > 1);
       const fs = free.reduce((s2, x) => s2 + x.sh, 0);
-      for (const x of free) {
+      // buggrättning 2026-12-22: har alla med lediga platser andelen 0 blev det 0/0 och kassan NaN
+      if (fs > 0) for (const x of free) {
         const got = Math.min(spill * 0.5 * x.sh / fs, x.o.seats[x.cls] - x.o.pax[x.cls]);
         x.o.pax[x.cls] += got; x.o.rev += got * x.p;
         if (x.o.sp) x.o.sp = Math.max(0, x.o.sp - got);
@@ -1571,6 +1574,38 @@ export function routeCandidates(g, al, fromAp, limit = 8) {
 // Byggs om när månaden byts eller en linje läggs till eller tas bort (routesChanged).
 // En enstaka linje (al, r, +1/−1) uppdaterar indexet direkt; utan linje byggs det om.
 const pairKey = (r) => { const a = W.airports[r.a].city, b = W.airports[r.b].city; return a < b ? a + '|' + b : b + '|' + a; };
+// Stängda flygplatser (buggrättning 2026-12-22: Atatürk stängde 2019 men linjen låg kvar med plan som aldrig flög):
+// linjer, nav och hemmabas flyttar till stadens största öppna flygplats. Finns linjen redan där flyttar planen över till den;
+// finns ingen öppen flygplats i staden läggs linjen ned och planen blir lediga.
+function movedAirports(g, al, y, ev) {
+  const to = (ap) => { const A = W.airports[ap]; return !A || apOpen(A, y) ? ap : mainAirport(A.city, y); };
+  let changed = false;
+  if (to(al.home) !== al.home && to(al.home)) {
+    const n = to(al.home); if (ev) ev.push({ kind: 'apmove', o: al.home, n, m: g.m }); al.home = n; changed = true;
+  }
+  for (const h of al.hubs || []) { const n = to(h.ap); if (n && n !== h.ap) { if (ev) ev.push({ kind: 'apmove', o: h.ap, n, m: g.m }); for (const p of al.staff || []) if (p.at === h.ap) p.at = n; h.ap = n; changed = true; } }
+  if (al.hubs) al.hubs = al.hubs.filter((h, i, l) => h.ap !== al.home && l.findIndex((x) => x.ap === h.ap) === i);
+  for (const r of al.routes.slice()) {
+    const a = to(r.a), b = to(r.b);
+    if (a === r.a && b === r.b) continue;
+    changed = true;
+    const same = a && b && a !== b && al.routes.find((x) => x !== r && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+    if (!a || !b || a === b) {   // ingen öppen flygplats: linjen läggs ned, planen blir lediga
+      for (const p of al.fleet) if (p.r === r.id) delete p.r;
+      al.routes = al.routes.filter((x) => x !== r); continue;
+    }
+    if (same) {   // linjen finns redan från den nya flygplatsen: planen och turerna flyttar dit
+      for (const p of al.fleet) if (p.r === r.id) { p.r = same.id; if (!same.planes.includes(p.id)) same.planes.push(p.id); }
+      same.freq = Math.max(1, Math.min(same.freq + r.freq, routeMaxFreq(g, al, same) || same.freq + r.freq));
+      for (const p of al.staff || []) if (p.at === r.id) p.at = same.id;
+      al.routes = al.routes.filter((x) => x !== r); continue;
+    }
+    if (ev) ev.push({ kind: 'apmove', o: r.a !== a ? r.a : r.b, n: r.a !== a ? a : b, m: g.m });
+    r.a = a; r.b = b;
+  }
+  if (changed) routesChanged(g);
+  if (ev) { const seen = new Set(); for (let i = ev.length - 1; i >= 0; i--) if (ev[i].kind === 'apmove' && ev[i].m === g.m) { const k = ev[i].o + ev[i].n; if (seen.has(k)) ev.splice(i, 1); else seen.add(k); } }
+}
 function routesChanged(g, al, r, d) {
   const x = g._pairs;
   if (!x) return;
@@ -2163,6 +2198,9 @@ function manage(g, me, r, y, acts, q, force = false) {
   else if (L > Math.max(0.93, aim + 0.04) && r.freq < mx && f <= r.freq) act('freq+', { freq: r.freq + 1 });
   else if (L > Math.max(0.93, aim + 0.04) && r.p.E < hi && !canGrow(g, me, r)) act('price+', { f: s === 'prof' ? 1.05 : 1.03, lo, hi });
   else if (L < aim - 0.02 && r.freq <= bf && r.p.E > lo) act('price-', { f: 0.97, lo, hi });
+  // utan konkurrenter och med förlust (buggrättning 2026-12-22: London–Montréal såldes till 58 % av referenspriset med förlust på varje tur
+  // och fastnade där): höj mot referenspriset × strategin så länge planen inte blir för tomma
+  else if (!rv.length && r.st.profit < 0 && L >= aim - 0.05 && r.p.E < ref * (STRAT_K[s] ?? 1) * 0.97) act('price+', { f: Math.min(1.08, ref * (STRAT_K[s] ?? 1) / r.p.E), lo, hi });
   // plan som turerna inte behöver blir lediga (användaren 2026-12-22: en avgång men fem plan på linjen), med marginal för två turer till;
   // de lediga planen kan hubbchefen sedan be om att sätta in på andra linjer
   if (!me.ai && g.m - (r.since || 0) >= 3) {

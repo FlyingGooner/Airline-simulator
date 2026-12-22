@@ -8,6 +8,7 @@ Build an airline across the world from 1960 to 2040, one month at a time. Everyt
 - Tap **Next month**. The report shows passengers, revenue, result and the decisions waiting for you.
 
 ## Routes and fares
+- **Select several** in the Routes tab: select routes (or all loss-making routes at once) and close them together. The planes become idle.
 - A route always starts at one of your hubs. Flights per week are limited by how many planes the route has and how long they fly.
 - The fare starts from a reference fare for the distance and year. Far above the competitors, you lose passengers.
 - Routes are sorted by load factor. Below 60 % there is an analysis of why: price, awareness, reputation, service or too many seats.
@@ -57,7 +58,7 @@ Under Staff → Board you decide what the managers handle, in the groups Fleet, 
 ## Competitors and takeovers
 - Competitors grow when their routes are full and profitable, and more airlines on the same route push fares down.
 - You can bid for an airline. If they answer with a counter-offer you can accept, meet halfway or walk away.
-- **Minority stake**: buy 10 % at a time, at most 49 %. It gives you your share of the dividends, and when you bid for the whole airline you only buy the rest.
+- **Minority stake**: buy 10 % at a time, at most 49 %. It gives you your share of the dividends, and when you bid for the whole airline you only buy the rest. Your stakes and subsidiaries are listed under Airline → **Shareholdings**.
 - Bought airlines are merged into yours or become subsidiaries with their own CEO.
 - The competition authority stops purchases that give over 40 % of the passengers in a region.
 
