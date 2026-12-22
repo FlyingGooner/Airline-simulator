@@ -56,7 +56,10 @@ export function admOrders(g, P) {
     el('h3', { class: 'sub-h', text: 'Hubbcheferna' }),
     seg('admauto', [['on', 'Administrationen sköter dem'], ['off', 'Jag sköter dem']], P.autoHub ? 'on' : 'off'),
     el('p', { class: 'muted', text: P.autoHub ? 'Administrationen anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : 'Du sköter hubbcheferna. Administrationen ger råd om vem som bör anställas eller få högre lön.' }),
-    el('p', { class: 'muted', text: 'Inställningarna hör till hubben: en ny hubbchef tar över dem.' }));
+    el('p', { class: 'muted', text: 'Inställningarna hör till hubben: en ny hubbchef tar över dem.' }),
+    el('h3', { class: 'sub-h', text: 'Svaga chefer' }),
+    el('p', { class: 'muted', text: 'Administrationen byter ut svaga chefer efter' }), seg('autorep', [['0', 'Aldrig'], ['6', '6 mån'], ['12', '1 år'], ['24', '2 år']], String(P.autoRep || 0)),
+    el('p', { class: 'muted', text: P.autoRep ? 'Administrationen byter ut hubb- och linjechefer som varit svaga så länge, mot en med mellanerfarenhet. Avgångsvederlag tre månadslöner.' : 'Du får förslag att byta ut svaga chefer, med tre ersättare att välja mellan.' }));
 }
 export function orders(g, P, h) {
   const nLines = P.routes.some((r) => routeHub(P, r) === h.at && !r.manual);   // riktningen gäller också linjechefer som anställs senare
@@ -198,6 +201,7 @@ export const ACTS = {
     c.toast(out.fired.length ? `${out.fired.length} linjechefer uppsagda, linjerna omfördelade` : `${out.hired.length} linjechefer anställda, linjerna omfördelade`);
   },
   seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
+  seg_autorep: (t, c) => { const P = me(), v = +t.dataset.v; if (v) P.autoRep = v; else delete P.autoRep; c.persist(); c.render(); },
   seg_cstrat: (t, c) => { const n = setCompanyStrat(S.g, me(), t.dataset.v); c.persist(); c.render(); if (n) c.toast('Bolagets strategi gäller ' + n + ' linjer'); },
   seg_admauto: (t, c) => { const P = me(); if (t.dataset.v === 'on') P.autoHub = true; else delete P.autoHub; c.persist(); c.render(); },
   sxadd: (t, c) => { if (assignRoute(S.g, me(), t.dataset.id, +t.dataset.r || t.dataset.r)) { c.persist(); c.render(); } },

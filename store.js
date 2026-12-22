@@ -133,6 +133,7 @@ function vAirline(a) {
     if (role === 'hub' && p.sv === 1) x.sv = 1;   // sparordern från administrationen gäller
     if (role === 'line' && Array.isArray(p.xr)) { const xr = [...new Set(p.xr.filter((v) => id(v) && v !== at))].slice(0, 5); if (xr.length) x.xr = xr; }
     if (p.sick != null) x.sick = int(p.sick, 0, 30000);
+    if (p.wk) x.wk = int(p.wk, 0, 600);   // månader i rad som svag
     if (p.w) x.w = int(p.w, 0, 9);
     if (p.lw != null) x.lw = int(p.lw, 0, 30000);
     if (role === 'hub' && ['m', 'n', 'h'].includes(p.hd)) x.hd = p.hd;
@@ -142,7 +143,8 @@ function vAirline(a) {
   }).filter(Boolean);
   if (a.ask === true) o.ask = true;
   if (a.autoHub === true) o.autoHub = true;
-  if (['bal', 'agg', 'prof'].includes(a.cs)) o.cs = a.cs;   // bolagets strategi från administrationen
+  if (['bal', 'agg', 'prof'].includes(a.cs)) o.cs = a.cs;
+  if ([6, 12, 24].includes(a.autoRep)) o.autoRep = a.autoRep;   // administrationen byter ut svaga chefer efter så många månader   // bolagets strategi från administrationen
   if (isObj(a.hset)) {   // hubbarnas och administrationens inställningar (följer platsen, inte chefen)
     o.hset = {};
     for (const [k, c] of Object.entries(a.hset).slice(0, 20)) {

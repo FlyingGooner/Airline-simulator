@@ -1,5 +1,5 @@
 // views/company.js – fliken Bolaget: resultat, lån, satsningar, rykte, reklam och konkurrenterna (profil).
-import { leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
+import { replaceChoices, leaseFee, connPolicy, lineChief, routeHub, invCost, sparesOf, W, yearOf, hubsOf, hubCost, closeHub, rating, loanRate, bankLimit, takeLoan, repayLoan, totalShare, fleetValue, campaignCost, campaign, takeover, bidAnswer, bidFunding, placeBid, BID_WAIT, INSULT, relOf, fuelNow, fuelPrice, hedgeFuel, HEDGE_PREM, setFfp, FFP_YEAR, FFP_COST, FFP_START, MILESTONES, applyAdvice, moreGain, dismissAdvice, approveProps, dropProps, marketPay, staffState, rivalChief, ageOf, mergeSub, regionShare, regionOf, ownedBy, subCandidates, hireSubCeo, setSubMode, subSkill, rampMonths, retireAge, CAMP_PCT } from '../sim.js';
 import { CAUSE } from './routes.js';
 import { STATE, ROLE, stars } from './staff.js';
 import { slider, fold, S, el, btn, card, money, fare, int, pct, me, kv, seg, logo, spark, cityName, typeName, monthName, country } from '../ui.js';
@@ -118,6 +118,7 @@ export function adviceList(g) {
       rows.push(kv(iq[2], a.k === 'service' ? int(a.v) : pct(a.v / 100)), kv('Nivå nu', LEVEL[lv]), kv('Ny nivå', LEVEL[nx]), kv('Kostnad per månad', money(d, { sign: true }), d > 0 ? 'neg' : 'pos'));
     }
     const y = yearOf(g.m), sp = a.s && (P.staff || []).find((p) => p.id === a.s);
+    let choice = null;   // egna knappar: ersättare (2026-12-22), konkurrera, stanna eller skifta (2026-12-19)
     if (a.kind === 'hire' && a.role === 'hub') { iq = ['Navet saknar hubbchef', 'Anställa en hubbchef? Administrationen väljer bland fem kandidater.']; rows.push(kv('Nav', W.airports[a.ap].name), kv('Linjer från navet', int(a.n || 0)), kv('Lön ungefär', money(marketPay('hub', 3, W.airports[a.ap].cc, y)) + '/mån')); }
     if (a.kind === 'hire' && a.role === 'line' && r && r.st) {
       iq = ['Linjen behöver en linjechef', 'Anställa en linjechef? Hubbchefen väljer bland fem kandidater.'];
@@ -126,8 +127,17 @@ export function adviceList(g) {
       gain = GAIN[a.c] || GAIN.freq;
     }
     if (a.kind === 'replace' && sp) {
-      iq = [sp.role === 'hub' ? 'Hubbchefen presterar svagt' : 'Linjechefen presterar svagt', 'Byta ut? Avgångsvederlag tre månadslöner.'];
-      rows.push(kv('Läge', STATE[a.st] || ''), kv('Anställd sedan', monthName(sp.hm)), kv('Lön per månad', money(sp.sal)), r && r.st ? kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg') : null);
+      iq = [sp.role === 'hub' ? 'Hubbchefen presterar svagt' : 'Linjechefen presterar svagt', 'Byta ut? Avgångsvederlag tre månadslöner. Välj en av tre ersättare.'];
+      const rr = sp.role === 'line' && P.routes.find((x) => x.id === sp.at);
+      rows.push(kv('Läge', STATE[a.st] || ''), sp.wk ? kv('Svag i', sp.wk + ' mån') : null, kv('Anställd sedan', monthName(sp.hm)), kv('Ålder', (y - sp.by) + ' år'), kv('Kompetens', stars(sp.sk)), kv('Lön per månad', money(sp.sal)),
+        (rr || r) && (rr || r).st ? kv('Resultat förra månaden', money((rr || r).st.profit, { sign: true }), (rr || r).st.profit >= 0 ? 'pos' : 'neg') : null);
+      // tre val (användaren 2026-12-22): lite, mellan och mycket erfarenhet, med ålder och lön
+      const ch = replaceChoices(S.g, P, sp), lab = ['Lite erfarenhet', 'Mellan', 'Mycket erfarenhet'];
+      choice = el('div', {}, el('ul', { class: 'rows' }, ch.map((x, i) => el('li', {}, el('button', { type: 'button', class: 'row', 'data-act': 'advok', 'data-id': a.id, 'data-t': ['lo', 'mid', 'hi'][i] },
+        el('span', { class: 'row-main' }, el('b', {}, el('span', { text: lab[i] }), el('span', { 'data-no-tr': '', text: ' · ' + x.n })),
+          el('small', { 'data-no-tr': '', text: (y - x.by) + (EN_() ? ' yrs · ' : ' år · ') + stars(x.sk) + ' · ' + money(x.sal) + (EN_() ? '/mo' : '/mån') })),
+        el('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }))))),
+        el('div', { class: 'btn-row' }, btn('Välj själv', 'hire', { class: 'btn', 'data-role': sp.role, 'data-at': sp.at }), btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id })));
     }
     if (a.kind === 'pay' && sp) rows.push(kv(ROLE[sp.role], STATE[staffState(g, P, sp)]), kv('Lön nu', money(sp.sal)), kv('Ny lön', money(a.amt)), kv('Kostnad per månad', money(a.amt - sp.sal, { sign: true }), 'neg'));
     if (a.kind === 'more' && r && r.st) {
@@ -184,7 +194,6 @@ export function adviceList(g) {
         kv('Motdrag', T[0]), a.p > 0 ? kv('Väntas ge', '+' + int(a.p) + ' resenärer/mån', 'pos') : null, a.amt ? kv('Kostnad per månad', money(a.amt), 'neg') : null,
         kv('Linjechefens kalkyl', money(a.pr, { sign: true }) + '/mån' + (a.c === 'promo' ? ' i tre månader' : ''), a.pr >= 0 ? 'pos' : 'neg'));
     }
-    let choice = null;   // konkurrera, stanna eller skifta (användaren 2026-12-19)
     if (a.kind === 'shift' && r) {
       const to = a.to && P.routes.find((x) => x.id === a.to), pl = a.pl && P.fleet.find((p) => p.id === a.pl), lc = lineChief(P, r.id), hub = routeHub(P, r);
       const line = (x) => cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city);
@@ -499,6 +508,7 @@ export const ACTS = {
     const a = (S.g.advice || []).find((x) => x.id === t.dataset.id);
     if (a && a.kind === 'more') { if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast('Planet är leasat och flyger redan på linjen'); } else c.toast('Det gick inte att leasa planet'); return; }
     if (a && a.kind === 'shift') { const how = t.dataset.t; if (applyAdvice(S.g, a.id, how)) { c.persist(); c.render(); c.toast(how === 'comp' ? 'Priset sänkt 8 % på linjen' : a.to ? 'Planet flyttat' : a.pl ? 'Den nya linjen är öppnad med planet' : 'Linjen är omlagd, med samma plan och linjechef'); } else c.toast('Det går inte längre'); return; }
+    if (a && a.kind === 'replace' && t.dataset.t) { const sp = (me().staff || []).find((x) => x.id === a.s), role = sp && sp.role; if (applyAdvice(S.g, a.id, t.dataset.t)) { c.persist(); c.render(); c.toast(role === 'hub' ? 'Ny hubbchef anställd' : 'Ny linjechef anställd'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'use') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Den nya linjen är öppnad med planet'); } else c.toast('Det går inte längre'); return; }
     if (a && a.kind === 'hub') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Navet är öppnat'); } else c.toast('Kassan räcker inte'); return; }
     if (a && a.kind === 'sell') { if (applyAdvice(S.g, a.id)) { c.persist(); c.render(); c.toast('Planet är sålt'); } else c.toast('Det går inte längre'); return; }
@@ -524,3 +534,4 @@ export const ACTS = {
   seg_ffp: (t, c) => { if (setFfp(S.g, me(), +t.dataset.v)) { c.persist(); c.render(); } },
   ...Object.fromEntries(INV.map(([k]) => ['seg_inv_' + k, (t, c) => { me().inv[k] = +t.dataset.v; c.persist(); c.render(); }])),
 };
+const EN_ = () => !!(self.I18N && self.I18N.lang && self.I18N.lang() === 'en');

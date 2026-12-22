@@ -119,6 +119,7 @@ function eventText(e) {
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
   if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
   if (e.kind === 'retire') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' går i pension';
+  if (e.kind === 'autorep') return e.n + ' ersätter ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef') + ' (svag i ' + e.k + ' månader)';
   if (e.kind === 'succ') return e.n + ' efterträder ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef');
   if (e.kind === 'chiefup') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' är nu ' + ['junior', 'erfaren', 'senior'][e.t] + ': högre lön och högre mål';
   if (e.kind === 'poached') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' gick till en konkurrent (lönen låg under marknaden)';

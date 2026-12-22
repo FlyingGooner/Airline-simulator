@@ -1525,9 +1525,13 @@ function entrants(g, y) {
   const margin = rev ? prof / rev : 0, mood = margin > 0.06 ? 1 : margin > 0.03 ? 0.5 : margin > 0 ? 0.2 : 0.05;   // balans 2026-12-19: utan detta 90 bolag och ~0 % marginal efter 2005
   const regions = {};
   for (const c of W.cityList) (regions[regionOf(c.cc)] = regions[regionOf(c.cc)] || []).push(c);
+  // regioner med få linjer mot antalet städer (användaren 2026-12-22: knappt konkurrens i Asien och Sydamerika) får fler nya bolag
+  const lines = {}; let all = 0;
+  for (const al of Object.values(g.al)) if (!al.dead && al.ai) for (const r of al.routes) { const k = regionOf(W.airports[r.a].cc); lines[k] = (lines[k] || 0) + 1; all++; }
+  const avg = all / W.cityList.length;
   for (const [reg, cities] of Object.entries(regions)) {
-    const free = y >= DEREG[reg];
-    const p = (free ? 0.55 : 0.12) * (y >= 1995 && free ? 1.4 : 1) * mood;
+    const free = y >= DEREG[reg], under = Math.max(1, Math.min(3, avg / Math.max(0.05, (lines[reg] || 0) / cities.length)));
+    const p = (free ? 0.55 : 0.12) * (y >= 1995 && free ? 1.4 : 1) * mood * under;
     if (rng(g) > p) continue;
     // stad med mest outnyttjat underlag
     const sup = supplyIndex(g);
@@ -1547,7 +1551,7 @@ function entrants(g, y) {
     const id = nid(g, 'n'), code = (name[0] + name.split(' ')[1][0] + 'XYZ'[Math.floor(rng(g) * 3)]).slice(0, 2);
     const persona = free && y >= 1990 ? 'l' : rng(g) < 0.5 ? 'a' : 'c';
     const al = blank({ id, name, code, color: COLORS[Math.floor(rng(g) * COLORS.length)], accent: '#ffffff', home: best.ap, persona, founded: y, logo: { sym: ['star', 'wave', 'bird', 'arrow', 'sun'][Math.floor(rng(g) * 5)], shape: 'circle' } });
-    al.rep = 50; al.cash = 12e6 * (1 + (y - 1960) / 40); al.aware[best.c.cc] = 0.15;
+    al.rep = 50; al.cash = 12e6 * (1 + (y - 1960) / 40) * (1 + (under - 1) * 0.75); al.aware[best.c.cc] = 0.15;   // där utbudet är litet: mer kapital att växa med
     g.al[id] = al;
     const n = 2 + Math.floor(rng(g) * 3);
     for (let i = 0; i < n; i++) {
@@ -1608,6 +1612,7 @@ export function advise(g, me, y) {
   const ac = admChief(me), acq = ac ? 0.6 + 0.6 * staffQ(g, me, ac) : 0.75;
   const adm = ADV_CHANCE[lvl] && rng(g) <= ADV_CHANCE[lvl] * acq;
   if (adm) adminStaffAdvice(g, me, y, c);
+  weakAdvice(g, me, c);
   // satsningar: höja när något sjunker för mycket, sänka när det redan räcker (och kostar)
   const h6 = me.hist.length > 6 ? me.hist[me.hist.length - 7] : null, repDrop = h6 && h6.rep != null ? h6.rep - me.rep : 0;
   const ccs = [...new Set(me.routes.flatMap((r) => [W.airports[r.a].cc, W.airports[r.b].cc]))], aws = ccs.map((cc) => me.aware[cc] || 0);
@@ -1708,6 +1713,18 @@ function adviceValid(g, me, a) {
   if (a.kind === 'alloc' && !allocOk(g, me, me.fleet.find((p) => p.id === a.pl), me.routes.find((r) => r.id === a.r))) return false;
   return true;
 }
+// Tre ersättare för en chef (användaren 2026-12-22): lite, mellan och mycket erfarenhet – yngst och billigast till äldst och dyrast.
+export function replaceChoices(g, me, p) {
+  const cs = candidates(g, me, p.role, p.at).slice().sort((a, b) => a.sk - b.sk || b.by - a.by);
+  return cs.length >= 3 ? [cs[0], cs[Math.floor(cs.length / 2)], cs[cs.length - 1]] : cs;
+}
+export function replaceChief(g, me, p, pick) {
+  const ch = replaceChoices(g, me, p), c = { lo: ch[0], mid: ch[1], hi: ch[2] }[pick] || bestCandidate(g, me, p.role, p.at);
+  if (!c) return null;
+  const xr = p.xr, np = hireStaff(g, me, { ...c, at: p.at }, null);
+  if (np) { for (const k of ['ah', 'lead', 'hs', 'sp', 'lc']) if (p[k] != null) np[k] = p[k]; if (xr) np.xr = xr; }
+  return np;
+}
 export function applyAdvice(g, id, pick) {
   const me = g.al[g.me], a = (g.advice || []).find((x) => x.id === id);
   if (!a) return false;
@@ -1755,7 +1772,7 @@ export function applyAdvice(g, id, pick) {
   else if (a.kind === 'hire') { const at = a.role === 'hub' ? a.ap : a.r; hireStaff(g, me, bestCandidate(g, me, a.role, at), 'bal'); }
   else if (a.kind === 'replace') {
     const p = me.staff.find((x) => x.id === a.s);
-    if (p) { const r = p.role === 'line' && me.routes.find((x) => x.id === p.at), np = hireStaff(g, me, bestCandidate(g, me, p.role, p.at), r ? r.mgr : 'bal'); if (np) for (const k of ['ah', 'lead', 'hs', 'sp', 'lc', 'xr']) if (p[k] != null) np[k] = p[k]; }   // den nya tar över order och linjer
+    if (p) replaceChief(g, me, p, pick);   // den nya tar över order och linjer; pick: lo, mid eller hi (tre val, användaren 2026-12-22)
   }
   else if (a.kind === 'save') applySave(g, me, a.v === 'prof' ? 'prof' : 'bal');
   else if (a.kind === 'calm') { for (const h of (me.staff || []).filter((x) => x.role === 'hub' && x.sv)) { delete h.hs; delete h.sv; } }   // hubbcheferna väljer per linje igen
@@ -2469,6 +2486,18 @@ export function setLineChiefs(g, me, h, n) {
   h.lc = n; delete h.sp;
   return out;
 }
+// Svaga linjechefer (användaren 2026-12-22): hubbchefen föreslår att byta ut dem efter tre svaga månader i rad, högst tre åt gången.
+// Linjechefer under en hubbchef som sköter dem byts av hubbchefen själv; med administrationens tidsgräns (me.autoRep) sköts det där.
+function weakAdvice(g, me, c) {
+  const busy = new Set((g.advice || []).filter((a) => a.kind === 'replace').map((a) => a.s));
+  let n = 0;
+  for (const p of (me.staff || []).filter((x) => x.role === 'line' && (x.wk || 0) >= 3 && !busy.has(x.id))) {
+    const r = me.routes.find((x) => x.id === p.at), h = r && hubChief(me, routeHub(me, r));
+    if (h && h.ah) continue;
+    c.push({ kind: 'replace', s: p.id, st: 'weak', ...(h ? { by: h.id } : {}), w: 2.4 });
+    if (++n >= 3) break;
+  }
+}
 // Administrationen om hubbcheferna: anställa där det saknas, byta ut svaga, höja lönen för bra som annars kan lockas bort.
 function adminStaffAdvice(g, me, y, c) {
   for (const ap of hubsOf(me)) {
@@ -2966,7 +2995,18 @@ function allocAdvice(g, me, y, c) {
 // Månaden för cheferna: humör, kompetens, lönerevision, klagomål, lockbud, uppsägningar, och sedan styrningen av linjerna.
 function staffMonth(g, me, y) {
   syncHubCfg(me);
-  const mo = monthOf(g.m), ev = [];
+  // månader i rad som svag; med administrationens tidsgräns (me.autoRep) byts chefen ut mot en med mellanerfarenhet
+  const auto = [];
+  for (const p of (me.staff || []).slice()) {
+    if (p.role === 'adm') continue;
+    p.wk = staffState(g, me, p) === 'weak' ? (p.wk || 0) + 1 : 0;
+    if (!p.wk) delete p.wk;
+    if (me.autoRep && p.wk >= me.autoRep && !sickNow(g, p)) {
+      const np = replaceChief(g, me, p, 'mid');
+      if (np) { g.advice = (g.advice || []).filter((a) => !(a.kind === 'replace' && a.s === p.id)); auto.push({ kind: 'autorep', n: np.n, o: p.n, role: np.role, k: me.autoRep, m: g.m }); }
+    }
+  }
+  const mo = monthOf(g.m), ev = [...auto];
   me.staff = (me.staff || []).filter((p) => {
     if (p.role === 'adm') p.at = me.home;   // huvudkontoret följer med om hemmabasen flyttas
     if (p.xr) { p.xr = p.xr.filter((id) => me.routes.some((r) => r.id === id)); if (!me.routes.some((r) => r.id === p.at) && p.xr.length) p.at = p.xr.shift(); if (!p.xr.length) delete p.xr; }

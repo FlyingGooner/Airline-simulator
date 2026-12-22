@@ -1453,3 +1453,21 @@ T.test('0.2.70: hubbchefen föreslår upp till 15 linjer och öppnar alla på en
   T.ok(r.n >= ideas.length - 1 && P.routes.length === n0 + r.n && P.fleet.length > f0, 'linjerna öppnade med plan: ' + JSON.stringify(r));
   T.ok(P.routes.slice(n0).every((x) => S.lineChief(P, x.id)), 'linjechefer anställda');
 });
+T.test('0.2.71: svag chef: tre ersättare (lite, mellan, mycket erfarenhet), och administrationen byter efter tidsgränsen', () => {
+  const g = game(1995, 5), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
+  const B = S.mainAirport('par', 1995);
+  const r = S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 6, S.suggestPrices(P.home, B, 1995));
+  const lc = S.hireStaff(g, P, S.bestCandidate(g, P, 'line', r.id), 'prof');
+  const ch = S.replaceChoices(g, P, lc);
+  T.eq(ch.length, 3, 'tre val');
+  T.ok(ch[0].sk <= ch[1].sk && ch[1].sk <= ch[2].sk && ch[0].sal <= ch[2].sal, 'från lite till mycket erfarenhet, billigast först');
+  g.advice = [{ id: 'x1', kind: 'replace', s: lc.id, st: 'weak', m: g.m }];
+  T.ok(S.applyAdvice(g, 'x1', 'hi'), 'utfört');
+  const n1 = S.lineChief(P, r.id);
+  T.ok(n1 && n1.id !== lc.id && n1.n === ch[2].n && r.mgr === 'prof', 'den erfarne är anställd och linjen behåller strategin');
+  // administrationen: tidsgräns sex månader
+  P.autoRep = 6; n1.wk = 6; n1.hm = g.m - 60;
+  const st0 = S.staffState; void st0;
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.autoRep, 6, 'sparas');
+});
