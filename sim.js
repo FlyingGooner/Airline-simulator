@@ -2239,11 +2239,11 @@ export function promote(g, me, pid, role, at) {
    Tre alternativ från navet: resmål, plantyp och antal, turer, pris, kalkyl per månad och en linjechef. Du väljer kontant, lån eller
    leasing; hubbchefen beställer planen, öppnar linjen och anställer linjechefen. Ett halvår efter att planen kommit rapporterar
    hubbchefen utfallet mot kalkylen. En sämre chef räknar fel oftare (kalkylen visas med chefens felmarginal). */
-export function routeIdeas(g, me, h) {
+export function routeIdeas(g, me, h, k = 3) {   // k förslag (användaren 2026-12-22: upp till 15 på en gång)
   const y = yearOf(g.m), q = staffQ(g, me, h), A = W.airports[h.at];
   const s = { rs: (g.seed ^ Math.imul(g.m + 11, 2654435761) ^ hashStr(h.id + 'ideas')) | 0 };
   const out = [], idle = idlePlanes(g, me);
-  for (const c of routeCandidates(g, me, h.at, 10)) {
+  for (const c of routeCandidates(g, me, h.at, Math.max(10, k * 3))) {
     const B = W.airports[c.ap], d = distKm(A, B);
     const t0 = bestType(d, A, B, y, Math.max(60, Math.min(300, c.gap / 30)));
     if (!t0) continue;
@@ -2278,8 +2278,9 @@ export function routeIdeas(g, me, h) {
   }
   // en bra chef sorterar efter vad linjen tjänar efter planen; en sämre blandar ibland ordningen
   out.sort((a, b) => b.v - a.v);
-  if (rng(s) > 0.5 + 0.5 * q && out.length > 3) out.splice(Math.floor(rng(s) * 3), 1);
-  return out.slice(0, 3).map((x, i) => ({ ...x, i }));
+  if (k > 3) { const pos = out.filter((x) => x.v - (x.lc ? x.lc.sal : 0) > 0); out.length = 0; out.push(...pos); }   // många på en gång: bara de som tjänar efter plan och chef
+  if (rng(s) > 0.5 + 0.5 * q && out.length > k) out.splice(Math.floor(rng(s) * Math.min(3, k)), 1);
+  return out.slice(0, k).map((x, i) => ({ ...x, i }));
 }
 // Ett urval plantyper som klarar sträckan, det billigaste per plats i varje storleksklass (för jämförelsen i routeIdeas).
 const SIZE_BANDS = [0, 90, 150, 220, 320, 450, 1e9];
@@ -2339,6 +2340,17 @@ export function launchIdea(g, me, h, x, pay, hire = true) {
   r.fc = { p: Math.round(x.profit), at: Math.max(g.m, res[0].del || 0) + 6, by: h.id };
   if (hire && x.lc) hireStaff(g, me, { ...x.lc, at: r.id }, 'bal');
   return r;
+}
+// Öppna flera förslag på en gång. Ett förslag vars lediga plan redan tagits av ett tidigare får nya plan av samma typ i stället.
+// Ger { n, fail } där fail är antalet som inte gick (kassan, kreditbetyget eller linjen finns redan).
+export function launchIdeas(g, me, h, list, pay, hire = true) {
+  let n = 0, fail = 0;
+  for (const x of list) {
+    let r = launchIdea(g, me, h, x, pay, hire);
+    if (r === 'busy') { const y = ideaAs(g, me, h, x, x.t, false); r = y ? launchIdea(g, me, h, y, pay, hire) : r; }
+    if (typeof r === 'string') fail++; else n++;
+  }
+  return { n, fail };
 }
 // Order till den administrativa chefen: se över hubbcheferna och flottan nu (råd direkt, fler och bättre med en bra chef).
 export function admOrder(g, me, what) {

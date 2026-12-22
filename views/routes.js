@@ -1,5 +1,5 @@
 // views/routes.js – fliken Linjer: dina linjer med resultat, och linjens lager (priser, turer, plan, konkurrenter, kampanj, lägg ned).
-import { W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, flyOk, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief, targetOf, moreGain, allocPlane, allocOk, bestType, typeAvail, leaseFee, orderFor, autoCabin } from '../sim.js';
+import { hubChief, W, yearOf, distKm, marketInfo, routeMaxFreq, closeRoute, refFare, classMult, flyOk, campaign, seatsOf, hubsOf, offSeason, SEASONS, monthOf, diagnose, bestFreq, lineChief, targetOf, moreGain, allocPlane, allocOk, bestType, typeAvail, leaseFee, orderFor, autoCabin } from '../sim.js';
 import { S, el, btn, card, money, fare, int, pct, me, cityName, typeName, kv, seg, slider, country } from '../ui.js';
 import { rivalTable, priceText } from './hub.js';
 import { routeStaff } from './staff.js';
@@ -14,7 +14,10 @@ export function render() {
   if (hs.length > 3) out.push(el('label', { class: 'field' }, el('span', { text: 'Nav' }), el('select', { 'data-on': 'rhubsel', 'aria-label': 'Nav' },
     [...hs.map((h) => [h, cityName(W.airports[h].city) + ' · ' + W.airports[h].name]), ['all', 'Alla nav']].map(([v, l]) => el('option', { value: v, 'data-no-tr': v === 'all' ? null : '', selected: v === (all ? 'all' : cur) ? true : null, text: l })))));
   else if (hs.length > 1) out.push(seg('rhub', [...hs.map((h) => [h, W.airports[h].name]), ['all', 'Alla']], all ? 'all' : cur));
-  out.push(el('div', { class: 'btn-row' }, btn('Bygg nytt nav', 'hubpick', { class: 'btn' })));
+  // nya linjer från navet direkt härifrån (användaren 2026-12-22): hubbchefens förslag, upp till 15 på en gång
+  const hc = !all && hubChief(P, cur);
+  out.push(el('div', { class: 'btn-row' }, hc ? btn('Nya linjer från navet', 'hideas', { class: 'btn primary', 'data-id': hc.id }) : null, btn('Bygg nytt nav', 'hubpick', { class: 'btn' })));
+  if (!all && !hc) out.push(el('p', { class: 'muted', text: 'Navet har ingen hubbchef: anställ en under Personal för att få förslag.' }));
   if (!rs.length && P.routes.length) return [...out, card('g-empty', el('p', { text: 'Inga linjer från det här navet än.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
   if (!rs.length) return [...out, card('g-empty', el('p', { text: 'Du har inga linjer än.' }), el('p', { class: 'muted', text: 'Välj ett mål under Karta och öppna en linje med ett ledigt plan.' }), btn('Till Karta', 'gomap', { class: 'btn primary' }))];
   out.push(card('', el('div', { class: 'stats3' },

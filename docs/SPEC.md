@@ -716,6 +716,7 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - Med bolagets strategi avviker ingen chef: inga byten eller förslag om byte, inga priskampanjer eller prissänkningar mot konkurrenter (utom med aggressiv), ingen höjning över strategin (utom med vinst), priset mot konkurrenterna (`r.cr`) gäller inte. Att välja den avslutar kampanjer som avviker.
 - En plantyp säljs ny tills en rimlig ersättare finns: 0,7–1,6 gånger platserna och räckvidd nog (727 → 737, inte 727 → 747), högst 15 år extra. Luckorna fylldes 2026-12-22 med Meridian M-10, Atlas A20, Orion O-40, Atlas A75, Orion O-65, Meridian M-75 och Atlas A90.
 - Ersätt plan förmarkerar bara plan som är minst 15 år eller under 70 % skick. Flotta → Lediga plan har Sälj alla lediga (med bekräftelse).
+- Nya linjer (hubbchefen, också via Linjer → Nya linjer från navet): 3, 5, 10 eller 15 förslag; med fler än tre bara de som väntas gå med vinst efter plan och linjechef. Öppna alla öppnar dem med vald betalning; lediga plan som redan tagits ersätts av nya av samma typ.
 - Månadsrapporten: råd och förslag först, linjerna med vinst och med förlust samt chefernas ändringar ihopfällda. Linjer: rullista för nav när de är fler än tre.
 
 ### Fler avgångar före högre pris (2026-12-20)

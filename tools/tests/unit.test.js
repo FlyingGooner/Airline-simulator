@@ -1441,3 +1441,15 @@ T.test('0.2.69: en plantyp säljs tills en rimlig ersättare finns (727 → 737,
   T.ok(!S.reasonableSucc({ seats: 150, range: 4000 }, { seats: 480, range: 9500 }), '727 → 747 är inte rimligt');
   T.ok(S.reasonableSucc({ seats: 150, range: 4000 }, { seats: 186, range: 6000 }), '727 → 737 är rimligt');
 });
+T.test('0.2.70: hubbchefen föreslår upp till 15 linjer och öppnar alla på en gång med lämpliga plan', () => {
+  const g = game(1995, 19), P = g.al.P; S.stepMonth(g); P.cash = 1e10;
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  const ideas = S.routeIdeas(g, P, h, 15);
+  T.ok(ideas.length > 3 && ideas.length <= 15, 'fler än tre förslag: ' + ideas.length);
+  T.ok(new Set(ideas.map((x) => x.b)).size === ideas.length, 'olika mål');
+  const n0 = P.routes.length, f0 = P.fleet.length;
+  const r = S.launchIdeas(g, P, h, ideas, 'lease');
+  T.eq(r.n + r.fail, ideas.length, 'alla försökta');
+  T.ok(r.n >= ideas.length - 1 && P.routes.length === n0 + r.n && P.fleet.length > f0, 'linjerna öppnade med plan: ' + JSON.stringify(r));
+  T.ok(P.routes.slice(n0).every((x) => S.lineChief(P, x.id)), 'linjechefer anställda');
+});
