@@ -25,15 +25,18 @@ Bygg ett flygbolag i hela världen från 1960 till 2040, en månad i taget. Allt
 - Före avregleringen får nav bara byggas i hemlandet, efter avregleringen i hela världsdelen.
 
 ## Chefer
-- **Administrativ chef**: ger råd om bolaget, lån, satsningar, nav och chefernas löner.
+- **Du är styrelsen.** Du tillsätter en **vd**, sätter bolagets strategi och bestämmer vad vd:n och hubbcheferna sköter själva.
+- **Vd**: ger råd om bolaget, lån, satsningar, nav och chefernas löner, och leder huvudkontoret. Ett större huvudkontor ger fler och bättre råd.
 - **Hubbchef**: sköter ett nav och dess linjechefer. Föreslår nya linjer med plan och linjechef i samma beslut, flyttar plan mellan linjer och lägger ned förlustlinjer.
 - **Linjechef**: sätter pris och turer på sina linjer efter strategin (balans, aggressiv eller vinst) och ber om fler plan när linjen är full.
 - Cheferna har kompetens 1–5. Kalkylerna blir sämre ju lägre kompetens. Efter ett halvår rapporterar hubbchefen hur en ny linje gick mot kalkylen; går det som hen sa blir hen bättre. Administrationen flaggar kalkyler som verkar för optimistiska.
-- Svaga chefer: du får förslag på tre ersättare (lite, mellan eller mycket erfarenhet). Administrationen kan byta ut dem själv efter en tidsgräns.
-- Administrationen bestämmer hur många linjechefer bolaget har per linje.
+- Svaga chefer: du får förslag på tre ersättare (lite, mellan eller mycket erfarenhet). Vd:n kan byta ut dem själv efter en tidsgräns.
+- Styrelsen bestämmer hur många linjechefer bolaget har per linje.
 
-## Administrationen sköter
-Under Personal → Administration kan du låta administrationen sköta återkommande saker. "Jag" betyder att du gör det själv.
+## Styrelsens beslut
+Under Personal → Styrelsen bestämmer du vad cheferna sköter, i grupperna Flottan, Linjer, Ekonomi och Chefer. "Jag" betyder att du gör det själv. **Cheferna sköter allt** slår på allt på en gång (satsningarna och strategin ändras inte); **Jag sköter allt** slår av.
+- **Planstorlek**: liten (turboprop, regionaljet), medel (smalkropp) eller stor (bredkropp, jumbo). Cheferna tar den storleken i den mån den klarar linjen, annars närmaste. Gäller nya linjer, fler plan och ersättare.
+- **Standardplan** för korta, medellånga och långa linjer går före storleken. Slutar typen tillverkas tas efterföljaren.
 - **Lediga plan**: sätts in på den fullaste lönsamma linjen, eller säljs efter tre månader.
 - **Förlustlinjer**: läggs ned efter 6 eller 12 månader med förlust i rad.
 - **Nya linjer**: 1, 3 eller 5 per nav och kvartal, med leasade plan.
@@ -43,13 +46,13 @@ Under Personal → Administration kan du låta administrationen sköta återkomm
 
 ## Rapporten
 - Besluten och råden kommer först, sedan linjerna med vinst och förlust (hopfällda).
-- Det cheferna och administrationen gjort själva samlas under **Cheferna har skött**.
+- Det cheferna och vd:n gjort själva samlas under **Cheferna har skött**.
 
 ## Ekonomi
 - Pengar räknas i 2020 års penningvärde. Bränslepriset varierar och följer historiska toppar som oljekriserna.
 - Kriser minskar resandet: oljekriserna 1974 och 1980, Gulfkriget 1991, terrorattackerna 2001, finanskrisen 2009 och pandemin 2020.
 - Banklån beror på resultat och flottans värde. Kreditbetyget styr räntan.
-- Satsningar på service, marknadsföring, underhåll, personal och administration kostar per månad och påverkar resenärernas val.
+- Satsningar på service, marknadsföring, underhåll, personal och huvudkontor kostar per månad och påverkar resenärernas val.
 
 ## Konkurrenter och uppköp
 - Konkurrenterna växer när deras linjer är fulla och lönsamma, och fler bolag på samma linje pressar priserna.

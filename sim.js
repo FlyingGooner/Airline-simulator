@@ -2407,7 +2407,9 @@ export function routeIdeas(g, me, h, k = 3) {   // k förslag (användaren 2026-
     const prices = suggestPrices(h.at, c.ap, y);
     // flera storlekar (användaren 2026-12-20): ett större plan har ofta lägre kostnad per plats men färre turer. Chefen räknar
     // vinsten per månad efter planens kapitalkostnad för varje typ och väljer den bästa; en sämre chef jämför färre typer.
-    const types = [t0, ...typeShortlist(A, B, y).filter((x) => x !== t0).slice(0, q >= 0.6 ? 12 : q >= 0.35 ? 3 : 0)];
+    let types = [t0, ...typeShortlist(A, B, y).filter((x) => x !== t0).slice(0, q >= 0.6 ? 12 : q >= 0.35 ? 3 : 0)];
+    if (hasFleetPref(me)) types = prefTypes(g, me, A, B, y, W.typeList.filter((x) => typeAvail(x, y) && flyOk(x, A, B, y))).slice(0, 8);   // styrelsens planval
+    if (!types.length) continue;
     let best = null;
     for (const t of types) {
       const per = maxTrips(d, t, y);
@@ -2418,7 +2420,7 @@ export function routeIdeas(g, me, h, k = 3) {   // k förslag (användaren 2026-
     }
     const t = best.t;
     // lediga plan som klarar sträckan: flyger direkt, ingen hyra eller kostnad
-    const own = {}; for (const p of idle) if (flyOk(W.types[p.t], A, B, y)) (own[p.t] = own[p.t] || []).push(p.id);
+    const own = {}; for (const p of idle) if (flyOk(W.types[p.t], A, B, y) && (!hasFleetPref(me) || types.includes(W.types[p.t]))) (own[p.t] = own[p.t] || []).push(p.id);
     for (const [tid, ids] of Object.entries(own)) {
       const per2 = maxTrips(d, W.types[tid], y);
       for (let n = 1; n <= Math.min(2, ids.length); n++) for (let f = 1; f <= per2 * n; f++) {
@@ -2438,6 +2440,31 @@ export function routeIdeas(g, me, h, k = 3) {   // k förslag (användaren 2026-
   if (k > 3) { const pos = out.filter((x) => x.v - (x.lc ? x.lc.sal : 0) > 0); out.length = 0; out.push(...pos); }   // många på en gång: bara de som tjänar efter plan och chef
   if (rng(s) > 0.5 + 0.5 * q && out.length > k) out.splice(Math.floor(rng(s) * Math.min(3, k)), 1);
   return out.slice(0, k).map((x, i) => ({ ...x, i }));
+}
+/* Styrelsens planval (användaren 2026-12-22): me.fp = { size: 's'|'m'|'l', std: { s, m, l } }.
+   size: liten (turboprop/regionaljet), medel (smalkropp, som ett 737-liknande) eller stor (bredkropp/jumbo) – i den mån
+   typen klarar linjen, annars närmaste storlek. std: standardplan per distans (kort under 1 500 km, medel till 4 000, lång över);
+   slutar typen tillverkas används efterföljaren, och klarar den inte linjen tas den som ligger närmast i platser. */
+export const SIZE_GROUP = { prop: 's', turbo: 's', region: 's', jet: 'm', wide: 'l', jumbo: 'l' };
+export const distBand = (d) => (d < 1500 ? 's' : d < 4000 ? 'm' : 'l');
+export const hasFleetPref = (me) => !!(me.fp && (me.fp.size || (me.fp.std && Object.keys(me.fp.std).length)));
+export function stdTypeNow(g, me, band, y) {
+  let t = me.fp && me.fp.std && W.types[me.fp.std[band]];
+  for (let i = 0; t && !typeAvail(t, y) && i < 6; i++) { const n = successor(g, t, y); if (!n || n === t) break; t = n; }
+  return t && typeAvail(t, y) ? t : null;
+}
+// Ordnar typerna efter styrelsens val: de som passar valet först (bara de, om några passar). Utan val: listan som den är.
+export function prefTypes(g, me, A, B, y, list) {
+  if (!hasFleetPref(me) || !list.length) return list;
+  const std = stdTypeNow(g, me, distBand(distKm(A, B)), y);
+  if (std) return list.includes(std) ? [std] : [list.slice().sort((a, b) => Math.abs(a.seats - std.seats) - Math.abs(b.seats - std.seats))[0]];
+  const want = me.fp.size; if (!want) return list;
+  const ord = ['s', 'm', 'l'], wi = ord.indexOf(want);
+  for (let dd = 0; dd < 3; dd++) {
+    const ok = list.filter((t) => Math.abs(ord.indexOf(SIZE_GROUP[t.size]) - wi) === dd);
+    if (ok.length) return ok;
+  }
+  return list;
 }
 // Ett urval plantyper som klarar sträckan, det billigaste per plats i varje storleksklass (för jämförelsen i routeIdeas).
 const SIZE_BANDS = [0, 90, 150, 220, 320, 450, 1e9];
@@ -2984,6 +3011,10 @@ function jetUpgrade(g, o, r, A, B, y) {
 export function replacementType(g, me, p) {
   const y = yearOf(g.m), r = p.r && me.routes.find((x) => x.id === p.r), o = W.types[p.t];
   const A = W.airports[r ? r.a : me.home], B = W.airports[r ? r.b : me.home];
+  if (r && hasFleetPref(me)) {   // styrelsens planval: närmast i platser bland de typer som passar valet
+    const pl = prefTypes(g, me, A, B, y, W.typeList.filter((t) => typeAvail(t, y) && flyOk(t, A, B, y)));
+    if (pl.length) return pl.slice().sort((a, b) => Math.abs(a.seats - o.seats) - Math.abs(b.seats - o.seats) || b.from - a.from)[0];
+  }
   const up = r && jetUpgrade(g, o, r, A, B, y); if (up) return up;
   const best = successor(g, o, y);
   if (best && (!r || flyOk(best, A, B, y))) return best;
@@ -3060,7 +3091,9 @@ export function moreGain(g, me, r) {
     const gain = Math.round(rev - cost);
     if (gain > 0) out.push({ t: t.id, gain, pax: Math.round(pax), f });
   }
-  return out.sort((a, b) => b.gain - a.gain);
+  out.sort((a, b) => b.gain - a.gain);
+  if (hasFleetPref(me) && out.length) { const pf = new Set(prefTypes(g, me, A, B, y, out.map((x) => W.types[x.t])).map((t) => t.id)); out.sort((a, b) => pf.has(b.t) - pf.has(a.t)); }   // styrelsens planval först, om det går med vinst
+  return out;
 }
 export const moreTypes = (g, me, r) => moreGain(g, me, r).map((x) => x.t);
 // Valfritt plan till en full linje (användaren 2026-12-20: "Hur väljer jag plan här?"): köps och sätts in på linjen direkt.

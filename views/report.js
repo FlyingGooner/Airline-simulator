@@ -31,13 +31,13 @@ export function render() {
   if (n > 1) out.push(spark(reps.map((x) => x.profit)));
   // kostnaderna fälls ut (förenkling 2026-12-19): först bara summan och kassan
   if (S.repCost) out.push(el('div', { class: 'est' }, kv('Bränsle', money(-sum('fuel'))), kv('Besättning', money(-sum('crew'))), kv('Underhåll', money(-sum('maint'))), kv('Avgifter', money(-sum('fees'))),
-    kv('Service och försäljning', money(-(sum('service') + sum('sales')))), kv('Marknadsföring', money(-sum('marketing'))), kv('Administration', money(-sum('admin'))), sum('sale') ? kv('Förlust vid försäljning av plan', money(sum('sale'))) : null, sum('xfer') ? kv('Bytesresenärer (räknat per sträcka)', int(sum('xfer'))) : null, sum('hub') ? kv('Nav', money(-sum('hub'))) : null, sum('lease') ? kv('Leasing', money(-sum('lease'))) : null, sum('ins') ? kv('Försäkring', money(-sum('ins'))) : null, sum('disr') ? kv('Störningar och tillbud', money(-sum('disr'))) : null, kv('Räntor', money(-sum('interest'))), kv('Avskrivningar (planens värdeminskning)', money(-sum('dep'))),
+    kv('Service och försäljning', money(-(sum('service') + sum('sales')))), kv('Marknadsföring', money(-sum('marketing'))), kv('Huvudkontor', money(-sum('admin'))), sum('sale') ? kv('Förlust vid försäljning av plan', money(sum('sale'))) : null, sum('xfer') ? kv('Bytesresenärer (räknat per sträcka)', int(sum('xfer'))) : null, sum('hub') ? kv('Nav', money(-sum('hub'))) : null, sum('lease') ? kv('Leasing', money(-sum('lease'))) : null, sum('ins') ? kv('Försäkring', money(-sum('ins'))) : null, sum('disr') ? kv('Störningar och tillbud', money(-sum('disr'))) : null, kv('Räntor', money(-sum('interest'))), kv('Avskrivningar (planens värdeminskning)', money(-sum('dep'))),
     kv('Kassa nu', money(last.cash), last.cash < 0 ? 'neg' : '')));
   else out.push(el('div', { class: 'est' }, kv('Kostnader', money(-(sum('rev') - sum('profit')))), kv('Kassa nu', money(last.cash), last.cash < 0 ? 'neg' : '')));
   out.push(el('div', { class: 'btn-row' }, btn(S.repCost ? 'Dölj kostnaderna' : 'Visa kostnaderna', 'repcost', { class: 'btn' })));
   // besluten först (användaren 2026-12-22): råd och förslag direkt under resultatet, linjerna fällda under
   const adv = adviceList(S.g);
-  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från administrationen' }), adv);
+  if (adv) out.push(el('h3', { class: 'sub-h', text: 'Råd från vd:n' }), adv);
   const props = propsList(S.g);
   if (props) out.push(el('h3', { class: 'sub-h', text: 'Förslag som väntar' }), props);
   // Linjerna förra månaden: med vinst och med förlust, ihopfällda
@@ -69,7 +69,7 @@ export function render() {
     el('span', { 'data-no-tr': '', text: cityName(W.airports[x.a].city) + ' – ' + cityName(W.airports[x.b].city) + ': ' }), el('span', { text: whatText(x) }), x.why ? el('span', { class: 'muted', 'data-no-tr': '', text: ' · ' }) : null, x.why ? el('small', { class: 'muted', text: CAUSE[x.why][0] }) : null))),
     as.length > 12 ? el('p', { class: 'muted', text: 'och ' + (as.length - 12) + ' ändringar till' }) : null));
   const ev = r.events.filter((e) => e.kind !== 'asst' && e.kind !== 'perf' && e.kind !== 'launch' && (e.kind !== 'cashLow' || e === r.events.filter((x) => x.kind === 'cashLow').pop()));
-  // det cheferna och administrationen gjort själva samlas i en hopfälld del (2026-12-22: med många nav blev händelserna långa)
+  // det cheferna och vd:n gjort själva samlas i en hopfälld del (2026-12-22: med många nav blev händelserna långa)
   const self = ev.filter((e) => SELF_EV.has(e.kind)), news = ev.filter((e) => !SELF_EV.has(e.kind));
   const li = (e) => el('li', {}, el('small', { text: monthName(e.m) }), el('span', { text: eventText(e) }));
   if (news.length) out.push(el('h3', { class: 'sub-h', text: 'Händelser' }), el('ul', { class: 'news' }, news.slice(-20).map(li)));
@@ -101,7 +101,7 @@ function eventText(e) {
   if (e.kind === 'predwarn') return 'Konkurrensmyndigheten varnar: ni har sålt under kostnad i 8 månader på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' med över 60 % av marknaden';
   if (e.kind === 'predfine') return 'Konkurrensmyndigheten: böter ' + money(e.cost) + ' för underprissättning på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Lägsta pris i ett år.';
   if (e.kind === 'milestone') return 'Milstolpe: ' + MS_NAME[e.k];
-  if (e.kind === 'admhire') return 'Administrationen anställde ' + e.n + ' som hubbchef i ' + cityName(W.airports[e.ap].city);
+  if (e.kind === 'admhire') return 'Vd:n anställde ' + e.n + ' som hubbchef i ' + cityName(W.airports[e.ap].city);
   if (e.kind === 'hubshift') {
     const ln = (a, b) => cityName(W.airports[a].city) + ' – ' + cityName(W.airports[b].city);
     return e.how === 'comp' ? `Hubbchefen ${e.h} sänkte priset på ${ln(e.fa, e.fb)} för att ta marknadsandelar`
@@ -118,19 +118,19 @@ function eventText(e) {
   if (e.kind === 'replaced' && e.sold != null) return 'Nya ' + typeName(e.t) + ' har ersatt ' + typeName(e.o) + (e.a ? ' på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) : '') + '. Det gamla planet är sålt (' + money(e.sold) + ').';
   if (e.kind === 'replaced') return e.a ? 'Nya ' + typeName(e.t) + ' har ersatt ' + typeName(e.o) + ' på ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + '. Det gamla planet står ledigt under Flotta: sälj det eller sätt in det på en ny linje.'
     : 'Ersättaren ' + typeName(e.t) + ' har levererats och står ledig under Flotta, liksom planet den skulle ersätta';
-  if (e.kind === 'admwarn') return 'Administrationen varnade hubbchefen ' + e.n + ' (' + e.w + ' varningar)';
+  if (e.kind === 'admwarn') return 'Vd:n varnade hubbchefen ' + e.n + ' (' + e.w + ' varningar)';
   if (e.kind === 'hubwarn') return 'Hubbchefen ' + e.h + ' varnade linjechefen ' + e.n + ' (' + e.w + ' varningar)';
-  if (e.kind === 'admswap') return 'Administrationen bytte ut hubbchefen ' + e.n;
+  if (e.kind === 'admswap') return 'Vd:n bytte ut hubbchefen ' + e.n;
   if (e.kind === 'hubswap') return 'Hubbchefen bytte ut linjechefen ' + e.n;
-  if (e.kind === 'quit') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
-  if (e.kind === 'retire') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' går i pension';
-  if (e.kind === 'autoadm') return 'Administrationen: ' + [e.placed && `${e.placed} lediga plan insatta`, e.sold && `${e.sold} lediga plan sålda`, e.closed && `${e.closed} förlustlinjer nedlagda`, e.opened && `${e.opened} nya linjer`, e.bought && `${e.bought} leasade plan köpta loss`, e.repaid && `${e.repaid} lån lösta`, e.hedged && 'bränslet säkrat i 12 månader'].filter(Boolean).join(', ');
+  if (e.kind === 'quit') return (e.role === 'adm' ? 'Vd:n ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' har sagt upp sig';
+  if (e.kind === 'retire') return (e.role === 'adm' ? 'Vd:n ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' går i pension';
+  if (e.kind === 'autoadm') return 'Vd:n: ' + [e.placed && `${e.placed} lediga plan insatta`, e.sold && `${e.sold} lediga plan sålda`, e.closed && `${e.closed} förlustlinjer nedlagda`, e.opened && `${e.opened} nya linjer`, e.bought && `${e.bought} leasade plan köpta loss`, e.repaid && `${e.repaid} lån lösta`, e.hedged && 'bränslet säkrat i 12 månader'].filter(Boolean).join(', ');
   if (e.kind === 'refit') return 'Hubbcheferna renoverade ' + e.k + ' plan för ' + money(e.c);
   if (e.kind === 'renew') return 'Hubbcheferna ersatte ' + e.k + ' slitna plan med leasade';
   if (e.kind === 'autorep') return e.n + ' ersätter ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef') + ' (svag i ' + e.k + ' månader)';
   if (e.kind === 'succ') return e.n + ' efterträder ' + e.o + (e.role === 'hub' ? ' som hubbchef' : ' som linjechef');
-  if (e.kind === 'chiefup') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' är nu ' + ['junior', 'erfaren', 'senior'][e.t] + ': högre lön och högre mål';
-  if (e.kind === 'poached') return (e.role === 'adm' ? 'Administrativa chefen ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' gick till en konkurrent (lönen låg under marknaden)';
+  if (e.kind === 'chiefup') return (e.role === 'adm' ? 'Vd:n ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' är nu ' + ['junior', 'erfaren', 'senior'][e.t] + ': högre lön och högre mål';
+  if (e.kind === 'poached') return (e.role === 'adm' ? 'Vd:n ' : e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' gick till en konkurrent (lönen låg under marknaden)';
   if (e.kind === 'staffgone') return (e.role === 'hub' ? 'Hubbchefen ' : 'Linjechefen ') + e.n + ' slutar när platsen läggs ned (en månadslön)';
   if (e.kind === 'cashLow') return 'Kassan är negativ. Ta ett lån, sälj plan eller lägg ned linjer – sex månader i rad är konkurs.';
   if (e.kind === 'loss') return 'Linjen ' + cityName(W.airports[e.a].city) + ' – ' + cityName(W.airports[e.b].city) + ' har gått med förlust i tre månader';

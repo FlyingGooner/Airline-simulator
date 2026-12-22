@@ -1619,3 +1619,31 @@ T.test('0.2.81: en linje med en tur och vinst på varje tur får fler turer när
   T.ok(r.st && r.st.f === 1, 'en tur spelad');
   T.ok(r.st.rev > r.st.cost, 'turen går med vinst'); T.ok(S.bestFreq(g, P, r) > 3, 'fler turer föreslås: ' + S.bestFreq(g, P, r));
 });
+
+T.test('0.2.82: styrelsens planval – storlek och standardplan styr nya linjer, fler plan och ersättare', () => {
+  const g = game(2015, 12), P = g.al.P, y = 2015; P.cash = 5e9; S.stepMonth(g); g.pending = [];
+  const A = S.W.airports[P.home], fly = (B) => Object.values(W.types).filter((t) => S.typeAvail(t, y) && S.flyOk(t, A, B, y));
+  const near = S.W.airports[S.mainAirport('hel', y)], far = S.W.airports[S.mainAirport('nyc', y)];
+  P.fp = { size: 'l' };
+  T.ok(S.prefTypes(g, P, A, far, y, fly(far)).every((t) => S.SIZE_GROUP[t.size] === 'l'), 'stor på lång linje');
+  T.ok(S.prefTypes(g, P, A, near, y, fly(near)).every((t) => S.SIZE_GROUP[t.size] === 'm'), 'stor går inte på kort linje: närmaste storlek (medel)');
+  P.fp = { size: 's' };
+  T.ok(S.prefTypes(g, P, A, near, y, fly(near)).every((t) => S.SIZE_GROUP[t.size] === 's'), 'liten på kort linje');
+  const narrow = Object.values(W.types).find((t) => t.size === 'jet' && S.typeAvail(t, y) && S.flyOk(t, A, near, y));
+  P.fp = { std: { s: narrow.id } };
+  T.ok(S.prefTypes(g, P, A, near, y, fly(near))[0] === narrow, 'standardplanet för korta linjer');
+  // standardplan som slutat tillverkas: efterföljaren
+  const old = Object.values(W.types).find((t) => t.size === 'jet' && t.to < y && t.to >= y - 15);
+  P.fp = { std: { s: old.id } };
+  const now = S.stdTypeNow(g, P, 's', y); T.ok(now && S.typeAvail(now, y) && now.size === 'jet', 'efterföljare: ' + (now && now.name));
+  // ersättare följer valet
+  P.fp = { size: 'm' };
+  const turbo = Object.values(W.types).find((t) => t.size === 'turbo' && S.typeAvail(t, y));
+  const r = S.addRoute(g, P, P.home, near.id, [S.newPlane(g, P, turbo, g.m, 'std').id], 5, S.suggestPrices(P.home, near.id, y));
+  T.ok(S.SIZE_GROUP[S.replacementType(g, P, P.fleet.find((p) => p.r === r.id)).size] === 'm', 'turboprop ersätts med medelstort');
+  // nya linjer från hubbchefen följer valet
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home), 'bal');
+  P.fp = { size: 'l' };
+  const ideas = S.routeIdeas(g, P, h, 6);
+  T.ok(ideas.length && ideas.every((x) => S.prefTypes(g, P, A, S.W.airports[x.b], y, fly(S.W.airports[x.b])).includes(S.W.types[x.t])), 'nya linjer med största plan som klarar linjen');
+});

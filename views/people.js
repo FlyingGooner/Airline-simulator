@@ -1,8 +1,8 @@
 // views/people.js – fliken Personal: administrationen, hubbcheferna och linjecheferna med inställningar och statistik.
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
-import { CHIEF_LIM, W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, ideaTypes, ideaAs, launchIdea, launchIdeas, distKm, rating } from '../sim.js';
+import { CHIEF_LIM, W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, ideaTypes, ideaAs, launchIdea, launchIdeas, distKm, rating, reserveCash, stdTypeNow, typeAvail } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
-import { autoCard, teamRows, staffRow, stars, orders, admOrders, STATE } from './staff.js';
+import { AUTO, teamRows, staffRow, stars, orders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
 
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
@@ -46,7 +46,7 @@ function hubCard(g, P, ap) {
 }
 
 // linjecheferna har ingen egen vy (användaren 2026-12-22): hubbchefens kort visar hur många, lön och läge
-const SUBS = [['admin', 'Administration'], ['hub', 'Hubbchefer']];
+const SUBS = [['admin', 'Styrelsen'], ['hub', 'Hubbchefer']];
 export function render() {
   const g = S.g, P = me(), staff = P.staff || [], hubs = hubsOf(P), sub = S.psub || 'admin';
   const hubsFree = hubs.filter((ap) => !hubChief(P, ap)).length, routesFree = P.routes.filter((r) => !lineChief(P, r.id)).length;
@@ -66,29 +66,60 @@ export function render() {
   if (sub === 'line') return [...out, ...hubView(g, P, hubs)];
   return [...out, ...adminView(g, P)];
 }
-// Administrationen: chef, nivå och kostnad, råd, hur cheferna gör ändringar.
+// Styrelsen (användaren 2026-12-22): du är styrelsen. Du tillsätter en vd, sätter strategin och bestämmer vad vd:n och
+// hubbcheferna sköter själva. Besluten är grupperade och hopfällda; texten under ett val visas bara när vd:n sköter det.
+const BAND = [['s', 'Kort, under 1 500 km', 0], ['m', 'Medel, 1 500–4 000 km', 1500], ['l', 'Lång, över 4 000 km', 4000]];
+const pick = (title, node, text) => [el('h3', { class: 'sub-h', text: title }), node, text ? el('p', { class: 'muted', text }) : null];
+const autoSeg = (P, k) => { const a = AUTO.find((x) => x[0] === k); return pick(a[1], seg('auto', a[2].map(([v, l]) => [k + ':' + v, l]), k + ':' + (P[k] || 0)), P[k] ? a[3] : null); };
+const group = (id, title, on, all, kids) => fold('b-' + id, card('', el('h2', { text: title }), ...kids), ['Cheferna', all ? `${on} av ${all}` : '']);
+function stdSelect(g, P, [k, label, min]) {
+  const y = yearOf(g.m), cur = stdTypeNow(g, P, k, y), set = P.fp && P.fp.std && P.fp.std[k];
+  const types = W.typeList.filter((t) => typeAvail(t, y) && t.range >= Math.max(min, 800)).sort((a, b) => a.seats - b.seats);
+  return el('label', { class: 'field' }, el('span', { text: label }),
+    el('select', { 'data-on': 'fpstd', 'data-k': k, 'aria-label': label },
+      el('option', { value: '', text: 'Inget (storleken ovan gäller)' }),
+      types.map((t) => el('option', { value: t.id, 'data-no-tr': '', text: typeName(t.id) + ' · ' + t.seats + ' platser', selected: cur && cur.id === t.id ? true : null }))),
+    set && cur && cur.id !== set ? el('small', { class: 'muted' }, el('span', { text: 'Efterföljare till' }), el('span', { 'data-no-tr': '', text: ' ' + typeName(set) })) : null);
+}
 function adminView(g, P) {
-  const admin = INV.find(([k]) => k === 'admin');
-  const ac = admChief(P);
-  const out = [card('', el('h2', { text: 'Administrativ chef' }),
-    ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: `Ingen administrativ chef: färre råd och lite dyrare drift. En chef kostar ungefär ${money(marketPay('adm', 3, W.airports[P.home].cc, yearOf(g.m)))}/mån.` }),
-    ac ? null : el('div', { class: 'btn-row' }, btn('Anställ administrativ chef', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
-    admOrders(g, P)),
-    (() => { const hs = (P.staff || []).filter((p) => p.role === 'hub'); return hs.length ? card('', el('h2', { text: 'Hubbcheferna' }), el('div', { class: 'est' }, kv('Hubbchefer', `${hs.length} för ${hubsOf(P).length} nav`), kv('Löner', money(hs.reduce((t, p) => t + p.sal, 0)) + '/mån'), ...teamRows(g, P, hs))) : null; })(),
-    card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
+  const admin = INV.find(([k]) => k === 'admin'), ac = admChief(P), y = yearOf(g.m);
+  const out = [card('', el('h2', { text: 'Vd' }),
+    ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: `Ingen vd: färre råd och lite dyrare drift. En vd kostar ungefär ${money(marketPay('adm', 3, W.airports[P.home].cc, y))}/mån.` }),
+    ac ? null : el('div', { class: 'btn-row' }, btn('Tillsätt vd', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
+    el('h3', { class: 'sub-h', text: 'Huvudkontor' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
-  out.push(autoCard(P));
+  out.push(card('', el('h2', { text: 'Styrelsen' }),
+    el('p', { class: 'muted', text: 'Du är styrelsen: du sätter strategin och bestämmer vad vd:n och hubbcheferna sköter själva.' }),
+    el('h3', { class: 'sub-h', text: 'Bolagets strategi' }),
+    seg('cstrat', [['auto', 'Cheferna väljer'], ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], P.cs || 'auto'),
+    P.cs ? el('p', { class: 'muted', text: 'Gäller alla linjer, också nya. Varken hubb- eller linjechefer byter strategi.' }) : null,
+    el('div', { class: 'btn-row' }, btn('Cheferna sköter allt', 'boardall', { class: 'btn', 'data-v': 'on' }), btn('Jag sköter allt', 'boardall', { class: 'btn', 'data-v': 'off' })),
+    el('p', { class: 'muted', text: `Satsningarna (service, marknadsföring med mera) ändras inte av knapparna. Reserven är tre månaders kostnader: ${money(reserveCash(P))}.` })));
+  const fp = P.fp || {};
+  out.push(group('fleet', 'Flottan', [P.aIdle, P.autoRenew, P.autoRefit, P.aBuy].filter(Boolean).length, 4, [
+    ...pick('Planstorlek på linjerna', seg('fpsize', [['', 'Cheferna väljer'], ['s', 'Liten'], ['m', 'Medel'], ['l', 'Stor']], fp.size || ''),
+      fp.size ? 'Liten: turboprop och regionaljet. Medel: smalkropp. Stor: bredkropp och jumbo. Klarar storleken inte linjen tas närmaste. Gäller nya linjer, fler plan och ersättare.' : null),
+    el('h3', { class: 'sub-h', text: 'Standardplan' }),
+    el('p', { class: 'muted', text: 'Går före storleken. Slutar typen tillverkas tas efterföljaren; klarar den inte linjen tas den som ligger närmast i platser.' }),
+    ...BAND.map((b) => stdSelect(g, P, b)),
+    ...autoSeg(P, 'aIdle'),
+    ...pick('Slitna plan', seg('autorenew', [['0', 'Jag'], ['1', 'Hubbcheferna ersätter']], P.autoRenew ? '1' : '0'), P.autoRenew ? 'Ett plan som är nere på 20 % skick ersätts med ett leasat, efter styrelsens planval. Det gamla säljs eller lämnas tillbaka.' : null),
+    ...pick('Renovering', seg('autorefit', [['0', 'Jag'], ['8', '8 år'], ['10', '10 år'], ['12', '12 år'], ['15', '15 år']], String(P.autoRefit === 1 ? 12 : P.autoRefit || 0)), P.autoRefit ? 'Plan yngre än 22 år får en ny kabin när den gamla nått den åldern, högst fyra per nav och månad, när kassan räcker.' : null),
+    ...autoSeg(P, 'aBuy')]));
+  out.push(group('lines', 'Linjer', [P.aOpen, P.aClose, !P.ask].filter(Boolean).length, 3, [
+    ...autoSeg(P, 'aOpen'), ...autoSeg(P, 'aClose'),
+    ...pick('Turer och pris', seg('askmode', [['ask', 'Fråga mig'], ['do', 'Cheferna sköter']], P.ask ? 'ask' : 'do'), P.ask ? 'Chefernas ändringar av turer och pris blir förslag som du godkänner.' : null),
+    ...pick('Linjechefer', seg('lcpct', [['0', 'Fritt'], ['100', '1 per 1'], ['50', '1 per 2'], ['33', '1 per 3'], ['17', '1 per 6']], String(P.lcPct || 0)), P.lcPct ? 'Varje hubbchef håller antalet linjechefer vid andelen. Blir de minst 10 % för många sägs de svagaste upp (avgångsvederlag).' : null)]));
+  out.push(group('money', 'Ekonomi', [P.aRepay, P.aHedge, P.invAdm].filter(Boolean).length, 3, [
+    ...autoSeg(P, 'aRepay'), ...autoSeg(P, 'aHedge'),
+    ...pick('Satsningar', seg('invadm', [['0', 'Jag'], ['1', 'Vd:n']], P.invAdm ? '1' : '0'), P.invAdm ? 'Vd:n höjer och sänker service, marknadsföring, underhåll och personal själv när den har mandat.' : null)]));
+  out.push(group('staff', 'Chefer och rapport', [P.autoHub, P.autoRep].filter(Boolean).length, 2, [
+    ...pick('Hubbchefer', seg('admauto', [['off', 'Jag'], ['on', 'Vd:n anställer']], P.autoHub ? 'on' : 'off'), P.autoHub ? 'Vd:n anställer hubbchefer där de saknas, också när någon går i pension, och höjer lönen för bra chefer under marknadslön.' : null),
+    ...pick('Svaga chefer', seg('autorep', [['0', 'Jag'], ['6', '6 mån'], ['12', '1 år'], ['24', '2 år']], String(P.autoRep || 0)), P.autoRep ? 'Vd:n byter ut hubb- och linjechefer som varit svaga så länge, mot en med mellanerfarenhet. Avgångsvederlag tre månadslöner.' : null),
+    ...autoSeg(P, 'repShort')]));
   out.push(mandateCard(g, P));
   const adv = adviceList(g);
-  if (adv) out.push(card('', el('h2', { text: 'Råd' }), adv));   // tomt kort visas inte (förenkling 2026-12-19)
-  out.push(fold('ask', card('', el('h2', { text: 'Ändringar på linjerna' }),
-    seg('askmode', [['do', 'Alla sköter själva'], ['ask', 'Alla frågar först']], P.ask ? 'ask' : 'do'),
-    el('p', { class: 'muted', text: 'Frågar först: chefens ändringar av turer och pris blir förslag som du godkänner. Du kan också välja för varje chef på hens kort.' })), ['', P.ask ? 'Alla frågar först' : 'Alla sköter själva']));
-  out.push(fold('how', card('', el('h2', { text: 'Så fungerar det' }),
-    el('p', { class: 'muted', text: 'Administrationen är chef över hubbcheferna och har koll på rykte, marknadsföring och bränsle. Flottan sköter du själv under Flotta.' }),
-    el('p', { class: 'muted', text: 'Hubbchefen är chef över linjecheferna: anställer, fördelar linjer, håller koll på dem, föreslår nya linjer och ser över vilka som borde läggas ned. Hen styr inte själv turer och pris; det gör linjecheferna, eller du på linjer utan linjechef.' }),
-    el('p', { class: 'muted', text: 'Linjechefen sköter turer, pris och beläggning på sin linje efter en strategi. När linjen är full ber hen om ett ledigt plan eller ett plan till.' }),
-    el('p', { class: 'muted', text: 'Alla behöver tid att komma in i rollen: från tre månader för de mest erfarna till över ett år för de minst erfarna. De slutar när de går i pension (63–67 år) eller när en konkurrent lockar med bättre lön.' }))));
+  if (adv) out.push(card('', el('h2', { text: 'Råd' }), adv));
   return out;
 }
 // Mandat (användaren 2026-12-20): vilka chefer som genomför sina förslag själva, och bolagets gräns per månad.
@@ -102,7 +133,7 @@ function mandateCard(g, P) {
   return fold('mandate', card('', el('h2', { text: 'Chefernas mandat' }),
     el('p', { class: 'muted', text: 'Gör själv: chefen genomför sina förslag direkt, inom gränsen, och berättar i månadsrapporten. Linjechefernas förslag går via hubbchefen. Fråga mig: förslagen väntar på ditt ja. Anställa och byta ut chefer, bonusprogram och bränslesäkring frågar alltid.' }),
     seg('mdall', [['ask', 'Alla frågar'], ['do', 'Alla gör själva']], n === all.length ? 'do' : n === 0 ? 'ask' : ''),
-    ac ? row('Administrativ chef', ac) : null,
+    ac ? row('Vd', ac) : null,
     ...hs.map((h) => row('Hubbchef', h, cityName(W.airports[h.at].city))),
     el('h3', { class: 'sub-h', text: 'Gräns per månad' }),
     seg('mdlim', [0, 1, 2, 3, 4].map((i) => [String(i), LIM_LABEL(i)]), String(P.lim ?? 1)),
@@ -112,7 +143,9 @@ function mandateCard(g, P) {
 // Hubbcheferna: ett kort per nav med chefen, order och statistik.
 function hubView(g, P, hubs) {
   if (!hubs.length) return [card('g-empty', el('p', { text: 'Du har inga nav ännu.' }))];
-  return hubs.map((ap) => hubCard(g, P, ap));
+  const hs = (P.staff || []).filter((p) => p.role === 'hub');
+  return [hs.length ? card('', el('div', { class: 'est' }, kv('Hubbchefer', `${hs.length} för ${hubs.length} nav`), kv('Löner', money(hs.reduce((t, p) => t + p.sal, 0)) + '/mån'), ...teamRows(g, P, hs))) : null,
+    ...hubs.map((ap) => hubCard(g, P, ap))];
 }
 // Linjecheferna: alla linjechefer (de som behöver ses över först) och linjer utan linjechef.
 const ORDER = { unhappy: 0, weak: 1, comfy: 2, new: 3, good: 4, top: 5 };
@@ -232,6 +265,17 @@ export const ACTS = {
     if (S.sheet2) S.sheet2 = null; else S.sheet = null;
     c.persist(); c.render(); c.toast(x.use ? 'Linjen är öppnad med era lediga plan' : 'Linjen är öppnad med nya plan');
   },
+  // Styrelsen: alla automatiseringar på eller av på en gång (satsningarna och strategin ändras inte)
+  boardall: (t, c) => {
+    const P = me(), on = t.dataset.v === 'on', set = { autoHub: true, autoRenew: 1, autoRefit: 12, autoRep: 12, aIdle: 2, aClose: 12, aOpen: 1, aBuy: 1, aRepay: 1, aHedge: 1 };
+    for (const [k, v] of Object.entries(set)) { if (on) P[k] = v; else delete P[k]; }
+    for (const p of P.staff || []) if (p.role !== 'line') { if (on) p.md = 1; else delete p.md; }
+    if (on) { delete P.ask; S.g.props = []; for (const p of P.staff || []) delete p.ask; }
+    c.persist(); c.render(); c.toast(on ? 'Cheferna sköter flottan, linjerna, lånen och cheferna' : 'Du sköter allt själv');
+  },
+  seg_fpsize: (t, c) => { const P = me(), v = t.dataset.v; P.fp = { ...(P.fp || {}) }; if (v) P.fp.size = v; else delete P.fp.size; if (!P.fp.size && !P.fp.std) delete P.fp; c.persist(); c.render(); },
+  fpstd: (t, c) => { const P = me(), k = t.dataset.k; if (!['s', 'm', 'l'].includes(k)) return; P.fp = { ...(P.fp || {}) }; const std = { ...(P.fp.std || {}) }; if (t.value && W.types[t.value]) std[k] = t.value; else delete std[k];
+    if (Object.keys(std).length) P.fp.std = std; else delete P.fp.std; if (!P.fp.size && !P.fp.std) delete P.fp; c.persist(); c.render(); },
   seg_psub: (t, c) => { S.psub = t.dataset.v; c.render(); window.scrollTo(0, 0); },
   lord: (t, c) => { const o = lineOrder(S.g, me(), t.dataset.id); c.persist(); c.render(); c.toast(!o.n ? 'Linjechefen ser inget att ändra just nu' : o.ask ? 'Förslag att godkänna: ' + o.n : 'Ändringar gjorda: ' + o.n); },
   seg_hstrat_all: (t, c) => { const w = t.closest('[data-hub]'); if (!w) return; hubOrder(S.g, me(), w.dataset.hub, 'strat', t.dataset.v); c.persist(); c.render(); },

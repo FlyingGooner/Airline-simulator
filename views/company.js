@@ -17,10 +17,10 @@ export const INV = [
   ['marketing', 'Marknadsföring', 'Kännedom i länderna du flyger till. Andel av intäkten.'],
   ['maint', 'Underhåll', 'Färre inställda turer, planen åldras långsammare.'],
   ['staff', 'Personal', 'Löner och utbildning. Bättre service och färre fel, högre kostnad.'],
-  ['admin', 'Administration', 'Bolagets ledning och chef över hubbcheferna. Håller koll på rykte, marknadsföring, underhåll, bränsle och hubbcheferna. Högre nivå: fler och tätare råd.'],
+  ['admin', 'Huvudkontor', 'Vd:ns stab: planering och analys. Högre nivå: fler och tätare råd och bättre analys av linjerna.'],
 ];
 export const MS_NAME = { jet: 'Första jetplanet', long: 'Första långlinjen (minst 5 000 km)', routes10: '10 linjer', pax1m: '1 miljon resenärer på ett år', home: 'Störst i hemlandet', region: 'Störst i världsdelen', world: 'Störst i världen' };
-// Råd från administrationen (sim.js advise()): fast text per slag, data som rader.
+// Råd från vd:n (sim.js advise()): fast text per slag, data som rader.
 const ADV = {
   match: ['Konkurrenten tar mer betalt men har fler resenärer', 'Ska vi matcha deras pris och service?'],
   raise: ['Linjen är full', 'Höja priserna med 8 %?'],
@@ -119,7 +119,7 @@ export function adviceList(g) {
     }
     const y = yearOf(g.m), sp = a.s && (P.staff || []).find((p) => p.id === a.s);
     let choice = null;   // egna knappar: ersättare (2026-12-22), konkurrera, stanna eller skifta (2026-12-19)
-    if (a.kind === 'hire' && a.role === 'hub') { iq = ['Navet saknar hubbchef', 'Anställa en hubbchef? Administrationen väljer bland fem kandidater.']; rows.push(kv('Nav', W.airports[a.ap].name), kv('Linjer från navet', int(a.n || 0)), kv('Lön ungefär', money(marketPay('hub', 3, W.airports[a.ap].cc, y)) + '/mån')); }
+    if (a.kind === 'hire' && a.role === 'hub') { iq = ['Navet saknar hubbchef', 'Anställa en hubbchef? Vd:n väljer bland fem kandidater.']; rows.push(kv('Nav', W.airports[a.ap].name), kv('Linjer från navet', int(a.n || 0)), kv('Lön ungefär', money(marketPay('hub', 3, W.airports[a.ap].cc, y)) + '/mån')); }
     if (a.kind === 'hire' && a.role === 'line' && r && r.st) {
       iq = ['Linjen behöver en linjechef', 'Anställa en linjechef? Hubbchefen väljer bland fem kandidater.'];
       rows.push(kv('Beläggning', pct(r.st.load)), kv('Resultat förra månaden', money(r.st.profit, { sign: true }), r.st.profit >= 0 ? 'pos' : 'neg'), CAUSE[a.c] ? kv('Främsta orsaken', CAUSE[a.c][0]) : null,
@@ -164,15 +164,15 @@ export function adviceList(g) {
       rows.push(kv('Ny linje', cityName(W.airports[a.ap].city) + ' – ' + cityName(W.airports[a.b].city)), W.types[a.t] ? kv('Plan', (a.n || 1) + ' × ' + typeName(a.t)) : null,
         kv('Turer', (a.f || 1) + ' turer/v'), a.p ? kv('Väntad beläggning', pct(a.p / 100)) : null, a.amt ? kv('Leasing', money(a.amt) + '/mån', 'neg') : null,
         kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
-      if (a.c === 'doubt') rows.push(kv('Administrationen', 'tror att vinsten blir lägre', 'neg'));
+      if (a.c === 'doubt') rows.push(kv('Huvudkontoret', 'tror att vinsten blir lägre', 'neg'));
       gain = 'Efter ett halvår rapporterar hubbchefen utfallet mot kalkylen. Går det som hen sa blir hen bättre.';
     }
     if (a.kind === 'hub' && W.airports[a.ap]) {   // administrationen: nytt nav (användaren 2026-12-20)
       const A = W.airports[a.ap], hc = hubCost(a.ap, yearOf(g.m));
-      iq = ['Administrationen föreslår ett nytt nav', 'Öppna ett nav här? Hubbchefen kan sedan föreslå linjer därifrån, och resenärer kan byta plan mellan navets linjer.'];
+      iq = ['Vd:n föreslår ett nytt nav', 'Öppna ett nav här? Hubbchefen kan sedan föreslå linjer därifrån, och resenärer kan byta plan mellan navets linjer.'];
       rows.push(kv('Nav', cityName(A.city) + ' · ' + A.name), kv('Resenärer utan plats per månad', int(a.p || 0)), kv('Möjliga nya linjer', int(a.n || 0)),
         kv('Kostnad att öppna', money(a.amt || hc.one), 'neg'), kv('Kostnad per månad', money(hc.month), 'neg'), kv('Kassa nu', money(P.cash)),
-        kv('Administrationens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
+        kv('Vd:ns kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
       gain = 'Kalkylen: de tre bästa nya linjerna därifrån med leasade plan, minus navets kostnad per månad.';
     }
     if (a.kind === 'sell') {   // hubbchefen: planet står still och ingen ny linje lönar sig (användaren 2026-12-20)
@@ -213,13 +213,13 @@ export function adviceList(g) {
         r.st ? kv('Resultat nu', money(r.st.profit, { sign: true }) + '/mån', r.st.profit >= 0 ? 'pos' : 'neg') : null, kv('Hubbchefens kalkyl', money(a.pr, { sign: true }) + '/mån', a.pr >= 0 ? 'pos' : 'neg'));
       const said = a.c === 'open' ? 'linjen har för många platser. Ett plan gör mer nytta på en ny linje, resten stannar kvar.' : a.c === 'peak' ? 'linjen har säsong och är full. Planet tas från linjen med lägst beläggning.' : a.c === 'season' ? 'planet gör mer nytta på en full linje under lågsäsongen.' : to ? 'det finns mer att tjäna på den fulla linjen.' : 'samma plan tjänar mer på en annan linje. Linjechefen följer med.';
       const adm = a.by && (P.staff || []).some((p) => p.id === a.by && p.role === 'adm');
-      iq[1] = adm ? 'Administrationen: planet gör mer nytta på en full linje i ett annat nav.' : (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
+      iq[1] = adm ? 'Vd:n: planet gör mer nytta på en full linje i ett annat nav.' : (lc ? 'Efter samtal med linjechefen: ' : 'Hubbchefen: ') + said;
       // Gör det: chefen flyttar planet, öppnar eller lägger om linjen direkt (användaren 2026-12-20). Konkurrera bara när chefen tror på det.
       choice = el('div', { class: 'btn-row' }, btn('Gör det', 'advok', { class: 'btn primary', 'data-id': a.id, 'data-t': 'shift' }),
         a.rec === 'comp' ? btn('Konkurrera i stället', 'advok', { class: 'btn', 'data-id': a.id, 'data-t': 'comp' }) : null, btn('Nej tack', 'advno', { class: 'btn', 'data-id': a.id }));
     }
     const by = a.by && (P.staff || []).find((p) => p.id === a.by), self = a.kind === 'hire' || a.kind === 'replace';
-    const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : by.role === 'adm' ? 'Från administrativa chefen' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från administrationen' });
+    const from = by ? el('small', { class: 'muted' }, el('span', { text: by.role === 'line' ? 'Från linjechefen' : by.role === 'adm' ? 'Från vd:n' : 'Från hubbchefen' }), el('span', { 'data-no-tr': '', text: ' ' + by.n })) : el('small', { class: 'muted', text: 'Från vd:n' });
     return el('li', {}, from, el('b', { text: iq ? iq[0] : title }),
       r ? el('small', { 'data-no-tr': '', text: cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city) + (rv ? ' · ' + rv.name : '') }) : null,
       sp ? el('small', { 'data-no-tr': '', text: sp.n }) : null,
@@ -267,7 +267,7 @@ export function render() {
         el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(P.aware[homeCC] || 0) }), el('span', { text: 'kännedom hemma' })),
         el('div', { class: 'stat' }, el('b', { class: 'stat-n', text: pct(totalShare(g, 'P'), 2) }), el('span', { text: 'av världens resenärer' }))))];
   const adv = adviceList(g);
-  if (adv) out.push(card('', el('h2', { text: 'Råd från administrationen' }), adv));
+  if (adv) out.push(card('', el('h2', { text: 'Råd från vd:n' }), adv));
   const props = propsList(g);
   if (props) out.push(card('', el('h2', { text: 'Förslag som väntar' }), el('p', { class: 'muted', text: 'Assistenterna och de linjeansvariga frågar först. Förslag som inte besvaras försvinner efter två månader.' }), props));
   // Resultat
@@ -277,7 +277,7 @@ export function render() {
     res.append(el('div', { class: 'est keep' }, kv('Intäkter', money(L.rev + (L.other || 0))), kv('Kostnader', money(-costs)), kv('Resultat', money(L.profit, { sign: true }), L.profit >= 0 ? 'pos' : 'neg')),
       el('p', { class: 'muted', text: 'Alla poster' }));
     res.append(el('div', { class: 'est' }, kv('Intäkter', money(L.rev)), kv('Bränsle', money(-L.fuel)), kv('Besättning', money(-L.crew)), kv('Underhåll', money(-L.maint)), kv('Avgifter', money(-L.fees)),
-      kv('Service', money(-L.service)), kv('Försäljning', money(-(L.sales || 0))), kv('Marknadsföring', money(-L.marketing)), kv('Administration', money(-L.admin)), kv('Räntor', money(-L.interest)),
+      kv('Service', money(-L.service)), kv('Försäljning', money(-(L.sales || 0))), kv('Marknadsföring', money(-L.marketing)), kv('Huvudkontor', money(-L.admin)), kv('Räntor', money(-L.interest)),
       L.ffp ? kv('Bonusprogram', money(-L.ffp)) : null, L.other ? kv('Övriga intäkter', money(L.other)) : null, L.hub ? kv('Nav', money(-L.hub)) : null, L.lease ? kv('Leasing', money(-L.lease)) : null, L.ins ? kv('Försäkring', money(-L.ins)) : null, L.disr ? kv('Störningar och tillbud', money(-L.disr)) : null,
       L.sale ? kv('Förlust vid försäljning av plan', money(L.sale)) : null, kv('Avskrivningar', money(-L.dep)), kv('Resultat', money(L.profit, { sign: true }), L.profit >= 0 ? 'pos' : 'neg')),
       el('p', { class: 'muted keep', text: 'Resultat per månad, senaste två åren' }), el('div', { class: 'keep' }, spark(P.hist.slice(-24).map((h) => h.profit))));
@@ -297,7 +297,7 @@ export function render() {
     P.loans.length > 1 && P.cash < repayAllCost(P) ? el('p', { class: 'muted', text: 'Kassan räcker inte för att lösa alla lån.' }) : null,
     el('p', { class: 'muted', text: 'Räntan följer årets ränteläge och ditt kreditbetyg. Inflationen gör gamla lån billigare med tiden. Kassan negativ i sex månader = konkurs.' })), ['Lån', money(debt)]));
   // Satsningar
-  out.push(fold('inv', card('', el('h2', { text: 'Satsningar' }), el('p', { class: 'muted', text: P.invAdm ? 'Administrationen styr satsningarna (Personal → Administrationen).' : 'Du styr satsningarna. Cheferna ändrar dem aldrig själva.' }), ...INV.filter(([k]) => k !== 'admin').map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
+  out.push(fold('inv', card('', el('h2', { text: 'Satsningar' }), el('p', { class: 'muted', text: P.invAdm ? 'Vd:n styr satsningarna (Personal → Styrelsen).' : 'Du styr satsningarna. Cheferna ändrar dem aldrig själva.' }), ...INV.filter(([k]) => k !== 'admin').map(([k, name, text]) => el('div', { class: 'inv' }, el('b', { text: name }), el('p', { class: 'muted', text }),
     seg('inv_' + k, LEVEL.map((l, i) => [String(i), l]), String(P.inv[k])), invCosts(P, k))),
     el('p', { class: 'muted', text: 'Lågt underhåll och låg personalnivå sparar pengar men ger fler inställda turer och sämre rykte.' })), ['Service', LEVEL[P.inv.service]]));
   out.push(fold('fuel', fuelCard(g, P, y)), fold('ffp', ffpCard(g, P, y)), fold('graph', graphCard(P)), fold('ms', msCard(g), ['', Object.keys(g.ms || {}).length + ' av ' + MILESTONES.length]));

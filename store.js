@@ -151,6 +151,13 @@ function vAirline(a) {
   if (['bal', 'agg', 'prof'].includes(a.cs)) o.cs = a.cs;
   if ([6, 12, 24].includes(a.autoRep)) o.autoRep = a.autoRep;
   if (a.autoRenew === 1) o.autoRenew = 1;
+  if (a.fp && typeof a.fp === 'object') {   // styrelsens planval
+    const fp = {}; if (['s', 'm', 'l'].includes(a.fp.size)) fp.size = a.fp.size;
+    const sd = a.fp.std && typeof a.fp.std === 'object' ? a.fp.std : {}, std = {};
+    for (const k of ['s', 'm', 'l']) { const id = typeId(sd[k]); if (id) std[k] = id; }
+    if (Object.keys(std).length) fp.std = std;
+    if (fp.size || fp.std) o.fp = fp;
+  }
   if ([1, 8, 10, 12, 15].includes(a.autoRefit)) o.autoRefit = a.autoRefit === 1 ? 12 : a.autoRefit;   // renovera vart n:te år
   if (a.invAdm === 1) o.invAdm = 1;
   if ([1, 2].includes(a.aIdle)) o.aIdle = a.aIdle;   // administrationen: lediga plan (1 sätt in, 2 sätt in eller sälj)

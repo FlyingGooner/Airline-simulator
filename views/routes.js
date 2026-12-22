@@ -54,10 +54,10 @@ CAUSE.price.refText = 'Dyrt mot referenspriset';
 function analysis(g, P, r) {
   // med linjechef sköter chefen turerna själv mot sitt mål (användaren 2026-12-20): ingen turanalys, bara målet och orsaker vid låg beläggning
   const lc = lineChief(P, r.id);
-  const out = [el('h3', { class: 'sub-h', text: lc ? 'Linjechefens analys' : 'Administrationens analys' })];
+  const out = [el('h3', { class: 'sub-h', text: lc ? 'Linjechefens analys' : 'Vd:ns analys' })];
   if (lc) out.push(el('div', { class: 'est' }, kv('Lägsta beläggning (målet)', pct(targetOf(lc)))), el('p', { class: 'muted', text: 'Linjechefen väljer själv turerna och priset som ger mest vinst efter kostnader, med minst målet i beläggning.' }));
   if (lc && (!r.st || r.st.load >= 0.7)) return out;
-  if (!lc && (P.inv.admin ?? 2) < 2) return [...out, el('p', { class: 'muted', text: 'Med administration Normal eller högre (under Personal) analyseras linjen: varför beläggningen är låg och hur många turer som passar.' })];
+  if (!lc && (P.inv.admin ?? 2) < 2) return [...out, el('p', { class: 'muted', text: 'Med huvudkontor Normal eller högre (under Personal) analyseras linjen: varför beläggningen är låg och hur många turer som passar.' })];
   if (!r.st) return [...out, el('p', { class: 'muted', text: 'Analysen kommer efter första månaden.' })];
   const bf = lc ? r.freq : bestFreq(g, P, r);
   if (!lc) out.push(el('div', { class: 'est' }, kv('Bästa turtäthet för 80 % beläggning', bf + ' turer/v'), bf !== r.freq ? null : kv('Nu', 'rätt antal turer', 'pos')));

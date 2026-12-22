@@ -25,15 +25,18 @@ Build an airline across the world from 1960 to 2040, one month at a time. Everyt
 - Before deregulation hubs can only be built in your home country, after deregulation anywhere in your region.
 
 ## Managers
-- **Chief administrative officer**: advises on the company, loans, investments, hubs and the managers' pay.
+- **You are the board.** You appoint a **CEO**, set the company strategy and decide what the CEO and the hub managers handle themselves.
+- **CEO**: advises on the company, loans, investments, hubs and the managers' pay, and runs the head office. A bigger head office gives more and better advice.
 - **Hub manager**: runs a hub and its route managers. Proposes new routes with planes and a route manager in one decision, moves planes between routes and closes loss-making routes.
 - **Route manager**: sets fares and flights on their routes according to the strategy (balance, aggressive or profit) and asks for more planes when the route is full.
 - Managers have skill 1–5. The lower the skill, the worse the forecasts. After six months the hub manager reports how a new route went against the forecast; if it went as promised, they get better. Management flags forecasts that look too optimistic.
-- Weak managers: you get three replacement candidates (little, medium or much experience). Management can replace them itself after a time limit.
-- Management decides how many route managers the company has per route.
+- Weak managers: you get three replacement candidates (little, medium or much experience). The CEO can replace them after a time limit.
+- The board decides how many route managers the company has per route.
 
-## Management handles
-Under Staff → Management you can let management handle recurring work. "Me" means you do it yourself.
+## Board decisions
+Under Staff → Board you decide what the managers handle, in the groups Fleet, Routes, Finance and Managers. "Me" means you do it yourself. **Managers handle everything** turns everything on at once (investments and strategy are not changed); **I handle everything** turns it off.
+- **Plane size**: small (turboprop, regional jet), medium (narrow-body) or large (wide-body, jumbo). The managers use that size as far as it can fly the route, otherwise the nearest. Applies to new routes, more planes and replacements.
+- **Standard plane** for short, medium and long routes takes precedence over the size. If the type goes out of production, its successor is used.
 - **Idle planes**: placed on the fullest profitable route, or sold after three months.
 - **Loss-making routes**: closed after 6 or 12 months of losses in a row.
 - **New routes**: 1, 3 or 5 per hub and quarter, with leased planes.
@@ -43,13 +46,13 @@ Under Staff → Management you can let management handle recurring work. "Me" me
 
 ## The report
 - Decisions and advice come first, then the routes with profit and loss (folded).
-- What the managers and management did themselves is collected under **Handled by the managers**.
+- What the managers and the CEO did themselves is collected under **Handled by the managers**.
 
 ## Economy
 - Money is counted in 2020 money. The fuel price varies and follows historic peaks like the oil crises.
 - Crises reduce travel: the oil crises of 1974 and 1980, the Gulf War in 1991, the terror attacks in 2001, the financial crisis in 2009 and the pandemic in 2020.
 - Bank loans depend on the result and the fleet's value. The credit rating sets the interest rate.
-- Investments in service, marketing, maintenance, staff and administration cost per month and affect passengers' choices.
+- Investments in service, marketing, maintenance, staff and head office cost per month and affect passengers' choices.
 
 ## Competitors and takeovers
 - Competitors grow when their routes are full and profitable, and more airlines on the same route push fares down.
