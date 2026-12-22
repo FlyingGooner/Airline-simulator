@@ -18,6 +18,7 @@ Bygg ett flygbolag i hela världen från 1960 till 2040, en månad i taget. Allt
 - Plan slits och blir dyrare att underhålla med åldern. Gamla motorer drar mer bränsle.
 - **Renovering**: en ny kabin efter minst åtta år gör planet trevligare för resenärerna, höjer skicket och värdet. Planet står på verkstad en månad.
 - **Ersätt plan**: välj nya plan för gamla. Du kan begränsa ersättaren till korta, medellånga eller långa linjer.
+- Propellerplan ersätts med jetplan när linjen är över 600 km eller full och banorna räcker. Korta linjer med få resenärer behåller turboprop.
 
 ## Nav och bytesresor
 - Ett nytt nav kostar en engångssumma och en kostnad per månad. Resenärer kan byta plan mellan navets linjer.

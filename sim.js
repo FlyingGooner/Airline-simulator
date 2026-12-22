@@ -2962,10 +2962,25 @@ export function replaceMany(g, me, ids, t, pay, sell) {
   for (const id of ids) { const r = orderReplacement(g, me, id, pay, sell, t); if (typeof r === 'string') return out.length ? out : r; out.push(r); }
   return out;
 }
+// Från propeller till jet (användaren 2026-12-22): kolvmotorplan ersätts alltid med nyare (jet om linjen klarar det), och ett turbopropplan
+// ersätts med ett jetplan (som ett 737-liknande) när linjen är lång (över 600 km) eller full (beläggning minst 85 %) och banorna räcker.
+// Storleken efter efterfrågan: platser ungefär som resenärerna per tur, minst som det gamla planet.
+function jetUpgrade(g, o, r, A, B, y) {
+  if (o.size !== 'prop' && o.size !== 'turbo') return null;
+  const d = distKm(A, B), load = r.st ? r.st.load : 0;
+  if (o.size === 'turbo' && d < 600 && load < 0.85) return null;
+  const perTrip = r.st && r.st.pax && r.freq ? r.st.pax / Math.max(1, r.freq * 8.69) : o.seats * load;
+  const want = Math.max(o.seats, perTrip * (load >= 0.85 ? 1.3 : 1.1));
+  const jets = W.typeList.filter((t) => typeAvail(t, y) && (t.size === 'jet' || t.size === 'region') && flyOk(t, A, B, y));
+  if (!jets.length) return null;
+  return jets.sort((a, b) => Math.abs(a.seats - want) - Math.abs(b.seats - want) || b.from - a.from)[0];
+}
 // Ersättaren: motsvarande plan som går att köpa nu (samma storlek och räckvidd, närmast i platser) och som klarar linjen.
 export function replacementType(g, me, p) {
   const y = yearOf(g.m), r = p.r && me.routes.find((x) => x.id === p.r), o = W.types[p.t];
-  const A = W.airports[r ? r.a : me.home], B = W.airports[r ? r.b : me.home], best = successor(g, o, y);
+  const A = W.airports[r ? r.a : me.home], B = W.airports[r ? r.b : me.home];
+  const up = r && jetUpgrade(g, o, r, A, B, y); if (up) return up;
+  const best = successor(g, o, y);
   if (best && (!r || flyOk(best, A, B, y))) return best;
   const ok = W.typeList.filter((t) => typeAvail(t, y) && (!r || flyOk(t, A, B, y))), fair = ok.filter((t) => reasonableSucc(o, t));
   return (fair.length ? fair : ok).sort((x, z) => Math.abs(x.seats - o.seats) - Math.abs(z.seats - o.seats) || z.from - x.from)[0] || null;

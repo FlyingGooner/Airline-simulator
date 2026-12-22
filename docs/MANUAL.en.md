@@ -18,6 +18,7 @@ Build an airline across the world from 1960 to 2040, one month at a time. Everyt
 - Planes wear and cost more to maintain as they age. Old engines burn more fuel.
 - **Refit**: a new cabin after at least eight years makes the plane nicer for passengers and raises its condition and value. The plane is in the workshop for a month.
 - **Replace planes**: choose new planes for old ones. You can limit the replacement to short, medium or long routes.
+- Propeller planes are replaced with jets when the route is over 600 km or full and the runways allow it. Short routes with few passengers keep turboprops.
 
 ## Hubs and connections
 - A new hub costs a one-off sum and a monthly cost. Passengers can connect between the hub's routes.

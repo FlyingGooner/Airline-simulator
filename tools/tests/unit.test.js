@@ -1595,3 +1595,15 @@ T.test('0.2.78: automatiken utan anställda chefer kraschar inte', () => {
   for (let i = 0; i < 4; i++) { S.stepMonth(g); g.pending = []; }
   T.ok(Array.isArray(P.staff), 'spelet går vidare');
 });
+
+T.test('0.2.79: turbopropplan ersätts med jet på långa eller fulla linjer, men inte på korta halvtomma', () => {
+  const g = game(1995, 7), P = g.al.P, y = 1995; P.cash = 5e9;
+  const turbo = Object.values(W.types).find((t) => t.size === 'turbo' && S.typeAvail(t, y));
+  const B1 = S.mainAirport('hel', y), B2 = S.mainAirport('osl', y);   // Stockholm–Helsingfors och Stockholm–Oslo, båda ca 400 km
+  const r1 = S.addRoute(g, P, P.home, B1, [S.newPlane(g, P, turbo, g.m - 300, 'std').id], 10, S.suggestPrices(P.home, B1, y));
+  const r2 = S.addRoute(g, P, P.home, B2, [S.newPlane(g, P, turbo, g.m - 300, 'std').id], 10, S.suggestPrices(P.home, B2, y));
+  r1.st = { pax: 10 * 8.69 * turbo.seats * 0.95, load: 0.95 }; r2.st = { pax: 10 * 8.69 * turbo.seats * 0.5, load: 0.5 };
+  const t1 = S.replacementType(g, P, P.fleet.find((p) => p.r === r1.id)), t2 = S.replacementType(g, P, P.fleet.find((p) => p.r === r2.id));
+  T.ok(['jet', 'region'].includes(t1.size), 'full linje får jet: ' + t1.name);
+  T.ok(t2.size === 'turbo', 'kort halvtom linje behåller turboprop: ' + t2.name);
+});
