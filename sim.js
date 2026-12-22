@@ -2521,13 +2521,13 @@ export function setLineChiefs(g, me, h, n) {
   return out;
 }
 // Svaga linjechefer (användaren 2026-12-22): hubbchefen föreslår att byta ut dem efter tre svaga månader i rad, högst tre åt gången.
-// Linjechefer under en hubbchef som sköter dem byts av hubbchefen själv; med administrationens tidsgräns (me.autoRep) sköts det där.
+// Hubbchefen lägger förslaget; med administrationens tidsgräns (me.autoRep) byts chefen ut automatiskt i stället.
 function weakAdvice(g, me, c) {
   const busy = new Set((g.advice || []).filter((a) => a.kind === 'replace').map((a) => a.s));
   let n = 0;
   for (const p of (me.staff || []).filter((x) => x.role === 'line' && (x.wk || 0) >= 3 && !busy.has(x.id))) {
     const r = me.routes.find((x) => x.id === p.at), h = r && hubChief(me, routeHub(me, r));
-    if (h && h.ah) continue;
+    if (me.autoRep && p.wk < me.autoRep - 1) continue;   // administrationens tidsgräns sköter det
     c.push({ kind: 'replace', s: p.id, st: 'weak', ...(h ? { by: h.id } : {}), w: 2.4 });
     if (++n >= 3) break;
   }
@@ -3102,7 +3102,14 @@ function staffMonth(g, me, y) {
     if (!ok) { me.xcost = (me.xcost || 0) + p.sal; ev.push({ kind: 'staffgone', n: p.n, role: p.role, m: g.m }); }
     return ok;
   });
-  for (const p of me.staff.filter((x) => x.role === 'hub')) { if (p.ah || p.lead) { p.ah = true; p.lead = true; } }   // en växel: hubbchefen sköter linjecheferna
+  for (const p of me.staff.filter((x) => x.role === 'hub')) { p.ah = true; p.lead = true; }   // hubbchefen sköter alltid linjecheferna (användaren 2026-12-22)
+  // administrationens andel linjechefer (me.lcPct): en chef per linje (100 %) till en per sex linjer (17 %); överskott sägs upp när det är minst 10 % för många
+  if (me.lcPct) for (const h of me.staff.filter((x) => x.role === 'hub')) {
+    const nl = hubLines(me, h).length; if (!nl) continue;
+    const n = Math.max(1, Math.min(nl, Math.ceil(nl * me.lcPct / 100))), cur = hubChiefsOf(me, h).length;
+    h.lc = n; delete h.sp;
+    if (cur > n + Math.max(1, Math.round(n * 0.1))) setLineChiefs(g, me, h, n);
+  }
   for (const p of me.staff) {
     const r = p.role === 'line' && me.routes.find((x) => x.id === p.at);
     const w = p.role === 'line' ? lineWork(g, me, p) : 0, n = routesOf(p).length;   // belastning: mer än två linjers arbete sliter

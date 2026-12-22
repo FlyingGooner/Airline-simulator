@@ -308,7 +308,7 @@ T.test('0.3: bud på ditt bolag, dotterbolag och konkurrensmyndigheten', () => {
   T.ok(S.regionShare(g3, ['P', same[1].id], reg) > 0.4, 'andel över 40 %');
   T.eq(S.takeover(g3, g3.al.P, same[1]).block, 'authority', 'stoppas');
 });
-T.test('hubbchefen styr inte linjer utan linjechef (det gör linjecheferna eller du)', () => {
+T.test('linjer du tagit själv rörs inte (hubbchefen sköter alltid linjecheferna sedan 0.2.74)', () => {
   const g = game(1995, 9), P = g.al.P;
   const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 1995 && x.to >= 1995);
   const p1 = S.newPlane(g, P, t, g.m, 'std'), p2 = S.newPlane(g, P, t, g.m, 'std');
@@ -319,7 +319,8 @@ T.test('hubbchefen styr inte linjer utan linjechef (det gör linjecheferna eller
   const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home)); h.sk = 5; h.hm = g.m - 12;
   const e0 = r1.p.E, f0 = r1.freq, m0 = r2.p.E;
   for (let i = 0; i < 6; i++) S.stepMonth(g);
-  T.ok(r1.freq === f0 && r1.p.E === e0, 'hubbchefen rör inte linjen');
+  void e0; void f0;
+  T.ok(!S.lineChief(P, r2.id), 'ingen linjechef på din egen linje');
   T.eq(r2.p.E, m0, 'linjen du tagit själv rörs inte');
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.routes.find((x) => x.id === r2.id).manual, 1, 'sparas');
 });
@@ -526,10 +527,10 @@ T.test('order till hubbchefen: se över, anställa linjechefer, strategi', () =>
   const h = P.staff.find((p) => p.role === 'hub');
   for (let i = 0; i < 4; i++) S.stepMonth(g);
   r.st.rev = 1e8;   // linjen bär en lön
-  T.ok(S.hubOrderHire(g, P, h).some((x) => x.id === r.id), 'linjen finns bland dem hubbchefen vill anställa till');
+  T.ok(S.lineChief(P, r.id) || S.hubOrderHire(g, P, h).some((x) => x.id === r.id), 'linjen har en linjechef eller finns bland dem hubbchefen vill anställa till');
   S.hubOrder(g, P, h.id, 'review');
   T.ok((g.advice || []).every((a) => a.m === g.m || a.m <= g.m), 'råden får månad');
-  T.eq(S.hubOrder(g, P, h.id, 'hire'), 1, 'en linjechef anställd');
+  T.ok(S.hubOrder(g, P, h.id, 'hire') >= 0 && S.lineChief(P, r.id), 'linjen har en linjechef (hubbchefen anställer själv sedan 0.2.74)');
   T.ok(S.lineChief(P, r.id), 'linjen har linjechef');
   T.eq(S.hubOrder(g, P, h.id, 'strat', 'agg'), 1, 'strategin satt');
   T.eq(r.mgr, 'agg', 'aggressiv');
@@ -1496,4 +1497,17 @@ T.test('0.2.73: administrationen renoverar vart n:te år', () => {
   S.stepMonth(g);
   T.ok(a.rf && !b.rf, 'det elva år gamla renoverat, det sju år gamla inte');
   T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.autoRefit, 10, 'sparas');
+});
+T.test('0.2.74: hubbchefen sköter alltid linjecheferna; administrationens andel linjechefer', () => {
+  const g = game(2000, 8), P = g.al.P; S.stepMonth(g);
+  const t = Object.values(W.types).find((x) => x.size === 'jet' && x.from <= 2000 && x.to >= 2000);
+  for (const k of ['par', 'ber', 'mad', 'rom', 'ams', 'cph']) { const B = S.mainAirport(k, 2000); if (B && B !== P.home) S.addRoute(g, P, P.home, B, [S.newPlane(g, P, t, g.m, 'std').id], 7, S.suggestPrices(P.home, B, 2000)); }
+  const h = S.hireStaff(g, P, S.bestCandidate(g, P, 'hub', P.home));
+  delete h.ah; P.lcPct = 33; P.cash = 5e9;
+  for (let i = 0; i < 4; i++) { S.stepMonth(g); g.pending = []; g.advice = []; }
+  const n = P.routes.length, lcs = P.staff.filter((x) => x.role === 'line').length;
+  T.ok(h.ah === true, 'hubbchefen sköter dem');
+  T.eq(h.lc, Math.ceil(n / 3), 'målet följer andelen');
+  T.ok(lcs >= 1 && lcs <= Math.ceil(n / 3), 'linjechefer: ' + lcs + ' för ' + n + ' linjer');
+  T.eq(ST.validate(JSON.parse(ST.pack(g))).al.P.lcPct, 33, 'sparas');
 });

@@ -725,6 +725,8 @@ Lönen följer kompetensen, och varje nivå har ett resultatmål som chefen arbe
 - Ersätt plan: val för linjernas längd (korta, medel, långa) så att den längsta linjen inte styr ersättaren för alla.
 - Ny typ Orion O-67 (1982–2010, bred tvåmotorig, 220 platser, 9 800 km).
 - Prestanda: planen på en linje hittas via `r.planes` (`planesOn`), en månad med 450 linjer och 1 500 plan gick från 0,8 till 0,45 s.
+- Linjechefer (2026-12-22): hubbchefen sköter alltid linjecheferna; ingen egen vy för linjechefer, hubbchefens kort visar antal, löner och samlad kvalitet (Administrationen visar samma för hubbcheferna). Administrationen kan bestämma andelen linjechefer (`me.lcPct`: 1 per 1, 2, 3 eller 6 linjer).
+- Renovering vart 8, 10, 12 eller 15 år (`me.autoRefit` = år).
 - Svaga chefer (2026-12-22): efter tre svaga månader i rad föreslås byte av linjechef (hubbchefen, om hen inte själv sköter linjecheferna); hubbchefer via administrationen. Tre ersättare: lite, mellan och mycket erfarenhet med ålder och lön. Administrationen kan byta själv efter 6, 12 eller 24 svaga månader (`me.autoRep`, mot mellanerfarenhet; `p.wk` räknar månaderna).
 - Konkurrens (2026-12-22): regioner med få AI-linjer mot antalet städer får upp till tre gånger större chans till nya bolag och mer startkapital. Simulering seed 1 till 2010: Asien 281 → 371 AI-linjer, Latinamerika 27 → 51, marginal 1,3 → 1,1 %.
 - Månadsrapporten: råd och förslag först, linjerna med vinst och med förlust samt chefernas ändringar ihopfällda. Linjer: rullista för nav när de är fler än tre.

@@ -2,7 +2,7 @@
 // Kort och lager för en enskild chef (staff, hire, lure) finns i views/staff.js.
 import { CHIEF_LIM, W, hubsOf, hubChief, lineChief, routeHub, staffCost, staffState, marketPay, yearOf, routeRel, hubOrder, hubOrderHire, lineOrder, staffQ, admChief, routeIdeas, ideaTypes, ideaAs, launchIdea, launchIdeas, distKm, rating } from '../sim.js';
 import { S, el, btn, card, fold, money, pct, me, kv, seg, cityName, typeName } from '../ui.js';
-import { staffRow, stars, orders, admOrders, STATE } from './staff.js';
+import { teamRows, staffRow, stars, orders, admOrders, STATE } from './staff.js';
 import { LEVEL, INV, invCosts, adviceList } from './company.js';
 
 const routeName = (r) => cityName(W.airports[r.a].city) + ' – ' + cityName(W.airports[r.b].city);
@@ -45,7 +45,8 @@ function hubCard(g, P, ap) {
   return fold('hub-' + ap, card('', ...out), ['Linjechefer', lines.length + ' av ' + rs.length]);
 }
 
-const SUBS = [['admin', 'Administration'], ['hub', 'Hubbchefer'], ['line', 'Linjechefer']];
+// linjecheferna har ingen egen vy (användaren 2026-12-22): hubbchefens kort visar hur många, lön och läge
+const SUBS = [['admin', 'Administration'], ['hub', 'Hubbchefer']];
 export function render() {
   const g = S.g, P = me(), staff = P.staff || [], hubs = hubsOf(P), sub = S.psub || 'admin';
   const hubsFree = hubs.filter((ap) => !hubChief(P, ap)).length, routesFree = P.routes.filter((r) => !lineChief(P, r.id)).length;
@@ -62,7 +63,7 @@ export function render() {
         bad ? kv('Behöver ses över', String(bad), 'neg') : null)),
     seg('psub', SUBS, sub)];
   if (sub === 'hub') return [...out, ...hubView(g, P, hubs)];
-  if (sub === 'line') return [...out, ...lineView(g, P)];
+  if (sub === 'line') return [...out, ...hubView(g, P, hubs)];
   return [...out, ...adminView(g, P)];
 }
 // Administrationen: chef, nivå och kostnad, råd, hur cheferna gör ändringar.
@@ -73,6 +74,7 @@ function adminView(g, P) {
     ac ? el('ul', { class: 'rows' }, staffRow(g, P, ac)) : el('p', { class: 'muted', text: `Ingen administrativ chef: färre råd och lite dyrare drift. En chef kostar ungefär ${money(marketPay('adm', 3, W.airports[P.home].cc, yearOf(g.m)))}/mån.` }),
     ac ? null : el('div', { class: 'btn-row' }, btn('Anställ administrativ chef', 'hire', { class: 'btn primary', 'data-role': 'adm', 'data-at': P.home })),
     admOrders(g, P)),
+    (() => { const hs = (P.staff || []).filter((p) => p.role === 'hub'); return hs.length ? card('', el('h2', { text: 'Hubbcheferna' }), el('div', { class: 'est' }, kv('Hubbchefer', `${hs.length} för ${hubsOf(P).length} nav`), kv('Löner', money(hs.reduce((t, p) => t + p.sal, 0)) + '/mån'), ...teamRows(g, P, hs))) : null; })(),
     card('', el('h2', { text: 'Administrationen' }), el('p', { class: 'muted', text: admin[2] }),
     seg('inv_admin', LEVEL.map((l, i) => [String(i), l]), String(P.inv.admin ?? 2)), invCosts(P, 'admin'))];
   out.push(mandateCard(g, P));

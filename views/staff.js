@@ -60,6 +60,10 @@ export function admOrders(g, P) {
     el('h3', { class: 'sub-h', text: 'Slitna plan' }),
     seg('autorenew', [['1', 'Hubbcheferna ersätter dem'], ['0', 'Jag sköter det']], P.autoRenew ? '1' : '0'),
     el('p', { class: 'muted', text: P.autoRenew ? 'Ett plan som är nere på 20 % skick ersätts med ett leasat av samma typ eller nästa lämpliga uppgradering. Det gamla säljs eller lämnas tillbaka.' : 'Du ersätter slitna plan själv under Flotta. Administrationen ger råd.' }),
+    el('h3', { class: 'sub-h', text: 'Linjechefer' }),
+    el('p', { class: 'muted', text: 'Hubbcheferna sköter alltid linjecheferna. Hur många får bolaget ha?' }),
+    seg('lcpct', [['0', 'Fritt'], ['100', '1 per 1'], ['50', '1 per 2'], ['33', '1 per 3'], ['17', '1 per 6']], String(P.lcPct || 0)),
+    el('p', { class: 'muted', text: P.lcPct ? 'Varje hubbchef håller antalet linjechefer vid andelen och fördelar linjerna mellan dem. Blir de minst 10 % för många sägs de svagaste upp (avgångsvederlag).' : 'Varje hubbchef bestämmer själv hur många linjechefer navet ska ha.' }),
     el('h3', { class: 'sub-h', text: 'Satsningar' }),
     seg('invadm', [['0', 'Jag styr dem'], ['1', 'Administrationen styr']], P.invAdm ? '1' : '0'),
     el('p', { class: 'muted', text: P.invAdm ? 'Administrationen höjer och sänker service, marknadsföring, underhåll och personal själv när den har mandat.' : 'Service, marknadsföring, underhåll och personal ändras bara av dig (under Bolaget). Cheferna föreslår, men gör det aldrig själva.' }),
@@ -78,9 +82,10 @@ export function orders(g, P, h) {
     el('div', { class: 'btn-row' }, btn('Föreslå nya linjer', 'hideas', { class: 'btn', 'data-id': h.id })),
     el('p', { class: 'muted', text: 'Nya linjer: tre förslag med plan, kalkyl och linjechef; du väljer hur planen betalas.' }),
     el('h3', { class: 'sub-h', text: 'Linjecheferna' }),
-    seg('hauto', [['on', 'Hubbchefen sköter dem'], ['off', 'Jag sköter dem']], h.ah ? 'on' : 'off'),
+    lcSummary(g, P, h),
     el('p', { class: 'muted', text: h.ah ? 'Hubbchefen anställer linjechefer där de saknas, också när någon går i pension, fördelar linjer efter belastning, väljer strategi och höjer lönen för bra chefer under marknadslön.' : 'Du sköter linjecheferna. Hubbchefen ger råd.' }),
-    nLines ? lcBox(g, P, h) : null,
+    nLines && !P.lcPct ? lcBox(g, P, h) : null,
+    nLines && P.lcPct ? el('p', { class: 'muted', text: `Antalet linjechefer följer administrationens andel: ${P.lcPct} % av linjerna.` }) : null,
     nLines ? el('h3', { class: 'sub-h', text: 'Riktning för linjecheferna' }) : null,
     nLines && P.cs ? el('p', { class: 'muted', text: 'Bolagets strategi från administrationen gäller. Ändra den under Administrationen.' }) : null,
     nLines && !P.cs ? seg('hstrat_all', [...(h.ah ? [['auto', 'Hubbchefen väljer']] : []), ['bal', 'Balans'], ['agg', 'Aggressiv'], ['prof', 'Vinst']], h.hs || (h.ah ? 'auto' : '')) : null,
@@ -89,6 +94,22 @@ export function orders(g, P, h) {
     !h.lc && h.sp > 3 ? el('p', { class: 'muted', text: `Efter nedskärningen fördelar hubbchefen upp till ${h.sp} i belastning per linjechef.` }) : null);
 }
 // Antal linjechefer (användaren 2026-12-19): reglaget visar vad ett annat antal ger; Verkställ säger upp de svagaste eller anställer nya.
+// Samlad kvalitet för en grupp chefer (användaren 2026-12-22): snittkompetens och hur många som är bra, svaga eller nya.
+export function teamRows(g, P, ls) {
+  if (!ls.length) return [];
+  const sk = ls.reduce((t, p) => t + p.sk, 0) / ls.length, st = ls.map((p) => staffState(g, P, p)), n = (k) => st.filter((x) => x === k).length;
+  const q = Math.round(ls.reduce((t, p) => t + staffQ(g, P, p), 0) / ls.length * 100);
+  return [kv('Snittkompetens', stars(sk)), kv('Samlad kvalitet', q + ' %', q >= 55 ? 'pos' : q < 45 ? 'neg' : ''),
+    n('top') + n('good') ? kv('Bra', String(n('top') + n('good')), 'pos') : null, n('weak') ? kv('Svaga', String(n('weak')), 'neg') : null,
+    n('new') ? kv('Nya i jobbet', String(n('new'))) : null, n('unhappy') ? kv('Missnöjda', String(n('unhappy')), 'neg') : null];
+}
+// Linjecheferna i navet i korthet: hur många, löner, läge, linjer utan chef.
+function lcSummary(g, P, h) {
+  const rs = P.routes.filter((r) => routeHub(P, r) === h.at && !r.manual), ls = (P.staff || []).filter((p) => p.role === 'line' && rs.some((r) => r.id === p.at));
+  if (!rs.length) return null;
+  const sal = ls.reduce((t, p) => t + p.sal, 0), weak = ls.filter((p) => staffState(g, P, p) === 'weak').length, none = rs.filter((r) => !lineChief(P, r.id)).length;
+  return el('div', { class: 'est' }, kv('Linjechefer', `${ls.length} för ${rs.length} linjer`), kv('Löner', money(sal) + '/mån'), ...teamRows(g, P, ls), none ? kv('Linjer utan egen chef', String(none)) : null);
+}
 function lcBox(g, P, h) {
   const cur = lineChiefPlan(g, P, h, 1).cur, max = P.routes.filter((r) => routeHub(P, r) === h.at && !r.manual).length;
   const want = Math.max(1, Math.min(max, (S.lcWant && S.lcWant[h.id]) || cur || 1)), pl = lineChiefPlan(g, P, h, want), pc = (v) => Math.round(v * 100) + ' %';
@@ -212,6 +233,7 @@ export const ACTS = {
   },
   seg_hauto: (t, c) => { const w = t.closest('[data-hub]'), p = w && (me().staff || []).find((x) => x.id === w.dataset.hub); if (!p) return; if (t.dataset.v === 'on') { p.ah = true; p.lead = true; } else { delete p.ah; delete p.lead; } c.persist(); c.render(); },
   seg_autorenew: (t, c) => { const P = me(); if (t.dataset.v === '1') P.autoRenew = 1; else delete P.autoRenew; c.persist(); c.render(); },
+  seg_lcpct: (t, c) => { const P = me(), v = +t.dataset.v; if (v) P.lcPct = v; else delete P.lcPct; c.persist(); c.render(); },
   seg_invadm: (t, c) => { const P = me(); if (t.dataset.v === '1') P.invAdm = 1; else delete P.invAdm; c.persist(); c.render(); },
   seg_autorefit: (t, c) => { const P = me(), v = +t.dataset.v; if (v) P.autoRefit = v; else delete P.autoRefit; c.persist(); c.render(); },
   seg_autorep: (t, c) => { const P = me(), v = +t.dataset.v; if (v) P.autoRep = v; else delete P.autoRep; c.persist(); c.render(); },
